@@ -1,4 +1,5 @@
 from fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 from pydantic import Field
 from typing import Optional
 from uuid import UUID
@@ -17,85 +18,58 @@ _transaction_domain = TransactionDomain()
 
 
 def get_transactions(
-    user_id: UUID = Field(
-        ...,
-        description=(
-            "The unique ID of the user whose transactions are to be fetched."
-        ),
-    ),
+    user_id: UUID = Field(..., description="ID of the user."),
     limit: int = Field(
         15,
         gt=0,
         le=100,
-        description=(
-            "Maximum number of transactions to return "
-            "(default: 15, max: 100)."
-        ),
+        description="Maximum number of transactions to return (1-100, default 15).",
     ),
     offset: int = Field(
         0,
         ge=0,
-        description=(
-            "Number of transactions to skip before starting to collect "
-            "the result set."
-        ),
+        description="Number of transactions to skip, for paging (default 0).",
     ),
     from_date: Optional[str] = Field(
         None,
-        description="Filter transactions from this date (format: YYYY-MM-DD).",
+        description="Earliest transaction date to include, 'YYYY-MM-DD' (inclusive). Omit for no lower bound.",
     ),
     to_date: Optional[str] = Field(
         None,
-        description="Filter transactions up to this date (format: YYYY-MM-DD).",
+        description="Latest transaction date to include, 'YYYY-MM-DD' (inclusive). Omit for no upper bound.",
     ),
     budget_id: Optional[UUID] = Field(
         None,
-        description="Filter transactions belonging to a specific budget ID.",
+        description="Only include transactions in this budget. Omit for all budgets.",
     ),
 ) -> GetTransactionsResponse:
-    """Fetch a paginated list of transactions for a user with optional filters.
+    """List a user's recorded expenses and income, newest first. Read-only.
 
-    What it does:
-        Returns the user's transactions, optionally filtered by date
-        range and/or a specific budget. Supports pagination via limit
-        and offset.
+    Can be narrowed by date range and by budget. Each transaction includes
+    its ID, budget name, type (expense or income), description, amount,
+    and date. Only transactions linked to a budget are returned. has_more
+    is true when more transactions match beyond this page.
 
-    Inputs:
-        user_id (UUID): The unique ID of the user.
-        limit (int, optional): Max transactions to return (default 15, max 100).
-        offset (int, optional): Number of transactions to skip (default 0).
-        from_date (str, optional): Lower bound date in 'YYYY-MM-DD' format.
-        to_date (str, optional): Upper bound date in 'YYYY-MM-DD' format.
-        budget_id (UUID, optional): Filter to a specific budget.
-
-    Returns (GetTransactionsResponse):
-        transactions (list[TransactionItem]): Each item contains:
-            - transaction_id (UUID)
-            - budget_name (str)
-            - transaction_type (str: 'expense' or 'income')
-            - transaction_info (str)
-            - transaction_amount (float)
-            - transaction_date (str, 'YYYY-MM-DD')
-        has_more (bool): True if more transactions exist beyond this page.
+    Use when the user asks about their spending, income, or transaction
+    history.
 
     Example:
         Input:
             {
                 "user_id": "4f1c2a8e-1234-4abc-9def-0123456789ab",
-                "limit": 2,
-                "offset": 0,
                 "from_date": "2026-05-01",
-                "to_date": "2026-05-31"
+                "to_date": "2026-05-31",
+                "limit": 1
             }
-        Response:
+        Output:
             {
                 "transactions": [
                     {
                         "transaction_id": "c3d4e5f6-7777-8888-9999-aaaabbbbcccc",
                         "budget_name": "Groceries",
                         "transaction_type": "expense",
-                        "transaction_info": "Weekly shopping",
-                        "transaction_amount": 82.45,
+                        "transaction_info": "Weekly groceries",
+                        "transaction_amount": 82.0,
                         "transaction_date": "2026-05-12"
                     }
                 ],
@@ -117,53 +91,41 @@ def get_transactions(
 
 
 def create_transaction(
-    user_id: UUID = Field(
-        ...,
-        description="The unique ID of the user creating the transaction.",
-    ),
+    user_id: UUID = Field(..., description="ID of the user."),
     budget_id: UUID = Field(
         ...,
-        description=(
-            "The unique ID of the budget associated with the transaction."
-        ),
+        description="ID of the budget to record the transaction under, as returned by get_budget_details.",
     ),
     transaction_type: TransactionType = Field(
         ...,
-        description="Type of the transaction. Must be 'expense' or 'income'.",
+        description="'expense' or 'income'.",
     ),
     transaction_info: str = Field(
         ...,
         min_length=1,
         max_length=255,
-        description="Additional information about the transaction.",
+        description="Short description of the transaction, 1-255 characters, e.g. 'Weekly groceries'.",
     ),
     transaction_amount: float = Field(
         ...,
         gt=1,
-        description="Amount of the transaction (must be greater than 1).",
+        description="Transaction amount; must be greater than 1. Stored as a whole number.",
     ),
     transaction_date: str = Field(
         ...,
-        description="Date of the transaction in 'YYYY-MM-DD' format.",
+        description="Date the transaction happened, 'YYYY-MM-DD'.",
     ),
 ) -> CreateTransactionResponse:
-    """Create a new transaction (expense or income) tied to a user's budget.
+    """Record an expense or income entry in a user's budget.
 
-    What it does:
-        Records a new transaction for the user against the specified
-        budget, with type, amount, descriptive info, and date.
+    An expense also adds its amount to the budget's spent total and
+    updates the budget's near-limit and over-limit flags. Income is
+    recorded without changing the budget. This only updates the stored
+    records; it does not make a payment or move any money. Each call
+    creates a new entry, so repeating it records a duplicate. Returns
+    the new transaction_id.
 
-    Inputs:
-        user_id (UUID): The unique ID of the user.
-        budget_id (UUID): The unique ID of the associated budget.
-        transaction_type (TransactionType): 'expense' or 'income'.
-        transaction_info (str): Description (1-255 chars).
-        transaction_amount (float): Amount (must be greater than 1).
-        transaction_date (str): Date in 'YYYY-MM-DD' format.
-
-    Returns (CreateTransactionResponse):
-        transaction_id (UUID): ID of the newly created transaction.
-        message (str): Success or failure message.
+    Use only when the user asks to record a transaction.
 
     Example:
         Input:
@@ -171,14 +133,14 @@ def create_transaction(
                 "user_id": "4f1c2a8e-1234-4abc-9def-0123456789ab",
                 "budget_id": "a1b2c3d4-1111-2222-3333-444455556666",
                 "transaction_type": "expense",
-                "transaction_info": "Weekly grocery shopping",
-                "transaction_amount": 82.45,
+                "transaction_info": "Weekly groceries",
+                "transaction_amount": 82,
                 "transaction_date": "2026-05-12"
             }
-        Response:
+        Output:
             {
                 "transaction_id": "c3d4e5f6-7777-8888-9999-aaaabbbbcccc",
-                "message": "Transaction created successfully."
+                "message": "Transaction created successfully"
             }
     """
     try:
@@ -199,6 +161,25 @@ def register_transaction_tools(mcp: FastMCP) -> None:
     """
     Register transaction tools on a FastMCP instance.
     """
-    mcp.tool(get_transactions)
-    mcp.tool(create_transaction)
-
+    mcp.tool(
+        get_transactions,
+        title="Get Transactions",
+        annotations=ToolAnnotations(
+            title="Get Transactions",
+            readOnlyHint=True,
+            destructiveHint=False,
+            idempotentHint=True,
+            openWorldHint=False,
+        ),
+    )
+    mcp.tool(
+        create_transaction,
+        title="Create Transaction",
+        annotations=ToolAnnotations(
+            title="Create Transaction",
+            readOnlyHint=False,
+            destructiveHint=False,
+            idempotentHint=False,
+            openWorldHint=False,
+        ),
+    )

@@ -1,4 +1,5 @@
 from fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 from pydantic import Field
 from typing import Optional
 from uuid import UUID
@@ -20,36 +21,25 @@ _goal_domain = GoalDomain()
 
 
 def get_goals_overview(
-    user_id: UUID = Field(
-        ...,
-        description=(
-            "The unique ID of the user whose goals overview is to be fetched."
-        ),
-    ),
+    user_id: UUID = Field(..., description="ID of the user."),
 ) -> GetGoalsOverviewResponse:
-    """Fetch a high-level overview of all goals for a user.
+    """Summarize all of a user's savings goals. Read-only.
 
-    What it does:
-        Returns aggregated statistics across every goal owned by the
-        user, including totals, completion count, and saved amount.
+    Returns the number of goals, how many are completed (saved amount has
+    reached the target), the total saved across all goals, and the sum of
+    all goal targets.
 
-    Inputs:
-        user_id (UUID): The unique ID of the user.
-
-    Returns (GetGoalsOverviewResponse):
-        total_goals_count (int): Total number of goals created.
-        total_goals_completed (int): Number of completed goals.
-        total_amount_saved (float): Total amount saved across all goals.
-        total_goal_amount (float): Sum of all goal target amounts.
+    Use when the user asks about their savings goals overall. Does not
+    list individual goals.
 
     Example:
         Input:
             {
                 "user_id": "4f1c2a8e-1234-4abc-9def-0123456789ab"
             }
-        Response:
+        Output:
             {
-                "total_goals_count": 4,
+                "total_goals_count": 3,
                 "total_goals_completed": 1,
                 "total_amount_saved": 3200.0,
                 "total_goal_amount": 10000.0
@@ -63,55 +53,35 @@ def get_goals_overview(
 
 
 def get_goal_details(
-    user_id: UUID = Field(
-        ...,
-        description=(
-            "The unique ID of the user whose goal details are to be fetched."
-        ),
-    ),
+    user_id: UUID = Field(..., description="ID of the user."),
     limit: int = Field(
         15,
         gt=0,
         le=100,
-        description="Maximum number of goals to return (default: 15, max: 100).",
+        description="Maximum number of goals to return (1-100, default 15).",
     ),
     offset: int = Field(
         0,
         ge=0,
-        description="Number of goals to skip before starting to collect the result set.",
+        description="Number of goals to skip, for paging (default 0).",
     ),
 ) -> GetGoalDetailsResponse:
-    """Fetch a paginated list of detailed goals for a user.
+    """List a user's individual savings goals. Read-only.
 
-    What it does:
-        Returns detailed information for each goal owned by the user,
-        including progress, remaining amount, and completion flag.
+    Each goal includes its ID, name, description, target amount, saved
+    amount, remaining amount, percentage complete, and whether it is
+    reached. has_more is true when more goals exist beyond this page.
 
-    Inputs:
-        user_id (UUID): The unique ID of the user.
-        limit (int, optional): Max goals to return (default 15, max 100).
-        offset (int, optional): Number of goals to skip (default 0).
-
-    Returns (GetGoalDetailsResponse):
-        goal_details (list[GoalDetail]): Each item contains:
-            - goal_id (UUID)
-            - goal_name (str)
-            - goal_description (str)
-            - goal_target_amount (float)
-            - goal_current_amount (float)
-            - goal_remaining_amount (float)
-            - goal_percentage (float)
-            - is_goal_reached (bool)
-        has_more (bool): True if more goals exist beyond this page.
+    Use when the user asks about specific goals, or when a goal_id is
+    needed for another goal action.
 
     Example:
         Input:
             {
                 "user_id": "4f1c2a8e-1234-4abc-9def-0123456789ab",
-                "limit": 1,
-                "offset": 0
+                "limit": 1
             }
-        Response:
+        Output:
             {
                 "goal_details": [
                     {
@@ -140,54 +110,44 @@ def get_goal_details(
 
 
 def create_goal(
-    user_id: UUID = Field(
-        ...,
-        description="The unique ID of the user creating the goal.",
-    ),
+    user_id: UUID = Field(..., description="ID of the user."),
     goal_name: str = Field(
         ...,
         min_length=1,
         max_length=100,
-        description="Name of the goal.",
+        description="Name of the goal, 1-100 characters, e.g. 'Emergency Fund'.",
     ),
     goal_description: str = Field(
         ...,
         min_length=1,
         max_length=255,
-        description="Description of the goal.",
+        description="What the goal is for, 1-255 characters.",
     ),
     goal_target_amount: float = Field(
         ...,
         gt=1,
-        description="Target amount for the goal (must be greater than 1).",
+        description="Amount to save; must be greater than 1. Stored as a whole number.",
     ),
 ) -> CreateGoalResponse:
     """Create a new savings goal for a user.
 
-    What it does:
-        Creates a new goal with the supplied name, description, and
-        target amount for the specified user.
+    The goal starts with nothing saved. Goal names are unique per user,
+    ignoring case and spaces; if the name already exists, nothing is
+    created and status is "Goal already exists" instead of "success".
 
-    Inputs:
-        user_id (UUID): The unique ID of the user.
-        goal_name (str): Name of the goal (1-100 chars).
-        goal_description (str): Description of the goal (1-255 chars).
-        goal_target_amount (float): Target amount (must be greater than 1).
-
-    Returns (CreateGoalResponse):
-        status (str): Indicates whether the goal was created successfully.
+    Use only when the user asks to create a savings goal.
 
     Example:
         Input:
             {
                 "user_id": "4f1c2a8e-1234-4abc-9def-0123456789ab",
                 "goal_name": "Vacation",
-                "goal_description": "Trip to Japan in 2027",
-                "goal_target_amount": 4000.0
+                "goal_description": "Trip to Japan",
+                "goal_target_amount": 4000
             }
-        Response:
+        Output:
             {
-                "status": "Goal created successfully."
+                "status": "success"
             }
     """
     try:
@@ -203,30 +163,17 @@ def create_goal(
 
 
 def delete_goal(
-    user_id: UUID = Field(
-        ...,
-        description=(
-            "The unique ID of the user whose goal is to be deleted."
-        ),
-    ),
+    user_id: UUID = Field(..., description="ID of the user who owns the goal."),
     goal_id: UUID = Field(
-        ...,
-        description="The unique ID of the goal to delete.",
+        ..., description="ID of the goal to delete, as returned by get_goal_details."
     ),
 ) -> DeleteGoalResponse:
-    """Delete a specific goal owned by the user.
+    """Permanently delete one of a user's savings goals.
 
-    What it does:
-        Permanently removes the goal identified by goal_id for the
-        specified user.
+    Removes the goal, including its saved total. This cannot be undone.
+    Fails if the goal does not exist for this user.
 
-    Inputs:
-        user_id (UUID): The unique ID of the user.
-        goal_id (UUID): The unique ID of the goal to delete.
-
-    Returns (DeleteGoalResponse):
-        status (str): Whether the goal was deleted successfully.
-        goal_id (UUID): The ID of the deleted goal.
+    Use only when the user asks to delete a specific goal.
 
     Example:
         Input:
@@ -234,9 +181,9 @@ def delete_goal(
                 "user_id": "4f1c2a8e-1234-4abc-9def-0123456789ab",
                 "goal_id": "b2c3d4e5-1111-2222-3333-444455556666"
             }
-        Response:
+        Output:
             {
-                "status": "Goal deleted successfully.",
+                "status": "success",
                 "goal_id": "b2c3d4e5-1111-2222-3333-444455556666"
             }
     """
@@ -248,69 +195,57 @@ def delete_goal(
 
 
 def edit_goal(
-    user_id: UUID = Field(
-        ...,
-        description=(
-            "The unique ID of the user whose goal is to be edited."
-        ),
-    ),
+    user_id: UUID = Field(..., description="ID of the user who owns the goal."),
     goal_id: UUID = Field(
-        ...,
-        description="The unique ID of the goal to edit.",
+        ..., description="ID of the goal to edit, as returned by get_goal_details."
     ),
     goal_name: Optional[str] = Field(
         None,
         min_length=1,
         max_length=100,
-        description="The new name of the goal.",
+        description="New name, 1-100 characters. Omit to keep the current name.",
     ),
     goal_description: Optional[str] = Field(
         None,
         min_length=1,
         max_length=255,
-        description="The new description of the goal.",
+        description="New description, 1-255 characters. Omit to keep the current one.",
     ),
     goal_target_amount: Optional[float] = Field(
         None,
         gt=1,
-        description="The new target amount for the goal (must be greater than 1).",
+        description="New target amount; must be greater than 1. Omit to keep the current target.",
     ),
     goal_current_amount: Optional[float] = Field(
         None,
         gt=1,
         description=(
-            "The updated current amount saved towards the goal (must be greater than 1)."
+            "New total saved amount; replaces the existing value and must be "
+            "greater than 1. Omit to keep the current amount."
         ),
     ),
 ) -> EditGoalResponse:
-    """Edit one or more fields of an existing goal.
+    """Change the name, description, target, or saved amount of a user's goal.
 
-    What it does:
-        Updates the supplied fields (name, description, target amount,
-        or current amount) on the specified goal. Only fields with a
-        non-null value are updated.
+    Only the fields provided are changed. goal_current_amount overwrites
+    the saved total rather than adding to it. The goal is marked reached
+    or not reached based on the resulting amounts. Fails if the goal does
+    not exist for this user.
 
-    Inputs:
-        user_id (UUID): The unique ID of the user.
-        goal_id (UUID): The unique ID of the goal to edit.
-        goal_name (str, optional): New name (1-100 chars).
-        goal_description (str, optional): New description (1-255 chars).
-        goal_target_amount (float, optional): New target amount (> 1).
-        goal_current_amount (float, optional): New current saved amount (> 1).
-
-    Returns (EditGoalResponse):
-        status (str): Whether the goal was edited successfully.
+    Use only when the user asks to change a goal's details or correct its
+    saved total. To record a new contribution, add_amount_to_goal adds to
+    the existing total instead.
 
     Example:
         Input:
             {
                 "user_id": "4f1c2a8e-1234-4abc-9def-0123456789ab",
                 "goal_id": "b2c3d4e5-1111-2222-3333-444455556666",
-                "goal_target_amount": 5000.0
+                "goal_target_amount": 5000
             }
-        Response:
+        Output:
             {
-                "status": "Goal updated successfully."
+                "status": "success"
             }
     """
     try:
@@ -328,50 +263,36 @@ def edit_goal(
 
 
 def add_amount_to_goal(
-    user_id: UUID = Field(
-        ...,
-        description=(
-            "The unique ID of the user whose goal is to be updated."
-        ),
-    ),
+    user_id: UUID = Field(..., description="ID of the user who owns the goal."),
     goal_id: UUID = Field(
-        ...,
-        description=(
-            "The unique ID of the goal to which the amount will be added."
-        ),
+        ..., description="ID of the goal, as returned by get_goal_details."
     ),
     amount_to_add: float = Field(
         ...,
         gt=1,
-        description=(
-            "The amount to add to the goal's current amount (must be greater than 1)."
-        ),
+        description="Amount to add to the saved total; must be greater than 1. Stored as a whole number.",
     ),
 ) -> AddAmountToGoalResponse:
-    """Add an amount to the current saved value of a user's goal.
+    """Record a contribution toward one of a user's savings goals.
 
-    What it does:
-        Increments the goal's current saved amount by the supplied
-        value, moving the goal closer to its target.
+    Adds the amount to the goal's saved total and marks the goal reached
+    once the total meets the target. The total may go above the target.
+    This only updates the stored records; it does not move any money. Each
+    call adds again, so repeating it double-counts. Fails if the goal
+    does not exist for this user.
 
-    Inputs:
-        user_id (UUID): The unique ID of the user.
-        goal_id (UUID): The unique ID of the goal to update.
-        amount_to_add (float): The amount to add (must be greater than 1).
-
-    Returns (AddAmountToGoalResponse):
-        status (str): Whether the amount was added successfully.
+    Use only when the user asks to record money saved toward a goal.
 
     Example:
         Input:
             {
                 "user_id": "4f1c2a8e-1234-4abc-9def-0123456789ab",
                 "goal_id": "b2c3d4e5-1111-2222-3333-444455556666",
-                "amount_to_add": 250.0
+                "amount_to_add": 250
             }
-        Response:
+        Output:
             {
-                "status": "Amount added to goal successfully."
+                "status": "success"
             }
     """
     try:
@@ -389,9 +310,69 @@ def register_goal_tools(mcp: FastMCP) -> None:
     """
     Register goal tools on a FastMCP instance.
     """
-    mcp.tool(get_goals_overview)
-    mcp.tool(get_goal_details)
-    mcp.tool(create_goal)
-    mcp.tool(delete_goal)
-    mcp.tool(edit_goal)
-    mcp.tool(add_amount_to_goal)
+    mcp.tool(
+        get_goals_overview,
+        title="Get Goals Overview",
+        annotations=ToolAnnotations(
+            title="Get Goals Overview",
+            readOnlyHint=True,
+            destructiveHint=False,
+            idempotentHint=True,
+            openWorldHint=False,
+        ),
+    )
+    mcp.tool(
+        get_goal_details,
+        title="Get Goal Details",
+        annotations=ToolAnnotations(
+            title="Get Goal Details",
+            readOnlyHint=True,
+            destructiveHint=False,
+            idempotentHint=True,
+            openWorldHint=False,
+        ),
+    )
+    mcp.tool(
+        create_goal,
+        title="Create Goal",
+        annotations=ToolAnnotations(
+            title="Create Goal",
+            readOnlyHint=False,
+            destructiveHint=False,
+            idempotentHint=False,
+            openWorldHint=False,
+        ),
+    )
+    mcp.tool(
+        delete_goal,
+        title="Delete Goal",
+        annotations=ToolAnnotations(
+            title="Delete Goal",
+            readOnlyHint=False,
+            destructiveHint=True,
+            idempotentHint=True,
+            openWorldHint=False,
+        ),
+    )
+    mcp.tool(
+        edit_goal,
+        title="Edit Goal",
+        annotations=ToolAnnotations(
+            title="Edit Goal",
+            readOnlyHint=False,
+            destructiveHint=False,
+            idempotentHint=True,
+            openWorldHint=False,
+        ),
+    )
+    mcp.tool(
+        add_amount_to_goal,
+        title="Add Amount to Goal",
+        annotations=ToolAnnotations(
+            title="Add Amount to Goal",
+            readOnlyHint=False,
+            destructiveHint=False,
+            idempotentHint=False,
+            openWorldHint=False,
+        ),
+    )

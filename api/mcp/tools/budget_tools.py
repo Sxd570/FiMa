@@ -1,4 +1,5 @@
 from fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 from pydantic import Field
 from uuid import UUID
 
@@ -18,30 +19,21 @@ _budget_domain = BudgetDomain()
 
 
 def get_budget_overview(
-    user_id: UUID = Field(..., description="The unique ID of the user."),
+    user_id: UUID = Field(..., description="ID of the user."),
     budget_month: str = Field(
-        ..., description="The month for which to get the budget overview in 'YYYY-MM' format."
+        ..., description="Month to summarize, in 'YYYY-MM' format (e.g. '2026-05')."
     ),
 ) -> GetBudgetOverviewResponse:
-    """Get an aggregated budget overview for a user for a given month.
+    """
+    Summarize all of a user's budgets for one month. Read-only.
 
-    What it does:
-        Returns a high-level summary of all budgets a user has for the
-        specified month, including totals, remaining amount, percentage
-        spent, and counts of budgets near or over their limit.
+    Returns the total allocated, total spent, remaining amount, percentage
+    spent, and how many budgets are near their limit (at least 90% spent)
+    or over it. Remaining amount and percentage are null when the user has
+    no budgets for that month.
 
-    Inputs:
-        user_id (UUID): The unique ID of the user.
-        budget_month (str): The target month in 'YYYY-MM' format.
-
-    Returns (GetBudgetOverviewResponse):
-        budget_total_budget (float): Total budget allocated for the month.
-        budget_total_spent (float): Total amount spent during the month.
-        budget_near_limit_count (int): Number of budgets near their limit.
-        budget_over_limit_count (int): Number of budgets exceeding their limit.
-        budget_remaining_amount (float): Remaining budget for the month.
-        budget_percentage_spent (float): Percentage of budget spent.
-        budget_date (str): The month covered by this overview ('YYYY-MM').
+    Use when the user asks how their budget is doing overall for a month.
+    Does not list individual budgets.
 
     Example:
         Input:
@@ -49,13 +41,13 @@ def get_budget_overview(
                 "user_id": "4f1c2a8e-1234-4abc-9def-0123456789ab",
                 "budget_month": "2026-05"
             }
-        Response:
+        Output:
             {
                 "budget_total_budget": 2000.0,
-                "budget_total_spent": 1450.75,
+                "budget_total_spent": 1450.0,
                 "budget_near_limit_count": 1,
                 "budget_over_limit_count": 0,
-                "budget_remaining_amount": 549.25,
+                "budget_remaining_amount": 550.0,
                 "budget_percentage_spent": 72.5,
                 "budget_date": "2026-05"
             }
@@ -71,69 +63,52 @@ def get_budget_overview(
 
 
 def get_budget_details(
-    user_id: UUID = Field(..., description="The unique ID of the user."),
+    user_id: UUID = Field(..., description="ID of the user."),
     budget_month: str = Field(
-        ..., description="The month for which to get the budget details in 'YYYY-MM' format."
+        ..., description="Month to list budgets for, in 'YYYY-MM' format."
     ),
     limit: int = Field(
         15,
         gt=0,
         le=100,
-        description="Maximum number of budget details to return (default: 15, max: 100).",
+        description="Maximum number of budgets to return (1-100, default 15).",
     ),
     offset: int = Field(
         0,
         ge=0,
-        description="Number of budget details to skip before starting to collect the result set.",
+        description="Number of budgets to skip, for paging (default 0).",
     ),
 ) -> GetBudgetDetailsResponse:
-    """Get a paginated list of all budgets a user created for a given month.
+    """List a user's individual budgets for one month. Read-only.
 
-    What it does:
-        Returns detailed information for each budget the user created in
-        the specified month, including allocated and spent amounts,
-        remaining balance, percentage used, and limit status flags.
+    Each budget includes its ID, name, allocated amount, spent amount,
+    remaining amount (negative when overspent), percentage spent, and
+    near-limit / over-limit flags. has_more is true when more budgets
+    exist beyond this page.
 
-    Inputs:
-        user_id (UUID): The unique ID of the user.
-        budget_month (str): The target month in 'YYYY-MM' format.
-        limit (int, optional): Max budgets to return (default 15, max 100).
-        offset (int, optional): Number of budgets to skip (default 0).
-
-    Returns (GetBudgetDetailsResponse):
-        budget_details (list[BudgetDetail]): Each item contains:
-            - budget_id (UUID)
-            - budget_name (str)
-            - budget_allocated_amount (float)
-            - budget_spent_amount (float)
-            - budget_allocated_month (str, 'YYYY-MM')
-            - budget_remaining_amount (float)
-            - is_limit_reached (bool)
-            - is_over_limit (bool)
-            - budget_percentage_spent (float)
-        has_more (bool): True if more budgets exist beyond this page.
+    Use when the user asks about specific budgets by name, or when a
+    budget_id is needed for another budget or transaction action.
 
     Example:
         Input:
             {
                 "user_id": "4f1c2a8e-1234-4abc-9def-0123456789ab",
                 "budget_month": "2026-05",
-                "limit": 2,
-                "offset": 0
+                "limit": 1
             }
-        Response:
+        Output:
             {
                 "budget_details": [
                     {
                         "budget_id": "a1b2c3d4-1111-2222-3333-444455556666",
                         "budget_name": "Groceries",
                         "budget_allocated_amount": 500.0,
-                        "budget_spent_amount": 425.30,
+                        "budget_spent_amount": 425.0,
                         "budget_allocated_month": "2026-05",
-                        "budget_remaining_amount": 74.70,
+                        "budget_remaining_amount": 75.0,
                         "is_limit_reached": false,
                         "is_over_limit": false,
-                        "budget_percentage_spent": 85.06
+                        "budget_percentage_spent": 85.0
                     }
                 ],
                 "has_more": true
@@ -152,36 +127,32 @@ def get_budget_details(
 
 
 def edit_budget_limit(
-    user_id: UUID = Field(..., description="The unique ID of the user."),
+    user_id: UUID = Field(..., description="ID of the user who owns the budget."),
     budget_id: UUID = Field(
-        ..., description="The unique ID of the budget to be edited."
+        ..., description="ID of the budget to change, as returned by get_budget_details."
     ),
     new_budget_limit: float = Field(
-        ..., gt=1, description="The new limit to be set for the budget (must be greater than 1)."
+        ...,
+        gt=1,
+        description="New spending limit; must be greater than 1. Stored as a whole number.",
     ),
 ) -> EditBudgetLimitResponse:
-    """Update the spending limit of an existing budget.
+    """Set a new spending limit on one of a user's existing budgets.
 
-    What it does:
-        Changes the allocated limit of the specified budget owned by the
-        user to the supplied value.
+    Replaces the budget's allocated amount and recalculates its
+    near-limit and over-limit flags. The amount already spent is not
+    changed. Fails if the budget does not exist for this user.
 
-    Inputs:
-        user_id (UUID): The unique ID of the user owning the budget.
-        budget_id (UUID): The unique ID of the budget to update.
-        new_budget_limit (float): The new limit (must be greater than 1).
-
-    Returns (EditBudgetLimitResponse):
-        message (str): Confirmation message that the limit was updated.
+    Use only when the user asks to change a budget's limit.
 
     Example:
         Input:
             {
                 "user_id": "4f1c2a8e-1234-4abc-9def-0123456789ab",
                 "budget_id": "a1b2c3d4-1111-2222-3333-444455556666",
-                "new_budget_limit": 750.0
+                "new_budget_limit": 600
             }
-        Response:
+        Output:
             {
                 "message": "Budget limit updated successfully."
             }
@@ -198,23 +169,17 @@ def edit_budget_limit(
 
 
 def delete_budget(
-    user_id: UUID = Field(..., description="The unique ID of the user."),
+    user_id: UUID = Field(..., description="ID of the user who owns the budget."),
     budget_id: UUID = Field(
-        ..., description="The unique ID of the budget to be deleted."
+        ..., description="ID of the budget to delete, as returned by get_budget_details."
     ),
 ) -> DeleteBudgetResponse:
-    """Delete an existing budget belonging to the user.
+    """Permanently delete one of a user's budgets.
 
-    What it does:
-        Permanently removes the budget identified by budget_id for the
-        given user.
+    Removes the budget record. This cannot be undone. Fails if the budget
+    does not exist for this user.
 
-    Inputs:
-        user_id (UUID): The unique ID of the user owning the budget.
-        budget_id (UUID): The unique ID of the budget to delete.
-
-    Returns (DeleteBudgetResponse):
-        message (str): Confirmation message that the budget was deleted.
+    Use only when the user asks to delete a specific budget.
 
     Example:
         Input:
@@ -222,7 +187,7 @@ def delete_budget(
                 "user_id": "4f1c2a8e-1234-4abc-9def-0123456789ab",
                 "budget_id": "a1b2c3d4-1111-2222-3333-444455556666"
             }
-        Response:
+        Output:
             {
                 "message": "Budget deleted successfully."
             }
@@ -238,41 +203,36 @@ def delete_budget(
 
 
 def create_budget(
-    user_id: UUID = Field(..., description="The unique ID of the user."),
-    budget_limit: float = Field(..., gt=1, description="The limit for the new budget (must be greater than 1)."),
-    budget_name: str = Field(..., description="The name of the new budget."),
-    budget_month: str = Field(
-        ..., description="The month for which the budget is being created in 'YYYY-MM' format."
+    user_id: UUID = Field(..., description="ID of the user."),
+    budget_limit: float = Field(
+        ...,
+        gt=1,
+        description="Spending limit for the month; must be greater than 1. Stored as a whole number.",
     ),
-    description: str = Field(..., description="A brief description of the budget."),
+    budget_name: str = Field(..., description="Name of the budget, e.g. 'Groceries'."),
+    budget_month: str = Field(
+        ..., description="Month the budget applies to, in 'YYYY-MM' format."
+    ),
+    description: str = Field(..., description="Short description of what the budget covers."),
 ) -> CreateBudgetResponse:
     """Create a new monthly budget for a user.
 
-    What it does:
-        Creates a new budget for the specified user and month with the
-        given name, limit, and description.
+    The budget starts with nothing spent. A user can have only one budget
+    with a given name per month; creating a duplicate fails. Returns the
+    new budget_id.
 
-    Inputs:
-        user_id (UUID): The unique ID of the user.
-        budget_limit (float): The spending limit (must be greater than 1).
-        budget_name (str): Name of the budget (e.g. 'Groceries').
-        budget_month (str): The target month in 'YYYY-MM' format.
-        description (str): A short description of the budget.
-
-    Returns (CreateBudgetResponse):
-        message (str): Confirmation message that the budget was created.
-        budget_id (UUID): ID of the newly created budget.
+    Use only when the user asks to create a budget.
 
     Example:
         Input:
             {
                 "user_id": "4f1c2a8e-1234-4abc-9def-0123456789ab",
-                "budget_limit": 500.0,
+                "budget_limit": 500,
                 "budget_name": "Groceries",
                 "budget_month": "2026-05",
-                "description": "Monthly grocery spending"
+                "description": "Food and household shopping"
             }
-        Response:
+        Output:
             {
                 "message": "Budget created successfully.",
                 "budget_id": "a1b2c3d4-1111-2222-3333-444455556666"
@@ -295,8 +255,58 @@ def register_budget_tools(mcp: FastMCP) -> None:
     """
     Register budget tools on a FastMCP instance.
     """
-    mcp.tool(get_budget_overview)
-    mcp.tool(get_budget_details)
-    mcp.tool(edit_budget_limit)
-    mcp.tool(delete_budget)
-    mcp.tool(create_budget)
+    mcp.tool(
+        get_budget_overview,
+        title="Get Budget Overview",
+        annotations=ToolAnnotations(
+            title="Get Budget Overview",
+            readOnlyHint=True,
+            destructiveHint=False,
+            idempotentHint=True,
+            openWorldHint=False,
+        ),
+    )
+    mcp.tool(
+        get_budget_details,
+        title="Get Budget Details",
+        annotations=ToolAnnotations(
+            title="Get Budget Details",
+            readOnlyHint=True,
+            destructiveHint=False,
+            idempotentHint=True,
+            openWorldHint=False,
+        ),
+    )
+    mcp.tool(
+        edit_budget_limit,
+        title="Edit Budget Limit",
+        annotations=ToolAnnotations(
+            title="Edit Budget Limit",
+            readOnlyHint=False,
+            destructiveHint=False,
+            idempotentHint=True,
+            openWorldHint=False,
+        ),
+    )
+    mcp.tool(
+        delete_budget,
+        title="Delete Budget",
+        annotations=ToolAnnotations(
+            title="Delete Budget",
+            readOnlyHint=False,
+            destructiveHint=True,
+            idempotentHint=True,
+            openWorldHint=False,
+        ),
+    )
+    mcp.tool(
+        create_budget,
+        title="Create Budget",
+        annotations=ToolAnnotations(
+            title="Create Budget",
+            readOnlyHint=False,
+            destructiveHint=False,
+            idempotentHint=False,
+            openWorldHint=False,
+        ),
+    )
