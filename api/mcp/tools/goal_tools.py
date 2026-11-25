@@ -46,7 +46,8 @@ def get_goals_overview(
             }
     """
     try:
-        return _goal_domain.get_goals_overview(user_id=user_id)
+        response = _goal_domain.get_goals_overview(user_id=user_id)
+        return response
     except Exception as e:
         logger.error(f"Error in tool get_goals_overview: {str(e)}")
         raise
@@ -99,11 +100,12 @@ def get_goal_details(
             }
     """
     try:
-        return _goal_domain.get_goal_details(
+        response = _goal_domain.get_goal_details(
             user_id=user_id,
             limit=limit,
             offset=offset,
         )
+        return response
     except Exception as e:
         logger.error(f"Error in tool get_goal_details: {str(e)}")
         raise
@@ -151,12 +153,13 @@ def create_goal(
             }
     """
     try:
-        return _goal_domain.create_goal(
+        response = _goal_domain.create_goal(
             user_id=user_id,
             goal_name=goal_name,
             goal_description=goal_description,
             goal_target_amount=goal_target_amount,
         )
+        return response
     except Exception as e:
         logger.error(f"Error in tool create_goal: {str(e)}")
         raise
@@ -188,7 +191,8 @@ def delete_goal(
             }
     """
     try:
-        return _goal_domain.delete_goal(user_id=user_id, goal_id=goal_id)
+        response = _goal_domain.delete_goal(user_id=user_id, goal_id=goal_id)
+        return response
     except Exception as e:
         logger.error(f"Error in tool delete_goal: {str(e)}")
         raise
@@ -249,7 +253,7 @@ def edit_goal(
             }
     """
     try:
-        return _goal_domain.edit_goal(
+        response = _goal_domain.edit_goal(
             user_id=user_id,
             goal_id=goal_id,
             goal_name=goal_name,
@@ -257,6 +261,7 @@ def edit_goal(
             goal_target_amount=goal_target_amount,
             goal_current_amount=goal_current_amount,
         )
+        return response
     except Exception as e:
         logger.error(f"Error in tool edit_goal: {str(e)}")
         raise
@@ -296,11 +301,12 @@ def add_amount_to_goal(
             }
     """
     try:
-        return _goal_domain.add_amount_to_goal(
+        response = _goal_domain.add_amount_to_goal(
             user_id=user_id,
             goal_id=goal_id,
             amount_to_add=amount_to_add,
         )
+        return response
     except Exception as e:
         logger.error(f"Error in tool add_amount_to_goal: {str(e)}")
         raise

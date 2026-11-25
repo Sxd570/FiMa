@@ -53,10 +53,11 @@ def get_budget_overview(
             }
     """
     try:
-        return _budget_domain.get_budget_overview(
+        response = _budget_domain.get_budget_overview(
             user_id=user_id,
             budget_month=budget_month,
         )
+        return response
     except Exception as e:
         logger.error(f"Error in tool get_budget_overview: {str(e)}")
         raise
@@ -115,12 +116,13 @@ def get_budget_details(
             }
     """
     try:
-        return _budget_domain.get_budget_details(
+        response = _budget_domain.get_budget_details(
             user_id=user_id,
             budget_month=budget_month,
             limit=limit,
             offset=offset,
         )
+        return response
     except Exception as e:
         logger.error(f"Error in tool get_budget_details: {str(e)}")
         raise
@@ -158,11 +160,12 @@ def edit_budget_limit(
             }
     """
     try:
-        return _budget_domain.edit_budget_limit(
+        response = _budget_domain.edit_budget_limit(
             user_id=user_id,
             budget_id=budget_id,
             new_budget_limit=new_budget_limit,
         )
+        return response
     except Exception as e:
         logger.error(f"Error in tool edit_budget_limit: {str(e)}")
         raise
@@ -193,10 +196,11 @@ def delete_budget(
             }
     """
     try:
-        return _budget_domain.delete_budget(
+        response = _budget_domain.delete_budget(
             user_id=user_id,
             budget_id=budget_id,
         )
+        return response
     except Exception as e:
         logger.error(f"Error in tool delete_budget: {str(e)}")
         raise
@@ -239,13 +243,14 @@ def create_budget(
             }
     """
     try:
-        return _budget_domain.create_budget(
+        response = _budget_domain.create_budget(
             user_id=user_id,
             budget_limit=budget_limit,
             budget_name=budget_name,
             budget_month=budget_month,
             description=description,
         )
+        return response
     except Exception as e:
         logger.error(f"Error in tool create_budget: {str(e)}")
         raise

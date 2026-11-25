@@ -77,7 +77,7 @@ def get_transactions(
             }
     """
     try:
-        return _transaction_domain.get_transactions(
+        response = _transaction_domain.get_transactions(
             user_id=user_id,
             limit=limit,
             offset=offset,
@@ -85,6 +85,7 @@ def get_transactions(
             to_date=to_date,
             budget_id=budget_id,
         )
+        return response
     except Exception as e:
         logger.error(f"Error in tool get_transactions: {str(e)}")
         raise
@@ -144,7 +145,7 @@ def create_transaction(
             }
     """
     try:
-        return _transaction_domain.create_transaction(
+        response = _transaction_domain.create_transaction(
             user_id=user_id,
             budget_id=budget_id,
             transaction_type=transaction_type,
@@ -152,6 +153,7 @@ def create_transaction(
             transaction_amount=transaction_amount,
             transaction_date=transaction_date,
         )
+        return response
     except Exception as e:
         logger.error(f"Error in tool create_transaction: {str(e)}")
         raise
