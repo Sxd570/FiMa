@@ -38,11 +38,13 @@ def analyst_agent_as_tool(shared_callback: AgentCallbackHandler, user_id: str):
                 mcp_tools = mcp_client.list_tools_sync()
                 tools_list = mcp_tools + [get_current_date_tool()]
 
+                analyst_model_name = os.getenv("ANALYST_MODEL_NAME")
+
                 system_prompt = ANALYST_SYSTEM_INSTRUCTIONS + f"\n\nuser ID: {user_id}"
 
                 agent_factory = AgentFactory(
                     system_prompt=system_prompt,
-                    model_name=os.getenv("ANALYST_MODEL_NAME"),
+                    model_name=analyst_model_name,
                     agent_id=AgentID.ANALYST.value,
                     shared_callback=shared_callback,
                     silent=True,

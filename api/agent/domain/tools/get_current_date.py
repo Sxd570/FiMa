@@ -19,7 +19,6 @@ def get_current_date_tool():
         """
         try:
             current_date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            logger.debug(f"Current date retrieved: {current_date}")
             return current_date
         except Exception as e:
             logger.error(f"Error retrieving current date: {str(e)}")

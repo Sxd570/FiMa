@@ -7,7 +7,6 @@ from constants import AgentID
 from domain.agent.base import AgentFactory
 from domain.prompts import ORCHESTRATOR_SYSTEM_INSTRUCTIONS
 from domain.tools.agent_as_tools.analyst import analyst_agent_as_tool
-from domain.tools.get_current_date import get_current_date_tool
 from domain.use_cases.callback_handler import AgentCallbackHandler
 
 from shared.logger import Logger
