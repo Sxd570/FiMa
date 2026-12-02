@@ -5,12 +5,16 @@ from domain.interfaces.auth_interface import AuthInterface
 from domain.models.io_models.auth_io_models import *
 from domain.exceptions import UserAlreadyExistsException, UserNotFoundException
 from domain.models.tables.user import User
-from shared.Utility.db_base import get_db_session
+from shared.Utility.db_base import MySQLDatabase
 
 logger = Logger(__name__)
 
+_mysql_db_session = MySQLDatabase()
+
+
 class AuthDatabase(AuthInterface):
     def __init__(self):
+        self.mysql_db = _mysql_db_session
         self.db_session = None
 
     def create_user(self, db_payload: SignupDBRequest) -> SignupResponse:
@@ -25,7 +29,7 @@ class AuthDatabase(AuthInterface):
                 User.user_email == user_email
             ]
 
-            self.db_session = get_db_session()
+            self.db_session = self.mysql_db.get_session()
 
             # Check if user already exists
             existing_user = self.db_session.query(
@@ -67,7 +71,7 @@ class AuthDatabase(AuthInterface):
                 User.user_email == user_email,
             ]
 
-            self.db_session = get_db_session()
+            self.db_session = self.mysql_db.get_session()
 
             user = self.db_session.query(
                 User

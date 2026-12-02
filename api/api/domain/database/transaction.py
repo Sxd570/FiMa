@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from domain.interfaces.transaction_interface import TransactionInterface
 from domain.models.tables.transaction import Transaction
 from domain.models.tables.budget import Budget
-from shared.Utility.db_base import get_db_session
+from shared.Utility.db_base import MySQLDatabase
 from domain.models.io_models.transaction_io_models import (
     TransactionDetail,
     GetTransactionDBRequest,
@@ -24,8 +24,12 @@ from domain.models.io_models.report_io_models import (
 
 logger = Logger(__name__)
 
+_mysql_db_session = MySQLDatabase()
+
+
 class TransactionDatabase(TransactionInterface):
     def __init__(self):
+        self.mysql_db = _mysql_db_session
         self.db_session = None
         self.user_id = None
 
@@ -49,7 +53,7 @@ class TransactionDatabase(TransactionInterface):
 
     def get_transactions(self, db_request: GetTransactionDBRequest) -> GetTransactionDBResponse:
         try:
-            self.db_session = get_db_session()
+            self.db_session = self.mysql_db.get_session()
 
             self.user_id = db_request.user_id
 
@@ -116,7 +120,7 @@ class TransactionDatabase(TransactionInterface):
 
     def create_transaction(self, db_request: CreateTransactionDBRequest) -> CreateTransactionResponse:
         try:
-            self.db_session = get_db_session()
+            self.db_session = self.mysql_db.get_session()
 
             user_id = db_request.user_id
             transaction_id = db_request.transaction_id
@@ -153,7 +157,7 @@ class TransactionDatabase(TransactionInterface):
 
     def get_yearly_data(self, db_request: GetReportChartDBRequest):
         try:
-            self.db_session = get_db_session()
+            self.db_session = self.mysql_db.get_session()
             user_id = db_request.user_id
             transaction_type = db_request.transaction_type
 
@@ -193,7 +197,7 @@ class TransactionDatabase(TransactionInterface):
     
     def get_monthly_data(self, db_request: GetReportChartDBRequest):
         try:
-            self.db_session = get_db_session()
+            self.db_session = self.mysql_db.get_session()
 
             user_id = db_request.user_id
             transaction_type = db_request.transaction_type
@@ -242,7 +246,7 @@ class TransactionDatabase(TransactionInterface):
     
     def get_weekly_data(self, db_request: GetReportChartDBRequest):
         try:
-            self.db_session = get_db_session()
+            self.db_session = self.mysql_db.get_session()
 
             user_id = db_request.user_id
             transaction_type = db_request.transaction_type

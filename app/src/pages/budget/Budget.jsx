@@ -1,251 +1,328 @@
-import { useEffect, useState, useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { Plus } from "lucide-react";
 import styles from "./Budget.module.css";
-import { getBudgetOverview, getBudgetDetails, createBudgetService } from "../../services/budget";
+import ui from "../../components/ui.module.css";
+import Modal from "../../components/Modal";
+import MonthPicker from "../../components/MonthPicker";
+import { ErrorState, LoadingState } from "../../components/PageState";
+import { ProgressBar, STATUS_BAR_COLOR, StatusBadge, budgetStatus } from "../../components/Progress";
+import CategoryIcon from "../../utils/CategoryIcon";
+import { useApp } from "../../store/appProvider";
+import { createBudgetService, deleteBudget, editBudgetLimit, getBudgetDetails, getBudgetOverview } from "../../services/budget";
+import { apiErrorMessage } from "../../utils/apiError";
+import { daysLeftInMonth, formatMoney, monthLabel } from "../../utils/format";
 
+/** Monthly spending limits for the selected month. */
 export default function Budget() {
-  const getCurrentMonth = () => {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = `${now.getMonth() + 1}`.padStart(2, "0");
-    return `${year}-${month}`;
-  };
+  const { user, month, setMonth, refreshKey, showToast } = useApp();
+  const [state, setState] = useState({ status: "loading", overview: null, budgets: [], error: "" });
+  // null, { mode: "new" } or { mode: "edit", budget }
+  const [modal, setModal] = useState(null);
 
-  const [selectedMonth, setSelectedMonth] = useState(getCurrentMonth());
-  const [overviewData, setOverviewData] = useState({});
-  const [budgets, setBudgets] = useState([]);
-  const [showModal, setShowModal] = useState(false);
-  const [newBudgetName, setNewBudgetName] = useState("");
-  const [newBudgetLimit, setNewBudgetLimit] = useState("");
-  const [errors, setErrors] = useState({
-    name: false,
-    limit: false,
-  });
-
-  const handleCreateBudget = async () => {
-    const nameError = newBudgetName.trim() === "";
-    const limitError = newBudgetLimit.trim() === "";
-
-    if (nameError || limitError) {
-      setErrors({
-        name: nameError,
-        limit: limitError,
-      });
-      return;
-    }
-
-    response_data = await createBudgetService("a9c0963f-337c-5884-885c-8c8f8f8d3d82", {
-      budget_name: newBudgetName,
-      budget_limit: newBudgetLimit,
-      budget_month: selectedMonth
-    });
-
-    setShowModal(false);
-    setNewBudgetName("");
-    setNewBudgetLimit("");
-    setErrors({ name: false, limit: false });
-  };
-
-
-  const getBudgetOverviewData = useCallback(async () => {
+  const load = useCallback(async () => {
+    setState((s) => ({ ...s, status: s.overview ? "refreshing" : "loading", error: "" }));
     try {
-      const data = await getBudgetOverview(
-        "a9c0963f-337c-5884-885c-8c8f8f8d3d82", 
-        selectedMonth
-      );
-      setOverviewData(data);
-    } catch (error) {
-      console.error("Failed to fetch budget overview:", error);
+      const [overview, details] = await Promise.all([
+        getBudgetOverview(user.userId, month),
+        getBudgetDetails(user.userId, month),
+      ]);
+      const budgets = [...(details.budget_details || [])].sort((a, b) => a.budget_name.localeCompare(b.budget_name));
+      setState({ status: "ready", overview, budgets, error: "" });
+    } catch (err) {
+      setState({ status: "error", overview: null, budgets: [], error: apiErrorMessage(err, "Couldn't load your budgets.") });
     }
-  }, [selectedMonth]);
-
-  const getBudgetDetailData = useCallback(async () => {
-    try {
-      const data = await getBudgetDetails(
-        "a9c0963f-337c-5884-885c-8c8f8f8d3d82",
-        selectedMonth
-      );
-      setBudgets(data.budget_details || []);
-    } catch (error) {
-      console.error("Failed to fetch budget details:", error);
-    }
-  }, [selectedMonth]); // Only recreate if selectedMonth changes
+  }, [user.userId, month]);
 
   useEffect(() => {
-    getBudgetOverviewData();
-    getBudgetDetailData();
-  }, [selectedMonth]);
+    load();
+  }, [load, refreshKey]);
 
-  const closeModal = () => {
-    setShowModal(false);
-    setNewBudgetName("");
-    setNewBudgetLimit("");
-    setErrors({ name: false, limit: false });
-    getBudgetOverviewData();
-    getBudgetDetailData();
-  };
+  const openNew = () => setModal({ mode: "new" });
 
-  const openModal = () => {
-    setNewBudgetName("");
-    setNewBudgetLimit("");
-    setErrors({ name: false, limit: false });
-    setShowModal(true);
-  };
-
-
-  return (
-    <div className={styles.container}>
-      <div className={styles.header}>
-        <h1 className={styles.title}>Budget</h1>
-        <div className={styles.headerControls}>
-          <input
-            type="month"
-            value={selectedMonth}
-            onChange={(e) => setSelectedMonth(e.target.value)}
-            className={styles.monthPicker}
-          />
-          <button className={styles.addBtn} onClick={openModal}>
-            + Add Budget
-          </button>
-        </div>
+  const header = (
+    <div className={ui.pageHeader}>
+      <div className={ui.pageHeading}>
+        <h1 className={ui.pageTitle}>Budgets</h1>
+        <p className={ui.pageSubtitle}>Monthly spending limits · {monthLabel(month)}</p>
       </div>
-      {showModal && (
-        <div className={styles.modalBackdrop}>
-          <div className={styles.modalBox}>
-            <div className={styles.modalHeader}>
-              <div>
-                <h3 className={styles.modalTitle}>Create New Budget</h3>
-                <p className={styles.modalSubtitle}>
-                  For <b>{selectedMonth}</b>
-                </p>
-              </div>
-              <span
-                className={styles.modalClose}
-                onClick={closeModal}
-              >
-                ×
-              </span>
-            </div>
-
-            <div className={styles.modalBody}>
-              <label className={styles.inputLabel}>Budget Name</label>
-              <input
-                className={`${styles.inputField} ${errors.name ? styles.inputError : ""}`}
-                type="text"
-                placeholder="e.g. Groceries"
-                value={newBudgetName}
-                onChange={(e) => {
-                  setNewBudgetName(e.target.value);
-                  setErrors((prev) => ({ ...prev, name: false }));
-                }}
-              />
-
-              <label className={styles.inputLabel}>Budget Limit</label>
-              <input
-                className={`${styles.inputField} ${errors.limit ? styles.inputError : ""}`}
-                type="number"
-                placeholder="e.g. 50000"
-                value={newBudgetLimit}
-                onChange={(e) => {
-                  setNewBudgetLimit(e.target.value);
-                  setErrors((prev) => ({ ...prev, limit: false }));
-                }}
-              />
-
-            </div>
-
-            <div className={styles.modalFooter}>
-              <button
-                className={styles.createBtn}
-                onClick={handleCreateBudget}
-              >
-                Create
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* OVERVIEW (Crypto-style metrics row) */}
-      <div className={styles.metricsGrid}>
-        <div className={styles.metricCard}>
-          <span className={styles.metricLabel}>Total Budget</span>
-          <div className={styles.metricValue}>${overviewData.budget_total_budget}</div>
-        </div>
-
-        <div className={styles.metricCard}>
-          <span className={styles.metricLabel}>Total Spent</span>
-          <div className={styles.metricValue}>${overviewData.budget_total_spent}</div>
-        </div>
-
-        <div className={styles.metricCard}>
-          <span className={styles.metricLabel}>Remaining</span>
-          <div className={styles.metricValue}>${overviewData.budget_remaining_amount}</div>
-        </div>
-      </div>
-
-      <div className={styles.metricsGrid}>
-        <div className={styles.metricCard}>
-          <span className={styles.metricLabel}>Near Limit</span>
-          <div className={styles.metricValue}>{overviewData.budget_near_limit_count}</div>
-        </div>
-
-        <div className={styles.metricCard}>
-          <span className={styles.metricLabel}>Over Limit</span>
-          <div className={styles.metricValue}>{overviewData.budget_over_limit_count}</div>
-        </div>
-
-        <div className={styles.metricCard}>
-          <span className={styles.metricLabel}>Percentage Spent</span>
-          <div className={styles.metricValue}>{overviewData.budget_percentage_spent}%</div>
-        </div>
-      </div>
-      {/* BUDGET CARDS - Crypto asset style */}
-      <div className={styles.budgetWrapper}>
-        <div className={styles.cardGrid}>
-          {budgets.map((item) => {
-            let barColor = styles.green;
-            if (item.is_over_limit || item.budget_percentage_spent >= 100)
-              barColor = styles.red;
-            else if (item.is_limit_reached) barColor = styles.yellow;
-
-            return (
-              <div key={item.budget_id} className={styles.assetCard}>
-                <div className={styles.cardTop}>
-                  <div className={styles.cardTitleSection}>
-                    <h3 className={styles.assetName}>{item.budget_name}</h3>
-                    <span className={styles.remainingValue}>
-                      ${item.budget_remaining_amount}
-                    </span>
-                  </div>
-                  <div className={styles.progressBar}>
-                    <div
-                      className={`${styles.progressFill} ${barColor}`}
-                      style={{ width: `${item.budget_percentage_spent}%` }}
-                    ></div>
-                  </div>
-                </div>
-
-                <div className={styles.cardBottom}>
-                  <div className={styles.bottomItem}>
-                    <span className={styles.bottomLabel}>Spent / Total</span>
-                    <span className={styles.bottomValue}>
-                      ${item.budget_spent_amount} / ${item.budget_allocated_amount}
-                    </span>
-                  </div>
-
-                  <div className={styles.bottomItem}>
-                    <span className={styles.bottomLabel}>Spent %</span>
-                    <span className={styles.bottomValue}>
-                      {item.budget_percentage_spent}%
-                    </span>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-
-        </div>
+      <div className={ui.pageActions}>
+        <MonthPicker month={month} onChange={setMonth} />
+        <button type="button" className={ui.btnPrimary} onClick={openNew}>
+          <Plus size={18} strokeWidth={2.2} aria-hidden="true" />
+          Create budget
+        </button>
       </div>
     </div>
+  );
+
+  let content;
+  if (state.status === "loading") {
+    content = <LoadingState label="Loading budgets…" />;
+  } else if (state.status === "error") {
+    content = <ErrorState message={state.error} onRetry={load} />;
+  } else if (state.budgets.length === 0) {
+    content = (
+      <div className={ui.stateDashed}>
+        <span className={ui.stateTitle}>No budgets for {monthLabel(month)}</span>
+        <span className={ui.stateText}>Set a monthly limit for a category like groceries or fuel.</span>
+        <button type="button" className={ui.btnPrimary} onClick={openNew}>
+          Create budget
+        </button>
+      </div>
+    );
+  } else {
+    const { overview, budgets } = state;
+    const total = overview.budget_total_budget || 0;
+    const spent = overview.budget_total_spent || 0;
+    const left = total - spent;
+    const daysLeft = daysLeftInMonth(month);
+    const usedPct = total ? (spent / total) * 100 : 0;
+
+    content = (
+      <>
+        <section aria-label="This month" className={`${ui.cardPadded} ${styles.summary}`}>
+          <div className={styles.summaryMain}>
+            <span className={styles.summaryLabel}>{left < 0 ? "Over your budgets this month" : "Left to spend this month"}</span>
+            <div className={styles.summaryValueRow}>
+              <span className={left < 0 ? `${styles.summaryValue} ${styles.negative}` : styles.summaryValue}>
+                {formatMoney(Math.abs(left))}
+              </span>
+              <span className={styles.summaryOf}>of {formatMoney(total)}</span>
+            </div>
+            <ProgressBar
+              large
+              pct={usedPct}
+              color={left < 0 ? "var(--danger-bar)" : "var(--primary)"}
+              label={`${Math.round(usedPct)}% of total budget used`}
+            />
+          </div>
+          <div className={styles.summaryStats}>
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>Spent</span>
+              <span className={styles.statValue}>{formatMoney(spent)}</span>
+            </div>
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>Safe per day</span>
+              <span className={styles.statValue}>{daysLeft > 0 && left > 0 ? formatMoney(left / daysLeft) : "—"}</span>
+            </div>
+            <div className={styles.stat}>
+              <span className={styles.statLabel}>Days left</span>
+              <span className={styles.statValue}>{daysLeft}</span>
+            </div>
+          </div>
+        </section>
+
+        <section aria-label="Budgets by category" className={styles.grid}>
+          {budgets.map((b) => {
+            const status = budgetStatus(b);
+            const pct = b.budget_percentage_spent || 0;
+            const remaining = b.budget_allocated_amount - b.budget_spent_amount;
+            return (
+              <article key={b.budget_id} className={`${ui.cardPadded} ${styles.budgetCard}`}>
+                <div className={styles.cardTop}>
+                  <span className={ui.categoryIconLarge}>
+                    <CategoryIcon name={b.budget_name} size={22} />
+                  </span>
+                  <div className={styles.cardTitleWrap}>
+                    <h2 className={styles.cardTitle}>{b.budget_name}</h2>
+                    <span className={styles.cardSub}>Limit {formatMoney(b.budget_allocated_amount)} a month</span>
+                  </div>
+                  <StatusBadge status={status} />
+                </div>
+
+                <div className={styles.cardProgress}>
+                  <div className={styles.cardAmounts}>
+                    <span className={styles.cardSpent}>{formatMoney(b.budget_spent_amount)}</span>
+                    <span className={styles.cardPct}>spent · {Math.round(pct)}%</span>
+                  </div>
+                  <ProgressBar large pct={pct} color={STATUS_BAR_COLOR[status]} label={`${b.budget_name}: ${Math.round(pct)}% of limit used`} />
+                </div>
+
+                <div className={styles.cardFooter}>
+                  {remaining < 0 ? (
+                    <span className={styles.overText}>{formatMoney(-remaining)} over the limit</span>
+                  ) : (
+                    <span className={styles.leftText}>
+                      {formatMoney(remaining)} left
+                      {daysLeft > 0 && remaining > 0 ? ` · ${formatMoney(remaining / daysLeft)} a day` : ""}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    className={`${ui.btnSecondary} ${ui.btnSmall}`}
+                    aria-label={`Edit ${b.budget_name} budget`}
+                    onClick={() => setModal({ mode: "edit", budget: b })}
+                  >
+                    Edit
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </section>
+      </>
+    );
+  }
+
+  return (
+    <div className={ui.page}>
+      {header}
+      {content}
+      {modal && (
+        <BudgetDialog
+          key={modal.mode === "edit" ? modal.budget.budget_id : "new"}
+          mode={modal.mode}
+          budget={modal.budget}
+          month={month}
+          existingNames={state.budgets.map((b) => b.budget_name.toLowerCase())}
+          userId={user.userId}
+          onClose={() => setModal(null)}
+          onDone={(message) => {
+            setModal(null);
+            showToast(message);
+            load();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function BudgetDialog({ mode, budget, month, existingNames, userId, onClose, onDone }) {
+  const isEdit = mode === "edit";
+  const [name, setName] = useState(isEdit ? budget.budget_name : "");
+  const [limit, setLimit] = useState(isEdit ? String(budget.budget_allocated_amount) : "");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const save = async (e) => {
+    e.preventDefault();
+    const trimmed = name.trim();
+    const value = parseFloat(limit);
+    if (!isEdit) {
+      if (!trimmed) return setError("Give the budget a category name.");
+      if (existingNames.includes(trimmed.toLowerCase())) {
+        return setError(`You already have a budget called ${trimmed} in ${monthLabel(month)}.`);
+      }
+    }
+    if (!(value > 0)) return setError("Enter a monthly limit greater than ₹0.");
+
+    setBusy(true);
+    setError("");
+    try {
+      if (isEdit) {
+        await editBudgetLimit(userId, budget.budget_id, value);
+        onDone(`${budget.budget_name} limit updated`);
+      } else {
+        await createBudgetService(userId, { budget_name: trimmed, budget_month: month, budget_limit: value });
+        onDone("Budget created");
+      }
+    } catch (err) {
+      setError(apiErrorMessage(err, isEdit ? "Couldn't save the new limit." : "Couldn't create the budget. Please try again."));
+      setBusy(false);
+    }
+  };
+
+  const remove = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      await deleteBudget(userId, budget.budget_id);
+      onDone(`${budget.budget_name} budget deleted`);
+    } catch (err) {
+      // The database refuses (500) to delete a budget that transactions still point at.
+      setError(
+        err?.response?.status >= 500
+          ? `Couldn't delete ${budget.budget_name}. A budget that has transactions recorded against it can't be deleted.`
+          : apiErrorMessage(err, `Couldn't delete ${budget.budget_name}.`)
+      );
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal title={isEdit ? "Edit budget" : "Create budget"} onClose={onClose}>
+      <form className={ui.form} onSubmit={save} noValidate>
+        <div className={ui.dialogBody}>
+          <div className={ui.field}>
+            <label htmlFor="bud-name" className={ui.label}>
+              Category
+            </label>
+            <input
+              id="bud-name"
+              type="text"
+              maxLength={255}
+              placeholder="e.g. Subscriptions"
+              className={ui.input}
+              value={name}
+              disabled={isEdit}
+              aria-describedby={isEdit ? "bud-name-hint" : undefined}
+              onChange={(e) => {
+                setName(e.target.value);
+                setError("");
+              }}
+            />
+            {isEdit && (
+              <p id="bud-name-hint" className={ui.hint}>
+                A budget's name can't be changed.
+              </p>
+            )}
+          </div>
+
+          <div className={ui.field}>
+            <label htmlFor="bud-limit" className={ui.label}>
+              Monthly limit
+            </label>
+            <div className={ui.moneyField}>
+              <span aria-hidden="true" className={ui.moneySymbol}>
+                ₹
+              </span>
+              <input
+                id="bud-limit"
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="any"
+                placeholder="0"
+                className={ui.moneyInput}
+                value={limit}
+                onChange={(e) => {
+                  setLimit(e.target.value);
+                  setError("");
+                }}
+              />
+            </div>
+          </div>
+
+          <p className={ui.hint}>
+            {isEdit
+              ? `${formatMoney(budget.budget_spent_amount)} already spent on ${budget.budget_name} in ${monthLabel(month)}.`
+              : `The budget applies to ${monthLabel(month)}.`}
+          </p>
+
+          {error && (
+            <p role="alert" className={ui.formError}>
+              {error}
+            </p>
+          )}
+        </div>
+
+        <div className={ui.dialogFooter}>
+          {isEdit && (
+            <button type="button" className={ui.btnDanger} onClick={remove} disabled={busy}>
+              Delete budget
+            </button>
+          )}
+          <div className={ui.dialogFooterEnd}>
+            <button type="button" className={ui.btnSecondary} onClick={onClose}>
+              Cancel
+            </button>
+            <button type="submit" className={ui.btnPrimary} disabled={busy}>
+              {busy ? "Saving…" : isEdit ? "Save changes" : "Create budget"}
+            </button>
+          </div>
+        </div>
+      </form>
+    </Modal>
   );
 }

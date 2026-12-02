@@ -3,7 +3,6 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from api_definitions.api_v1.api_router import api_router
-from domain.database.health import Database
 import logging
 
 # Configure Logging
@@ -16,13 +15,6 @@ logging.basicConfig(
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    print("[*] Checking database connection...")
-    try:
-        Database().ping()
-        print("[*] Database connection: OK")
-    except Exception as e:
-        print(f"[*] Database connection: FAILED - {e}")
-
     yield
 
     print("[*] Server shutting down.")

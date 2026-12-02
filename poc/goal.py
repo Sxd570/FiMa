@@ -2,7 +2,7 @@ import uuid
 import requests
 
 
-USER_ID = "a9c0963f-337c-5884-885c-8c8f8f8d3d82"
+USER_ID = "d532cae4-30d5-5aac-8b96-7e2c4c2e1219"
 BASE_URL = "http://localhost:8000/api/v1"
 
 

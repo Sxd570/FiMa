@@ -19,19 +19,23 @@ from domain.models.io_models.report_io_models import (
 )
 from domain.models.tables.budget import Budget
 from domain.exceptions import BudgetNotFoundException
-from shared.Utility.db_base import get_db_session
+from shared.Utility.db_base import MySQLDatabase
 logger = Logger(__name__)
+
+
+_mysql_db_session = MySQLDatabase()
 
 
 class BudgetDatabase(BudgetInterface):
     def __init__(self):
+        self.mysql_db = _mysql_db_session
         self.db_session = None
         self.user_id = None
         
 
     def get_total_budget(self, db_request: GetBudgetOverviewDBRequest) -> int:
         try:
-            self.db_session = get_db_session()
+            self.db_session = self.mysql_db.get_session()
             self.user_id = db_request.user_id
             self.date = db_request.date
 
@@ -60,7 +64,7 @@ class BudgetDatabase(BudgetInterface):
 
     def get_total_spent(self, db_request: GetBudgetOverviewDBRequest) -> int:
         try:
-            self.db_session = get_db_session()
+            self.db_session = self.mysql_db.get_session()
             self.user_id = db_request.user_id
             self.date = db_request.date
 
@@ -88,7 +92,7 @@ class BudgetDatabase(BudgetInterface):
         
     def get_near_limit_count(self, db_request: GetBudgetOverviewDBRequest) -> int:
         try:
-            self.db_session = get_db_session()
+            self.db_session = self.mysql_db.get_session()
 
             self.user_id = db_request.user_id
             self.date = db_request.date
@@ -118,7 +122,7 @@ class BudgetDatabase(BudgetInterface):
 
     def get_over_limit_count(self, db_request: GetBudgetOverviewDBRequest) -> int:
         try:
-            self.db_session = get_db_session()
+            self.db_session = self.mysql_db.get_session()
 
             self.user_id = db_request.user_id
             self.date = db_request.date
@@ -147,7 +151,7 @@ class BudgetDatabase(BudgetInterface):
 
     def get_budget_details(self, db_request: GetBudgetDetailsDBRequest) -> BudgetDetailsDBResponse:
         try:
-            self.db_session = get_db_session()
+            self.db_session = self.mysql_db.get_session()
 
             self.user_id = db_request.user_id
             self.date = db_request.date
@@ -212,7 +216,7 @@ class BudgetDatabase(BudgetInterface):
     
     def edit_budget_limit(self, db_request: EditBudgetDetailDBRequest) -> EditBudgetResponse:
         try:
-            self.db_session = get_db_session()
+            self.db_session = self.mysql_db.get_session()
 
             self.user_id = db_request.user_id
             self.budget_id = db_request.budget_id
@@ -253,7 +257,7 @@ class BudgetDatabase(BudgetInterface):
 
     def delete_budget(self, db_request: DeleteBudgetDetailDBRequest) -> DeleteBudgetResponse:
         try:
-            self.db_session = get_db_session()
+            self.db_session = self.mysql_db.get_session()
 
             self.user_id = db_request.user_id
             self.budget_id = db_request.budget_id
@@ -285,7 +289,7 @@ class BudgetDatabase(BudgetInterface):
 
     def create_budget(self, db_request: CreateBudgetDBRequest) -> CreateBudgetResponse:
         try:
-            self.db_session = get_db_session()
+            self.db_session = self.mysql_db.get_session()
 
             user_id = db_request.user_id
             budget_id = db_request.budget_id
@@ -320,7 +324,7 @@ class BudgetDatabase(BudgetInterface):
 
     def update_amount_in_budget(self, db_request: UpdateAmountInBudgetDBRequest) -> dict:
         try:
-            self.db_session = get_db_session()
+            self.db_session = self.mysql_db.get_session()
 
             user_id = db_request.user_id
             budget_id = db_request.budget_id

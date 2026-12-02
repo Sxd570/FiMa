@@ -1,17 +1,273 @@
-.dashboard {
+/* The sidebar and content sit side by side and wrap into a stack on narrow screens. */
+.shell {
+  min-height: 100vh;
   display: flex;
-  width: 100%;
+  flex-wrap: wrap;
+  background: var(--bg);
+}
+
+/* Penny's chat fills the window and scrolls internally. */
+.shellFixed {
   height: 100vh;
+  overflow: hidden;
 }
 
-/* Sidebar always takes its width */
+/* ─── Sidebar ─────────────────────────────────────────── */
 .sidebar {
-  flex-shrink: 0;
+  flex: 1 1 248px;
+  max-width: 280px;
+  padding: 20px 16px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 
-/* Main content adjusts automatically */
-.mainContent {
-  flex: 1;
-  margin-top: 50px;    /* 👈 Push content below navbar */
-  overflow-y: auto;    /* Prevent overflow issues */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px;
+}
+
+.brandMark {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--primary);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.brandName {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.navGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.navLabel {
+  padding: 0 12px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-2);
+  text-decoration: none;
+}
+
+.navItem:hover {
+  background: var(--track);
+  color: var(--text);
+}
+
+.navItemActive,
+.navItemActive:hover {
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+  font-weight: 600;
+}
+
+/* ─── Content column ──────────────────────────────────── */
+.content {
+  flex: 999 1 560px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.shellFixed .content {
+  height: 100%;
+  min-height: 0;
+}
+
+.header {
+  min-height: 64px;
+  padding: 12px clamp(16px, 3vw, 32px);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.search {
+  flex: 1 1 240px;
+  max-width: 400px;
+  position: relative;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 12px;
+  top: 13px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.searchInput {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px 0 40px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  color: var(--text);
+  background: var(--surface);
+}
+
+.headerActions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.account {
+  position: relative;
+}
+
+.avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.menu {
+  position: absolute;
+  right: 0;
+  top: 52px;
+  width: 240px;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-pop);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.menuHeader {
+  padding: 8px 12px 12px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.menuName {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.menuEmail {
+  font-size: 13px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menuLogout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-size: 14px;
+  color: var(--danger);
+  cursor: pointer;
+  text-align: left;
+}
+
+.menuLogout:hover {
+  background: var(--danger-soft);
+}
+
+.main {
+  flex: 1 1 auto;
+  padding: 32px clamp(16px, 3vw, 32px) 48px;
+}
+
+.mainFull {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.mainFull > * {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Narrow screens: sidebar becomes a top bar with a scrolling row of links. */
+@media (max-width: 820px) {
+  .sidebar {
+    max-width: none;
+    flex-basis: 100%;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+
+  .navGroup {
+    flex-direction: row;
+  }
+
+  .navLabel {
+    display: none;
+  }
+
+  .navItem {
+    white-space: nowrap;
+  }
+
+  .shellFixed {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+
+  .mainFull {
+    height: calc(100vh - 140px);
+  }
 }

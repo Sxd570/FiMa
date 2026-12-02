@@ -1,0 +1,246 @@
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.figure {
+  padding: 20px 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.figureLabel {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.figureValue {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.positive {
+  color: var(--success);
+}
+
+.negative {
+  color: var(--danger);
+}
+
+.figureHint {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: stretch;
+}
+
+.wide {
+  flex: 2 1 520px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.narrow {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ─── Spending by category ─────────────────────────────── */
+.catList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.catRow {
+  position: relative;
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) 96px;
+  align-items: center;
+  gap: 16px;
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+}
+
+.catName {
+  font-size: 14px;
+  color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.catBarWrap {
+  height: 12px;
+  display: flex;
+  align-items: center;
+}
+
+.catBar {
+  height: 12px;
+  border-radius: 0 4px 4px 0;
+}
+
+.catAmount {
+  font-size: 14px;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltip {
+  position: absolute;
+  left: 136px;
+  top: -34px;
+  z-index: 5;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--text);
+  color: #FFFFFF;
+  font-size: 13px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* ─── Budgets to watch ─────────────────────────────────── */
+.watchList {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.watchItem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.watchTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.watchName {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.watchText {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ─── Recent transactions ──────────────────────────────── */
+.recent {
+  padding: 24px 0 8px;
+  gap: 12px;
+}
+
+.recentHeader {
+  padding: 0 24px;
+}
+
+.recentEmpty {
+  padding: 0 24px 16px;
+}
+
+.txRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 24px;
+}
+
+.txRow:hover {
+  background: var(--surface-hover);
+}
+
+.txText {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.txNote {
+  font-size: 14px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.txMeta {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ─── Goals ────────────────────────────────────────────── */
+.goalList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.goalItem {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.goalTop {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.goalName {
+  font-weight: 500;
+}
+
+.goalPct {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.goalText {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 560px) {
+  .catRow {
+    grid-template-columns: 96px minmax(0, 1fr) 80px;
+    gap: 10px;
+  }
+
+  .tooltip {
+    left: 8px;
+  }
+}

@@ -2,8 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import ReactMarkdown from "react-markdown";
 import styles from "./Penny.module.css";
 import { WEBSOCKET_URL } from "../../env";
-
-const USER_ID = "a9c0963f-337c-5884-885c-8c8f8f8d3d82";
+import { useApp } from "../../store/appProvider";
 
 const AGENT_COLORS = {
   orchestrator_agent: "#818cf8",
@@ -21,6 +20,9 @@ function agentLabel(agent) {
 }
 
 export default function Penny() {
+  const { user } = useApp();
+  // The chat runs as the logged-in user; logging out unmounts this page.
+  const USER_ID = user.userId;
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState([]);
   const [wsStatus, setWsStatus] = useState("connecting");

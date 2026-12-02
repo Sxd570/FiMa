@@ -1,7 +1,7 @@
 from sqlalchemy import *
 from shared.logger import Logger
 from domain.models.tables.goal import Goal
-from shared.Utility.db_base import get_db_session
+from shared.Utility.db_base import MySQLDatabase
 from copy import deepcopy
 from domain.models.io_models.goals_io_models import (
     GoalDetailsDBResponse,
@@ -23,14 +23,18 @@ from typing import Optional
 
 logger = Logger(__name__)
 
+_mysql_db_session = MySQLDatabase()
+
+
 class GoalsDatabase(GoalsInterface):
     def __init__(self):
+        self.mysql_db = _mysql_db_session
         self.db_session = None
         self.user_id = None
 
     def get_total_goals_count(self, user_id:str) -> int:
         try:
-            self.db_session = get_db_session()
+            self.db_session = self.mysql_db.get_session()
 
             self.user_id = user_id
 
@@ -56,7 +60,7 @@ class GoalsDatabase(GoalsInterface):
 
     def get_total_goals_completed(self, user_id: str) -> int:
         try:
-            self.db_session = get_db_session()
+            self.db_session = self.mysql_db.get_session()
             self.user_id = user_id
 
             filter_group = [
@@ -82,7 +86,7 @@ class GoalsDatabase(GoalsInterface):
 
     def get_total_amount_saved(self, user_id: str) -> int:
         try:
-            self.db_session = get_db_session()
+            self.db_session = self.mysql_db.get_session()
             self.user_id = user_id
 
             filter_group = [
@@ -107,7 +111,7 @@ class GoalsDatabase(GoalsInterface):
 
     def get_total_goals_amount(self, user_id: str) -> int:
         try:
-            self.db_session = get_db_session()
+            self.db_session = self.mysql_db.get_session()
             self.user_id = user_id
 
             filter_group = [
@@ -130,7 +134,7 @@ class GoalsDatabase(GoalsInterface):
 
     def get_goal_details(self, db_request: GetGoalsDBRequest) -> GoalDetailsDBResponse:
         try:
-            self.db_session = get_db_session()
+            self.db_session = self.mysql_db.get_session()
 
             self.user_id = db_request.user_id
 
@@ -179,7 +183,7 @@ class GoalsDatabase(GoalsInterface):
 
     def create_goal(self, db_request: AddGoalDetailDBRequest) -> CreateGoalResponse:
         try:
-            self.db_session = get_db_session()
+            self.db_session = self.mysql_db.get_session()
 
             existing_goal = self.db_session.query(
                 Goal
@@ -215,7 +219,7 @@ class GoalsDatabase(GoalsInterface):
 
     def edit_goal(self, db_request: EditGoalDetailDBRequest) -> EditGoalResponse:
         try:
-            self.db_session = get_db_session()
+            self.db_session = self.mysql_db.get_session()
 
             self.user_id = db_request.user_id
             self.goal_id = db_request.goal_id
@@ -264,7 +268,7 @@ class GoalsDatabase(GoalsInterface):
 
     def delete_goal(self, db_request: DeleteGoalDetailDBRequest) -> DeleteGoalResponse:
         try:
-            self.db_session = get_db_session()
+            self.db_session = self.mysql_db.get_session()
 
             goal_id = db_request.goal_id
             user_id = db_request.user_id
@@ -294,7 +298,7 @@ class GoalsDatabase(GoalsInterface):
 
     def add_amount_to_goal(self, db_request: AddAmountToGoalDetailDBRequest) -> AddAmountToGoalResponse:
         try:
-            self.db_session = get_db_session()
+            self.db_session = self.mysql_db.get_session()
 
             user_id = db_request.user_id
             goal_id = db_request.goal_id

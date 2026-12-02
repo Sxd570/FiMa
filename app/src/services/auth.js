@@ -1,43 +1,20 @@
-import axios from 'axios';
-import { API_BASE_URL, API_VERSION } from '../env';
+import client from "./client";
 
-export const loginService = async (
-    email, 
-    password
-) => {
-    try {
-        const response = await axios.post(
-            `${API_BASE_URL}${API_VERSION}/login`, 
-            {
-                user_email: email,
-                password: password
-            }
-        );
-        return response.data;
-    } catch (error) {
-        console.error('Login error', error);
-        throw error;
-    }
+/** POST /login → { user_id }. 401 with detail "Invalid credentials" on a wrong email or password. */
+export const loginService = async (email, password) => {
+  const response = await client.post("/login", {
+    user_email: email,
+    password: password,
+  });
+  return response.data;
 };
 
-
-export const signUpService = async (
-    username, 
-    email, 
-    password
-) => {
-    try {
-        const response = await axios.post(
-            `${API_BASE_URL}${API_VERSION}/signup`, 
-            {
-                user_name: username,
-                user_email: email,
-                password: password
-            }
-        );
-        return response.data;
-    } catch (error) {
-        console.error('Signup error', error);
-        throw error;
-    }
+/** POST /signup → { user_id }. 409 with detail "User already exists" if the email is taken. */
+export const signUpService = async (username, email, password) => {
+  const response = await client.post("/signup", {
+    user_name: username,
+    user_email: email,
+    password: password,
+  });
+  return response.data;
 };

@@ -1,53 +1,51 @@
 import os
-
-from .db_config import get_db_config
-from shared.logger import Logger
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.ext.declarative import declarative_base
+from dotenv import load_dotenv
+from shared.logger import Logger
 
 logger = Logger(__name__)
 Base = declarative_base()
 
-
-Session = None
-_Session = None
-
-engine = None
-
-debug_params = {}
-log_level = os.environ.get("LOG_LEVEL")
-if log_level == "DEBUG":
-    debug_params["echo"] = True
+load_dotenv()
 
 
+class MySQLDatabase:
+    def __init__(self):
+        try:
+            self.config = {
+                "user": os.environ["DB_USER"],
+                "password": os.environ["DB_PASSWORD"],
+                "host": os.environ["DB_HOST"],
+                "port": os.environ["DB_PORT"],
+                "database": os.environ["DB_NAME"],
+                "pool_size": int(os.environ["DB_POOL_SIZE"]),
+                "max_overflow": int(os.environ["DB_MAX_OVERFLOW"]),
+                "pool_timeout": int(os.environ["DB_POOL_TIMEOUT"]),
+            }
 
-config = get_db_config()
+            debug_params = {}
+            if os.environ.get("LOG_LEVEL") == "DEBUG":
+                debug_params["echo"] = True
 
-user = config["user"]
-password = config["password"]
-host = config["host"]
-database = config["database"]
-port = config.get("port", None)
+            # Create engine
+            self.engine = create_engine(
+                f"mysql+pymysql://{self.config['user']}:{self.config['password']}@{self.config['host']}:{self.config['port']}/{self.config['database']}",
+                pool_size=self.config["pool_size"],
+                max_overflow=self.config["max_overflow"],
+                pool_timeout=self.config["pool_timeout"],
+                **debug_params
+            )
 
+            self.Session = sessionmaker(bind=self.engine)
+            self._session = None
+        except Exception as e:
+            logger.error(f"Error initializing SQLDatabase: {e}")
+            raise e
 
-engine = create_engine(
-    f"mysql+pymysql://{user}:{password}@{host}:{port}/{database}",
-    pool_size=int(os.environ.get("DB_POOL_SIZE")),
-    max_overflow=int(os.environ.get("DB_MAX_OVERFLOW")),
-    pool_timeout=int(os.environ.get("DB_POOL_TIMEOUT")),
-    **debug_params
-)
-
-
-def get_db_session():
-    global Session
-    global _Session
-
-    if not Session:
-        Session = sessionmaker(bind=engine)
-
-    if not _Session:
-        _Session = Session()
-
-    return _Session
+    def get_session(self):
+        """Return the single DB session (creates if not already created)."""
+        if self._session is None:
+            self._session = self.Session()
+        return self._session
