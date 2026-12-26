@@ -23,6 +23,13 @@ class TransactionUseCase:
         self.transaction_database = TransactionDatabase()
 
     def get_transactions(self, payload: GetTransactionPayload) -> GetTransactionResponse:
+        log_context = {
+            "layer": "use_case",
+            "function": "get_transactions",
+            "input": {"payload": payload},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.user_id = payload.user_id
 
@@ -69,6 +76,7 @@ class TransactionUseCase:
                 has_more=has_more
             )
 
+            logger.debug("Response", {**log_context, "response": transaction_details})
             return transaction_details
         except TransactionNotFoundException as e:
             raise e
@@ -78,6 +86,13 @@ class TransactionUseCase:
         
 
     def create_transaction(self, payload: CreateTransactionPayload) -> CreateTransactionResponse:
+        log_context = {
+            "layer": "use_case",
+            "function": "create_transaction",
+            "input": {"payload": payload},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             user_id = payload.user_id
             budget_id = payload.budget_id
@@ -125,6 +140,7 @@ class TransactionUseCase:
                 # For Income use case
                 pass
 
+            logger.debug("Response", {**log_context, "response": create_transaction_response})
             return create_transaction_response
 
         except TransactionNotFoundException as e:

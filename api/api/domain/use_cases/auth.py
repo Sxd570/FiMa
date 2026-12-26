@@ -19,6 +19,13 @@ logger = Logger(__name__)
 
 class AuthUseCase:
     def login(self, payload: LoginPayload) -> LoginResponse:
+        log_context = {
+            "layer": "use_case",
+            "function": "login",
+            "input": {"payload": payload},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             user_email = payload.user_email
             input_password = payload.password
@@ -44,6 +51,7 @@ class AuthUseCase:
                 user_id=db_response.user_id
             )
 
+            logger.debug("Response", {**log_context, "response": login_response})
             return login_response
 
         except (UserNotFoundException, InvalidCredentialsException) as e:
@@ -52,6 +60,13 @@ class AuthUseCase:
         
 
     def signup(self, payload: SignupPayload) -> SignupResponse:
+        log_context = {
+            "layer": "use_case",
+            "function": "signup",
+            "input": {"payload": payload},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             user_name = payload.user_name
             user_email = payload.user_email
@@ -74,6 +89,7 @@ class AuthUseCase:
                 db_payload=db_payload
             )
 
+            logger.debug("Response", {**log_context, "response": db_response})
             return db_response
 
         except UserAlreadyExistsException as e:

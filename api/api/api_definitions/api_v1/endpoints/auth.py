@@ -18,6 +18,13 @@ router = APIRouter()
 
 @router.post("/login", response_model=LoginResponse)
 async def login(request: LoginRequest):
+    log_context = {
+        "layer": "router",
+        "function": "login",
+        "input": {"request": request},
+    }
+    logger.info("Input received", log_context)
+
     try:
         user_email = request.user_email
         password = request.password
@@ -33,6 +40,7 @@ async def login(request: LoginRequest):
             payload=payload
         )
 
+        logger.debug("Response", {**log_context, "response": response})
         return response
 
     except (UserNotFoundException, InvalidCredentialsException) as e:
@@ -44,6 +52,13 @@ async def login(request: LoginRequest):
 
 @router.post("/signup", response_model=SignupResponse)
 async def signup(request: SignupRequest):
+    log_context = {
+        "layer": "router",
+        "function": "signup",
+        "input": {"request": request},
+    }
+    logger.info("Input received", log_context)
+
     try:
         user_email = request.user_email
         password = request.password
@@ -61,6 +76,7 @@ async def signup(request: SignupRequest):
             payload=payload
         )
 
+        logger.debug("Response", {**log_context, "response": response})
         return response
     except UserAlreadyExistsException as e:
         raise e

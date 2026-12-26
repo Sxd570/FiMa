@@ -18,6 +18,13 @@ router = APIRouter()
 
 @router.post("/report/{user_id}/transaction/chart", response_model=GetReportChartResponse)
 async def get_report_transaction_chart(user_id: str, request: GetReportChartRequest):
+    log_context = {
+        "layer": "router",
+        "function": "get_report_transaction_chart",
+        "input": {"user_id": user_id, "request": request},
+    }
+    logger.info("Input received", log_context)
+
     try:
         time_period = request.time_period
         transaction_type = request.transaction_type
@@ -32,6 +39,7 @@ async def get_report_transaction_chart(user_id: str, request: GetReportChartRequ
         response = report_use_case.get_report_chart(
             payload=payload
         )
+        logger.debug("Response", {**log_context, "response": response})
         return response
     except InvalidTimePeriodException as e:
         raise e
@@ -42,6 +50,13 @@ async def get_report_transaction_chart(user_id: str, request: GetReportChartRequ
 
 @router.post("/report/{user_id}/category/chart", response_model=GetReportCategoryResponse)
 async def get_report_category_chart(user_id: str, request: GetReportCategoryRequest):
+    log_context = {
+        "layer": "router",
+        "function": "get_report_category_chart",
+        "input": {"user_id": user_id, "request": request},
+    }
+    logger.info("Input received", log_context)
+
     try:
         time_period = request.time_period
 
@@ -54,6 +69,7 @@ async def get_report_category_chart(user_id: str, request: GetReportCategoryRequ
         response = report_use_case.get_report_category(
             payload=payload
         )
+        logger.debug("Response", {**log_context, "response": response})
         return response
     except InvalidTimePeriodException as e:
         raise e

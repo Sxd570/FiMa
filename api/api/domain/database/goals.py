@@ -33,6 +33,13 @@ class GoalsDatabase(GoalsInterface):
         self.user_id = None
 
     def get_total_goals_count(self, user_id:str) -> int:
+        log_context = {
+            "layer": "database",
+            "function": "get_total_goals_count",
+            "input": {"user_id": user_id},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.db_session = self.mysql_db.get_session()
 
@@ -51,6 +58,7 @@ class GoalsDatabase(GoalsInterface):
             if not total_goals_count:
                 total_goals_count = 0
 
+            logger.debug("Response", {**log_context, "response": total_goals_count})
             return total_goals_count
         except Exception as e:
             logger.error(f"Error in get_goals_overview: {e}")
@@ -59,6 +67,13 @@ class GoalsDatabase(GoalsInterface):
 
 
     def get_total_goals_completed(self, user_id: str) -> int:
+        log_context = {
+            "layer": "database",
+            "function": "get_total_goals_completed",
+            "input": {"user_id": user_id},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.db_session = self.mysql_db.get_session()
             self.user_id = user_id
@@ -77,6 +92,7 @@ class GoalsDatabase(GoalsInterface):
             if not total_goals_completed:
                 total_goals_completed = 0
 
+            logger.debug("Response", {**log_context, "response": total_goals_completed})
             return total_goals_completed
         except Exception as e:
             logger.error(f"Error in get_total_goals_completed: {e}")
@@ -85,6 +101,13 @@ class GoalsDatabase(GoalsInterface):
     
 
     def get_total_amount_saved(self, user_id: str) -> int:
+        log_context = {
+            "layer": "database",
+            "function": "get_total_amount_saved",
+            "input": {"user_id": user_id},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.db_session = self.mysql_db.get_session()
             self.user_id = user_id
@@ -102,6 +125,7 @@ class GoalsDatabase(GoalsInterface):
             if not total_amount_saved:
                 total_amount_saved = 0
 
+            logger.debug("Response", {**log_context, "response": total_amount_saved})
             return total_amount_saved
         except Exception as e:
             logger.error(f"Error in get_total_amount_saved: {e}")
@@ -110,6 +134,13 @@ class GoalsDatabase(GoalsInterface):
 
 
     def get_total_goals_amount(self, user_id: str) -> int:
+        log_context = {
+            "layer": "database",
+            "function": "get_total_goals_amount",
+            "input": {"user_id": user_id},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.db_session = self.mysql_db.get_session()
             self.user_id = user_id
@@ -127,12 +158,20 @@ class GoalsDatabase(GoalsInterface):
             if not total_goal_amount:
                 total_goal_amount = 0
 
+            logger.debug("Response", {**log_context, "response": total_goal_amount})
             return total_goal_amount
         except Exception as e:
             logger.error(f"Error in get_total_goals_amount: {e}")
             raise e
 
     def get_goal_details(self, db_request: GetGoalsDBRequest) -> GoalDetailsDBResponse:
+        log_context = {
+            "layer": "database",
+            "function": "get_goal_details",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.db_session = self.mysql_db.get_session()
 
@@ -155,9 +194,11 @@ class GoalsDatabase(GoalsInterface):
             db_response = query.all()
             
             if not db_response:
-                return GoalDetailsDBResponse(
+                response = GoalDetailsDBResponse(
                     goal_details=[]
                 )
+                logger.debug("Response", {**log_context, "response": response})
+                return response
             
             response = deepcopy(db_response)
 
@@ -174,6 +215,7 @@ class GoalsDatabase(GoalsInterface):
                 ]
             )
 
+            logger.debug("Response", {**log_context, "response": goal_details})
             return goal_details
         except Exception as e:
             logger.error(f"Error in get_goal_details: {e}")
@@ -182,6 +224,13 @@ class GoalsDatabase(GoalsInterface):
 
 
     def create_goal(self, db_request: AddGoalDetailDBRequest) -> CreateGoalResponse:
+        log_context = {
+            "layer": "database",
+            "function": "create_goal",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.db_session = self.mysql_db.get_session()
 
@@ -193,9 +242,11 @@ class GoalsDatabase(GoalsInterface):
             
             if existing_goal:
                 logger.error(f"Goal with goal_id {db_request.goal_id} already exists. Goal not created.")
-                return CreateGoalResponse(
+                response = CreateGoalResponse(
                     status="Goal already exists",
                 )
+                logger.debug("Response", {**log_context, "response": response})
+                return response
 
             new_goal = Goal(
                 user_id=db_request.user_id,
@@ -210,14 +261,23 @@ class GoalsDatabase(GoalsInterface):
             self.db_session.add(new_goal)
             self.db_session.commit()
 
-            return CreateGoalResponse(
+            response = CreateGoalResponse(
                 status="success"
             )
+            logger.debug("Response", {**log_context, "response": response})
+            return response
         except Exception as e:
             logger.error(f"Error in create_goal: {e}")
             raise e
 
     def edit_goal(self, db_request: EditGoalDetailDBRequest) -> EditGoalResponse:
+        log_context = {
+            "layer": "database",
+            "function": "edit_goal",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.db_session = self.mysql_db.get_session()
 
@@ -257,9 +317,11 @@ class GoalsDatabase(GoalsInterface):
 
             self.db_session.commit()
 
-            return EditGoalResponse(
+            response = EditGoalResponse(
                 status="success",
             )
+            logger.debug("Response", {**log_context, "response": response})
+            return response
         except GoalNotFoundException as e:
             raise e
         except Exception as e:
@@ -267,6 +329,13 @@ class GoalsDatabase(GoalsInterface):
             raise e
 
     def delete_goal(self, db_request: DeleteGoalDetailDBRequest) -> DeleteGoalResponse:
+        log_context = {
+            "layer": "database",
+            "function": "delete_goal",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.db_session = self.mysql_db.get_session()
 
@@ -286,10 +355,12 @@ class GoalsDatabase(GoalsInterface):
             
             self.db_session.delete(goal)
             self.db_session.commit()
-            return DeleteGoalResponse(
+            response = DeleteGoalResponse(
                 status="success",
                 goal_id=goal_id
             )
+            logger.debug("Response", {**log_context, "response": response})
+            return response
         except GoalNotFoundException as e:
             raise e
         except Exception as e:
@@ -297,6 +368,13 @@ class GoalsDatabase(GoalsInterface):
             raise e
 
     def add_amount_to_goal(self, db_request: AddAmountToGoalDetailDBRequest) -> AddAmountToGoalResponse:
+        log_context = {
+            "layer": "database",
+            "function": "add_amount_to_goal",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.db_session = self.mysql_db.get_session()
 
@@ -327,7 +405,9 @@ class GoalsDatabase(GoalsInterface):
 
             self.db_session.commit()
 
-            return AddAmountToGoalResponse(status="success")
+            response = AddAmountToGoalResponse(status="success")
+            logger.debug("Response", {**log_context, "response": response})
+            return response
         except GoalNotFoundException as e:
             raise e
         except Exception as e:

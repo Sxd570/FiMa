@@ -24,6 +24,13 @@ class ReportUseCase:
         self.budget_database = None
 
     def get_report_chart(self, payload: GetReportChartPayload) -> GetReportChartResponse:
+        log_context = {
+            "layer": "use_case",
+            "function": "get_report_chart",
+            "input": {"payload": payload},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.transaction_database = TransactionDatabase()
 
@@ -58,6 +65,7 @@ class ReportUseCase:
                 data=report_chart_data.data
             )
 
+            logger.debug("Response", {**log_context, "response": response})
             return response
         except InvalidTimePeriodException as e:
             raise e
@@ -67,6 +75,13 @@ class ReportUseCase:
         
 
     def get_report_category(self, payload: GetReportCategoryPayload) -> GetReportCategoryResponse:
+        log_context = {
+            "layer": "use_case",
+            "function": "get_report_category",
+            "input": {"payload": payload},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.budget_database = BudgetDatabase()
 
@@ -96,6 +111,7 @@ class ReportUseCase:
                 time_period=time_period,
                 data=report_category_data.data
             )
+            logger.debug("Response", {**log_context, "response": response})
             return response
         except InvalidTimePeriodException as e:
             raise e

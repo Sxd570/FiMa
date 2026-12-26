@@ -24,6 +24,13 @@ def get_transactions(
     to_date: Optional[str] = Query(None, description="Filter to date (YYYY-MM-DD)"),
     budget_id: Optional[str] = Query(None, description="Filter by budget ID"),
 ):
+    log_context = {
+        "layer": "router",
+        "function": "get_transactions",
+        "input": {"user_id": user_id, "limit": limit, "offset": offset, "from_date": from_date, "to_date": to_date, "budget_id": budget_id},
+    }
+    logger.info("Input received", log_context)
+
     try:
         payload = GetTransactionPayload(
             user_id=user_id,
@@ -39,6 +46,7 @@ def get_transactions(
         transactions_data = transaction.get_transactions(
             payload=payload
         )
+        logger.debug("Response", {**log_context, "response": transactions_data})
         return transactions_data
     except TransactionNotFoundException as e:
         raise e
@@ -49,6 +57,13 @@ def get_transactions(
 
 @router.post("/transactions/{user_id}", response_model=CreateTransactionResponse)
 def create_transaction(user_id: str, request: CreateTransactionRequest):
+    log_context = {
+        "layer": "router",
+        "function": "create_transaction",
+        "input": {"user_id": user_id, "request": request},
+    }
+    logger.info("Input received", log_context)
+
     try:
         budget_id = request.budget_id
         transaction_type = request.transaction_type
@@ -71,6 +86,7 @@ def create_transaction(user_id: str, request: CreateTransactionRequest):
             payload=payload
         )
 
+        logger.debug("Response", {**log_context, "response": response})
         return response
 
     except TransactionNotFoundException as e:
@@ -82,8 +98,15 @@ def create_transaction(user_id: str, request: CreateTransactionRequest):
 
 @router.put("/transactions/{user_id}")
 def update_transaction(user_id: str):
+    log_context = {
+        "layer": "router",
+        "function": "update_transaction",
+        "input": {"user_id": user_id},
+    }
+    logger.info("Input received", log_context)
+
     try:
-        ...
+        logger.debug("Response", {**log_context, "response": None})
     except Exception as e:
         logger.error(f"Error updating transaction for user {user_id}: {e}")
         raise e
@@ -91,8 +114,15 @@ def update_transaction(user_id: str):
 
 @router.delete("/transactions/{user_id}")
 def delete_transaction(user_id: str):
+    log_context = {
+        "layer": "router",
+        "function": "delete_transaction",
+        "input": {"user_id": user_id},
+    }
+    logger.info("Input received", log_context)
+
     try:
-        ...
+        logger.debug("Response", {**log_context, "response": None})
     except Exception as e:
         logger.error(f"Error deleting transaction for user {user_id}: {e}")
         raise e

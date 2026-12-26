@@ -38,6 +38,13 @@ class BudgetUseCase:
         self.budget_over_limit_count = 0
 
     def get_budget_overview(self, payload: GetBudgetOverviewPayload) -> GetBudgetOverviewResponse:
+        log_context = {
+            "layer": "use_case",
+            "function": "get_budget_overview",
+            "input": {"payload": payload},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.budget_database = BudgetDatabase()
             self.user_id = payload.user_id
@@ -53,7 +60,7 @@ class BudgetUseCase:
             self.budget_near_limit_count = self.budget_database.get_near_limit_count(db_request=db_request)
             self.budget_over_limit_count = self.budget_database.get_over_limit_count(db_request=db_request)
 
-            return GetBudgetOverviewResponse(
+            response = GetBudgetOverviewResponse(
                 budget_total_budget=float(self.budget_total_budget),
                 budget_total_spent=float(self.budget_total_spent),
                 budget_near_limit_count=int(self.budget_near_limit_count),
@@ -70,12 +77,21 @@ class BudgetUseCase:
                 ),
                 budget_date=self.date
             )
+            logger.debug("Response", {**log_context, "response": response})
+            return response
 
         except Exception as e:
             logger.error(f"Error in get_budget_overview use case: {e}")
             raise e
 
     def get_budget_details(self, payload: GetBudgetDetailsPayload) -> GetBudgetDetailsResponse:
+        log_context = {
+            "layer": "use_case",
+            "function": "get_budget_details",
+            "input": {"payload": payload},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.budget_database = BudgetDatabase()
             self.user_id = payload.user_id
@@ -100,7 +116,7 @@ class BudgetUseCase:
             # Return only the requested limit
             details_to_return = budget_details.budget_details[:limit]
 
-            return GetBudgetDetailsResponse(
+            response = GetBudgetDetailsResponse(
                 budget_details=[
                     BudgetDetail(
                         budget_id=detail.budget_id,
@@ -123,6 +139,8 @@ class BudgetUseCase:
                 ],
                 has_more=has_more
             )
+            logger.debug("Response", {**log_context, "response": response})
+            return response
 
         except Exception as e:
             logger.error(f"Error in get_budget_details use case: {e}")
@@ -130,6 +148,13 @@ class BudgetUseCase:
         
 
     def edit_budget_limit(self, payload: EditBudgetDetailPayload) -> EditBudgetResponse:
+        log_context = {
+            "layer": "use_case",
+            "function": "edit_budget_limit",
+            "input": {"payload": payload},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.budget_database = BudgetDatabase()
 
@@ -143,6 +168,7 @@ class BudgetUseCase:
                 db_request=db_request
             )
 
+            logger.debug("Response", {**log_context, "response": updated_budget_status})
             return updated_budget_status
 
         except BudgetNotFoundException as e:
@@ -153,6 +179,13 @@ class BudgetUseCase:
         
     
     def delete_budget(self, payload: DeleteBudgetDetailPayload) -> DeleteBudgetResponse:
+        log_context = {
+            "layer": "use_case",
+            "function": "delete_budget",
+            "input": {"payload": payload},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.budget_database = BudgetDatabase()
 
@@ -165,6 +198,7 @@ class BudgetUseCase:
                 db_request=db_request
             )
 
+            logger.debug("Response", {**log_context, "response": deleted_budget_status})
             return deleted_budget_status
 
         except BudgetNotFoundException as e:
@@ -175,6 +209,13 @@ class BudgetUseCase:
         
     
     def create_budget(self, payload: CreateBudgetPayload) -> CreateBudgetResponse:
+        log_context = {
+            "layer": "use_case",
+            "function": "create_budget",
+            "input": {"payload": payload},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.budget_database = BudgetDatabase()
 
@@ -204,6 +245,7 @@ class BudgetUseCase:
                 db_request=db_request
             )
 
+            logger.debug("Response", {**log_context, "response": created_budget_status})
             return created_budget_status
 
         except Exception as e:

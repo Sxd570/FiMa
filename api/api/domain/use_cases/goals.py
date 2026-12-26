@@ -44,24 +44,40 @@ class GoalsUseCase:
         self.goal_id = None
 
     def get_goals_overview(self, user_id: str) -> GoalsOverviewResponse:
+        log_context = {
+            "layer": "use_case",
+            "function": "get_goals_overview",
+            "input": {"user_id": user_id},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.user_id = user_id
             self.total_goals_count = self.goal_database.get_total_goals_count(self.user_id)
             self.total_goals_completed = self.goal_database.get_total_goals_completed(self.user_id)
             self.total_amount_saved = self.goal_database.get_total_amount_saved(self.user_id)
             self.total_goal_amount = self.goal_database.get_total_goals_amount(self.user_id)
-            return GoalsOverviewResponse(
+            response = GoalsOverviewResponse(
                 total_goals_count=self.total_goals_count,
                 total_goals_completed=self.total_goals_completed,
                 total_amount_saved=float(self.total_amount_saved),
                 total_goal_amount=float(self.total_goal_amount),
             )
+            logger.debug("Response", {**log_context, "response": response})
+            return response
         except Exception as e:
             logger.error(f"Error in get_goals_overview use case: {e}")
             raise e
 
 
     def get_goal_details(self, payload: GetGoalDetailsPayload) -> GoalsDetailsResponse:
+        log_context = {
+            "layer": "use_case",
+            "function": "get_goal_details",
+            "input": {"payload": payload},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.user_id = payload.user_id
 
@@ -82,7 +98,7 @@ class GoalsUseCase:
             # Return only the requested limit
             goals_to_return = goal_details.goal_details[:limit]
 
-            return GoalsDetailsResponse(
+            response = GoalsDetailsResponse(
                 goal_details=[
                     GoalDetail(
                         goal_id=goal.goal_id,
@@ -101,12 +117,21 @@ class GoalsUseCase:
                 ],
                 has_more=has_more
             )
+            logger.debug("Response", {**log_context, "response": response})
+            return response
         except Exception as e:
             logger.error(f"Error in get_goal_details use case: {e}")
             raise e
 
 
     def create_goal(self, payload: CreateGoalDetailPayload) -> CreateGoalResponse:
+        log_context = {
+            "layer": "use_case",
+            "function": "create_goal",
+            "input": {"payload": payload},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.user_id = payload.user_id
             self.goal_name = payload.goal_name
@@ -132,12 +157,20 @@ class GoalsUseCase:
                 db_request=db_request
             )
 
+            logger.debug("Response", {**log_context, "response": status})
             return status
         except Exception as e:
             logger.error(f"Error in create_goal use case: {e}")
             raise e
 
     def edit_goal(self, payload: UpdateGoalDetailPayload) -> EditGoalResponse:
+        log_context = {
+            "layer": "use_case",
+            "function": "edit_goal",
+            "input": {"payload": payload},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.user_id = payload.user_id
             self.goal_id = payload.goal_id
@@ -154,12 +187,20 @@ class GoalsUseCase:
                 goal_current_amount=float(self.goal_current_amount) if self.goal_current_amount is not None else None,
             )
             status = self.goal_database.edit_goal(db_request=db_request)
+            logger.debug("Response", {**log_context, "response": status})
             return status
         except Exception as e:
             logger.error(f"Error in edit_goal use case: {e}")
             raise e
 
     def delete_goal(self, payload: DeleteGoalDetailPayload) -> DeleteGoalResponse:
+        log_context = {
+            "layer": "use_case",
+            "function": "delete_goal",
+            "input": {"payload": payload},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.user_id = payload.user_id
             self.goal_id = payload.goal_id
@@ -167,12 +208,20 @@ class GoalsUseCase:
                 user_id=self.user_id, goal_id=self.goal_id
             )
             status = self.goal_database.delete_goal(db_request=db_request)
+            logger.debug("Response", {**log_context, "response": status})
             return status
         except Exception as e:
             logger.error(f"Error in delete_goal use case: {e}")
             raise e
 
     def add_amount_to_goal(self, payload: AddAmountToGoalDetailPayload) -> AddAmountToGoalResponse:
+        log_context = {
+            "layer": "use_case",
+            "function": "add_amount_to_goal",
+            "input": {"payload": payload},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.user_id = payload.user_id
             self.goal_id = payload.goal_id
@@ -183,12 +232,20 @@ class GoalsUseCase:
                 amount_to_add=self.amount_to_add,
             )
             status = self.goal_database.add_amount_to_goal(db_request=db_request)
+            logger.debug("Response", {**log_context, "response": status})
             return status
         except Exception as e:
             logger.error(f"Error in add_amount_to_goal use case: {e}")
             raise e
 
     def get_goals_dashboard(self, payload: GetGoalsDashboardPayload) -> GoalsDetailsResponse:
+        log_context = {
+            "layer": "use_case",
+            "function": "get_goals_dashboard",
+            "input": {"payload": payload},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.user_id = payload.user_id
             self.limit = payload.limit
@@ -204,7 +261,7 @@ class GoalsUseCase:
                 db_request=db_request
             )
 
-            return GoalsDetailsResponse(
+            response = GoalsDetailsResponse(
                 goal_details=[
                     GoalDetail(
                         goal_id=goal.goal_id,
@@ -218,6 +275,8 @@ class GoalsUseCase:
                     ) for goal in goals_response.goal_details
                 ]
             )
+            logger.debug("Response", {**log_context, "response": response})
+            return response
         except Exception as e:
             logger.error(f"Error in get_goals_dashboard use case: {e}")
             raise e

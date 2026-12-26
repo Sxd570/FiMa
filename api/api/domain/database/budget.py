@@ -34,6 +34,13 @@ class BudgetDatabase(BudgetInterface):
         
 
     def get_total_budget(self, db_request: GetBudgetOverviewDBRequest) -> int:
+        log_context = {
+            "layer": "database",
+            "function": "get_total_budget",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.db_session = self.mysql_db.get_session()
             self.user_id = db_request.user_id
@@ -55,7 +62,9 @@ class BudgetDatabase(BudgetInterface):
             if self.total_budget is None:
                 self.total_budget = 0
 
-            return self.total_budget
+            response = self.total_budget
+            logger.debug("Response", {**log_context, "response": response})
+            return response
 
         except Exception as e:
             logger.error(f"Error in get_total_budget: {e}")
@@ -63,6 +72,13 @@ class BudgetDatabase(BudgetInterface):
 
 
     def get_total_spent(self, db_request: GetBudgetOverviewDBRequest) -> int:
+        log_context = {
+            "layer": "database",
+            "function": "get_total_spent",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.db_session = self.mysql_db.get_session()
             self.user_id = db_request.user_id
@@ -84,13 +100,22 @@ class BudgetDatabase(BudgetInterface):
             if self.total_fund_allocated is None:
                 self.total_fund_allocated = 0
 
-            return self.total_fund_allocated
+            response = self.total_fund_allocated
+            logger.debug("Response", {**log_context, "response": response})
+            return response
         except Exception as e:
             logger.error(f"Error in get_total_spent: {e}")
             raise e
         
         
     def get_near_limit_count(self, db_request: GetBudgetOverviewDBRequest) -> int:
+        log_context = {
+            "layer": "database",
+            "function": "get_near_limit_count",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.db_session = self.mysql_db.get_session()
 
@@ -113,6 +138,7 @@ class BudgetDatabase(BudgetInterface):
             if not near_limit_count:
                 near_limit_count = 0
 
+            logger.debug("Response", {**log_context, "response": near_limit_count})
             return near_limit_count
 
         except Exception as e:
@@ -121,6 +147,13 @@ class BudgetDatabase(BudgetInterface):
         
 
     def get_over_limit_count(self, db_request: GetBudgetOverviewDBRequest) -> int:
+        log_context = {
+            "layer": "database",
+            "function": "get_over_limit_count",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.db_session = self.mysql_db.get_session()
 
@@ -142,6 +175,7 @@ class BudgetDatabase(BudgetInterface):
             if over_limit_count is None:
                 over_limit_count = 0
 
+            logger.debug("Response", {**log_context, "response": over_limit_count})
             return over_limit_count
 
         except Exception as e:
@@ -150,6 +184,13 @@ class BudgetDatabase(BudgetInterface):
         
 
     def get_budget_details(self, db_request: GetBudgetDetailsDBRequest) -> BudgetDetailsDBResponse:
+        log_context = {
+            "layer": "database",
+            "function": "get_budget_details",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.db_session = self.mysql_db.get_session()
 
@@ -182,9 +223,11 @@ class BudgetDatabase(BudgetInterface):
             db_response = query.all()
 
             if not db_response:
-                return BudgetDetailsDBResponse(
+                response = BudgetDetailsDBResponse(
                     budget_details=[]
                 )
+                logger.debug("Response", {**log_context, "response": response})
+                return response
 
             budget_details = BudgetDetailsDBResponse(
                 budget_details=[
@@ -208,6 +251,7 @@ class BudgetDatabase(BudgetInterface):
                 ]
             )
 
+            logger.debug("Response", {**log_context, "response": budget_details})
             return budget_details
         except Exception as e:
             logger.error(f"Error in get_budget_details: {e}")
@@ -215,6 +259,13 @@ class BudgetDatabase(BudgetInterface):
         
     
     def edit_budget_limit(self, db_request: EditBudgetDetailDBRequest) -> EditBudgetResponse:
+        log_context = {
+            "layer": "database",
+            "function": "edit_budget_limit",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.db_session = self.mysql_db.get_session()
 
@@ -247,15 +298,24 @@ class BudgetDatabase(BudgetInterface):
 
             self.db_session.commit()
 
-            return EditBudgetResponse(
+            response = EditBudgetResponse(
                 message="Budget limit updated successfully.",
             )
+            logger.debug("Response", {**log_context, "response": response})
+            return response
         except Exception as e:
             logger.error(f"Error in edit_budget_limit: {e}")
             raise e
 
 
     def delete_budget(self, db_request: DeleteBudgetDetailDBRequest) -> DeleteBudgetResponse:
+        log_context = {
+            "layer": "database",
+            "function": "delete_budget",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.db_session = self.mysql_db.get_session()
 
@@ -279,15 +339,24 @@ class BudgetDatabase(BudgetInterface):
             self.db_session.delete(budget_detail)
             self.db_session.commit()
 
-            return DeleteBudgetResponse(
+            response = DeleteBudgetResponse(
                 message="Budget deleted successfully.",
             )
+            logger.debug("Response", {**log_context, "response": response})
+            return response
         except Exception as e:
             logger.error(f"Error in delete_budget: {e}")
             raise e
 
 
     def create_budget(self, db_request: CreateBudgetDBRequest) -> CreateBudgetResponse:
+        log_context = {
+            "layer": "database",
+            "function": "create_budget",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.db_session = self.mysql_db.get_session()
 
@@ -313,16 +382,25 @@ class BudgetDatabase(BudgetInterface):
             self.db_session.add(new_budget)
             self.db_session.commit()
 
-            return CreateBudgetResponse(
+            response = CreateBudgetResponse(
                 message="Budget created successfully.",
                 budget_id=budget_id
             )
+            logger.debug("Response", {**log_context, "response": response})
+            return response
         except Exception as e:
             logger.error(f"Error in create_budget: {e}")
             raise e
         
 
     def update_amount_in_budget(self, db_request: UpdateAmountInBudgetDBRequest) -> dict:
+        log_context = {
+            "layer": "database",
+            "function": "update_amount_in_budget",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.db_session = self.mysql_db.get_session()
 
@@ -361,9 +439,11 @@ class BudgetDatabase(BudgetInterface):
             # Commit changes
             self.db_session.commit()
 
-            return {
+            response = {
                 "message": "Budget amount updated successfully.",
             }
+            logger.debug("Response", {**log_context, "response": response})
+            return response
 
         except Exception as e:
             logger.error(f"Error in update amount in budget function: {e}")
@@ -371,12 +451,33 @@ class BudgetDatabase(BudgetInterface):
 
 
     def get_weekly_data(self, db_request: GetReportCategoryDBRequest):
-        pass
+        log_context = {
+            "layer": "database",
+            "function": "get_weekly_data",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
+        logger.debug("Response", {**log_context, "response": None})
 
 
     def get_monthly_data(self, db_request: GetReportCategoryDBRequest):
-        pass
+        log_context = {
+            "layer": "database",
+            "function": "get_monthly_data",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
+        logger.debug("Response", {**log_context, "response": None})
 
 
     def get_yearly_data(self, db_request: GetReportCategoryDBRequest):
-        pass
+        log_context = {
+            "layer": "database",
+            "function": "get_yearly_data",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
+        logger.debug("Response", {**log_context, "response": None})

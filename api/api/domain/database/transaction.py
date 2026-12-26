@@ -52,6 +52,13 @@ class TransactionDatabase(TransactionInterface):
 
 
     def get_transactions(self, db_request: GetTransactionDBRequest) -> GetTransactionDBResponse:
+        log_context = {
+            "layer": "database",
+            "function": "get_transactions",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.db_session = self.mysql_db.get_session()
 
@@ -89,11 +96,13 @@ class TransactionDatabase(TransactionInterface):
             results = query.all()
 
             if not results:
-                return GetTransactionDBResponse(
+                response = GetTransactionDBResponse(
                     transactions=[]
                 )
+                logger.debug("Response", {**log_context, "response": response})
+                return response
 
-            return GetTransactionDBResponse(
+            response = GetTransactionDBResponse(
                 transactions=[
                     TransactionDetail(
                         transaction_id=transaction_id,
@@ -113,12 +122,21 @@ class TransactionDatabase(TransactionInterface):
                     ) in results
                 ]
             )
+            logger.debug("Response", {**log_context, "response": response})
+            return response
         except Exception as e:
             logger.error(f"Error fetching transactions: {e}")
             raise e
 
 
     def create_transaction(self, db_request: CreateTransactionDBRequest) -> CreateTransactionResponse:
+        log_context = {
+            "layer": "database",
+            "function": "create_transaction",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.db_session = self.mysql_db.get_session()
 
@@ -143,10 +161,12 @@ class TransactionDatabase(TransactionInterface):
             self.db_session.add(new_transaction)
             self.db_session.commit()
 
-            return CreateTransactionResponse(
+            response = CreateTransactionResponse(
                 message="Transaction created successfully",
                 transaction_id=transaction_id
             )
+            logger.debug("Response", {**log_context, "response": response})
+            return response
         except TransactionNotFoundException as e:
             raise e
         except Exception as e:
@@ -156,6 +176,13 @@ class TransactionDatabase(TransactionInterface):
                 
 
     def get_yearly_data(self, db_request: GetReportChartDBRequest):
+        log_context = {
+            "layer": "database",
+            "function": "get_yearly_data",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.db_session = self.mysql_db.get_session()
             user_id = db_request.user_id
@@ -188,6 +215,7 @@ class TransactionDatabase(TransactionInterface):
             response = GetReportChartDataDBResponse(
                 data=data
             )
+            logger.debug("Response", {**log_context, "response": response})
             return response
 
         except Exception as e:
@@ -196,6 +224,13 @@ class TransactionDatabase(TransactionInterface):
         
     
     def get_monthly_data(self, db_request: GetReportChartDBRequest):
+        log_context = {
+            "layer": "database",
+            "function": "get_monthly_data",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.db_session = self.mysql_db.get_session()
 
@@ -237,6 +272,7 @@ class TransactionDatabase(TransactionInterface):
             response = GetReportChartDataDBResponse(
                 data=data
             )
+            logger.debug("Response", {**log_context, "response": response})
             return response
 
         except Exception as e:
@@ -245,6 +281,13 @@ class TransactionDatabase(TransactionInterface):
         
     
     def get_weekly_data(self, db_request: GetReportChartDBRequest):
+        log_context = {
+            "layer": "database",
+            "function": "get_weekly_data",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             self.db_session = self.mysql_db.get_session()
 
@@ -308,6 +351,7 @@ class TransactionDatabase(TransactionInterface):
             response = GetReportChartDataDBResponse(
                 data=data
             )
+            logger.debug("Response", {**log_context, "response": response})
             return response
         except Exception as e:
             logger.error(f"Error in get_weekly_data: {e}")

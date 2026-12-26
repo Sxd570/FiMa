@@ -18,6 +18,13 @@ class AuthDatabase(AuthInterface):
         self.db_session = None
 
     def create_user(self, db_payload: SignupDBRequest) -> SignupResponse:
+        log_context = {
+            "layer": "database",
+            "function": "create_user",
+            "input": {"db_payload": db_payload},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             user_id = db_payload.user_id
             user_email = db_payload.user_email
@@ -51,9 +58,11 @@ class AuthDatabase(AuthInterface):
             self.db_session.add(new_user)
             self.db_session.commit()
 
-            return SignupResponse(
+            response = SignupResponse(
                 user_id=user_id
             )
+            logger.debug("Response", {**log_context, "response": response})
+            return response
 
         except UserAlreadyExistsException as e:
             raise e
@@ -64,6 +73,13 @@ class AuthDatabase(AuthInterface):
             raise e
         
     def login(self, db_payload: LoginDBRequest):
+        log_context = {
+            "layer": "database",
+            "function": "login",
+            "input": {"db_payload": db_payload},
+        }
+        logger.debug("Input received", log_context)
+
         try:
             user_email = db_payload.user_email
 
@@ -83,10 +99,12 @@ class AuthDatabase(AuthInterface):
                 logger.warning(f"Login failed for email: {user_email}")
                 raise UserNotFoundException(detail="User not found")
 
-            return LoginDBResponse(
+            response = LoginDBResponse(
                 user_id=user.user_id,
                 user_password=user.user_password
             )
+            logger.debug("Response", {**log_context, "response": response})
+            return response
         except UserNotFoundException as e:
             raise e
 
