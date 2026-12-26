@@ -56,7 +56,9 @@ class DeleteGoalDetailDBRequest(BaseModel):
 
 class DeleteGoalDetailRequest(BaseModel):
     goal_id: str = Field(
-        ..., description="Unique identifier for the goal to be deleted"
+        ...,
+        description="ID of the goal to delete",
+        examples=["7c1f4a90-3b2e-5d18-9f6a-2e8b4c0d1a35"],
     )
 
 class AddAmountToGoalDetailPayload(BaseModel):
@@ -68,8 +70,17 @@ class AddAmountToGoalDetailPayload(BaseModel):
 
 
 class AddAmountToGoalDetailRequest(BaseModel):
-    goal_id: str = Field(..., description="Unique identifier for the goal")
-    amount_to_add: int = Field(..., description="Amount to be added to the goal", ge=0.0)
+    goal_id: str = Field(
+        ...,
+        description="ID of the goal to add money to",
+        examples=["7c1f4a90-3b2e-5d18-9f6a-2e8b4c0d1a35"],
+    )
+    amount_to_add: int = Field(
+        ...,
+        description="Whole amount to add to what is already saved",
+        examples=[5000],
+        ge=0.0,
+    )
 
 
 class AddAmountToGoalDetailDBRequest(BaseModel):
@@ -81,8 +92,16 @@ class AddAmountToGoalDetailDBRequest(BaseModel):
 
 
 class GetGoalsDashboardRequest(BaseModel):
-    limit: Optional[int] = Field(5, description="Number of goals to return")
-    offset: Optional[int] = Field(0, description="Offset for pagination")
+    limit: Optional[int] = Field(
+        5,
+        description="Maximum number of goals to return",
+        examples=[5],
+    )
+    offset: Optional[int] = Field(
+        0,
+        description="Number of goals to skip, for pagination",
+        examples=[0],
+    )
 
 
 class GetGoalsDashboardPayload(BaseModel):
@@ -110,9 +129,21 @@ class GetGoalDetailsPayload(BaseModel):
 
 
 class CreateGoalDetailRequest(BaseModel):
-    goal_name: str = Field(..., description="Name of the goal")
-    goal_description: Optional[str] = Field(None, description="Description of the goal")
-    goal_target_amount: float = Field(..., description="Target amount for the goal")
+    goal_name: str = Field(
+        ...,
+        description="Name of the savings goal",
+        examples=["New laptop"],
+    )
+    goal_description: Optional[str] = Field(
+        None,
+        description="Optional note about the goal",
+        examples=["Save for a work laptop"],
+    )
+    goal_target_amount: float = Field(
+        ...,
+        description="Amount to be saved, as a whole amount",
+        examples=[80000],
+    )
 
 class CreateGoalDetailPayload(BaseModel):
     user_id: str = Field(..., description="Unique identifier for the user")
@@ -135,11 +166,32 @@ class UpdateGoalDetailPayload(BaseModel):
 
 
 class UpdateGoalDetailRequest(BaseModel):
-    goal_id: str = Field(..., description="Unique identifier for the goal")
-    goal_name: Optional[str] = Field(None, description="Name of the goal")
-    goal_description: Optional[str] = Field(None, description="Description of the goal")
-    goal_target_amount: Optional[float] = Field(None, description="Target amount for the goal")
-    goal_current_amount: Optional[float] = Field(None, description="Current amount towards the goal", ge=0.0)
+    goal_id: str = Field(
+        ...,
+        description="ID of the goal to update",
+        examples=["7c1f4a90-3b2e-5d18-9f6a-2e8b4c0d1a35"],
+    )
+    goal_name: Optional[str] = Field(
+        None,
+        description="New name; leave out to keep the current one",
+        examples=["Gaming laptop"],
+    )
+    goal_description: Optional[str] = Field(
+        None,
+        description="New description; leave out to keep the current one",
+        examples=["Save for a gaming laptop"],
+    )
+    goal_target_amount: Optional[float] = Field(
+        None,
+        description="New target amount; leave out to keep the current one",
+        examples=[90000],
+    )
+    goal_current_amount: Optional[float] = Field(
+        None,
+        description="New saved amount; leave out to keep the current one",
+        examples=[25000],
+        ge=0.0,
+    )
 
 
 class GoalDetailsDBResponse(BaseModel):

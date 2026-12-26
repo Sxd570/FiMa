@@ -1,4 +1,5 @@
-from fastapi import APIRouter
+from uuid import UUID
+from fastapi import APIRouter, Body, Path, Query
 
 from shared.logger import Logger
 from domain.use_cases.budget import BudgetUseCase
@@ -25,7 +26,10 @@ router = APIRouter()
 
 
 @router.get("/budget/{user_id}/overview", response_model=GetBudgetOverviewResponse)
-async def get_budget_overview(user_id: str, month: str):
+async def get_budget_overview(
+    user_id: UUID = Path(..., description="ID of the user, as returned by signup or login", examples=["ae27e3c0-452c-5b5f-85b8-5fccb0272813"]),
+    month: str = Query(..., description="Month to report on, in YYYY-MM format", examples=["2026-12"])
+):
     log_context = {
         "layer": "router",
         "function": "get_budget_overview",
@@ -35,7 +39,7 @@ async def get_budget_overview(user_id: str, month: str):
 
     try:
         payload = GetBudgetOverviewPayload(
-            user_id=user_id,
+            user_id=str(user_id),
             date=month
         )
 
@@ -52,10 +56,10 @@ async def get_budget_overview(user_id: str, month: str):
 
 @router.get("/budget/{user_id}/details", response_model=GetBudgetDetailsResponse)
 async def get_budget_details(
-    user_id: str,
-    month: str,
-    limit: int = None,
-    offset: int = None
+    user_id: UUID = Path(..., description="ID of the user, as returned by signup or login", examples=["ae27e3c0-452c-5b5f-85b8-5fccb0272813"]),
+    month: str = Query(..., description="Month to report on, in YYYY-MM format", examples=["2026-12"]),
+    limit: int = Query(None, description="Maximum number of items to return (15 if left out)", examples=[15]),
+    offset: int = Query(None, description="Number of items to skip, for pagination", examples=[0])
 ):
     log_context = {
         "layer": "router",
@@ -68,7 +72,7 @@ async def get_budget_details(
         budget = BudgetUseCase()
 
         payload = GetBudgetDetailsPayload(
-            user_id=user_id,
+            user_id=str(user_id),
             date=month,
             limit=limit,
             offset=offset
@@ -86,7 +90,11 @@ async def get_budget_details(
     
 
 @router.patch("/budget/{user_id}/edit_limit/{budget_id}", response_model=EditBudgetResponse)
-async def edit_budget_limit(user_id: str, budget_id: str, request: EditBudgetDetailRequest):
+async def edit_budget_limit(
+    user_id: UUID = Path(..., description="ID of the user, as returned by signup or login", examples=["ae27e3c0-452c-5b5f-85b8-5fccb0272813"]),
+    budget_id: UUID = Path(..., description="ID of the budget", examples=["d2b2bb41-aa4f-5e9b-bd87-a4a4edf6b25d"]),
+    request: EditBudgetDetailRequest = Body(...)
+):
     log_context = {
         "layer": "router",
         "function": "edit_budget_limit",
@@ -98,9 +106,9 @@ async def edit_budget_limit(user_id: str, budget_id: str, request: EditBudgetDet
         new_budget_limit = request.new_budget_limit
 
         payload = EditBudgetDetailPayload(
-            budget_id=budget_id,
+            budget_id=str(budget_id),
             new_budget_limit=new_budget_limit,
-            user_id=user_id
+            user_id=str(user_id)
         )
 
         budget = BudgetUseCase()
@@ -119,7 +127,10 @@ async def edit_budget_limit(user_id: str, budget_id: str, request: EditBudgetDet
 
 
 @router.delete("/budget/{user_id}/delete/{budget_id}", response_model=DeleteBudgetResponse)
-async def delete_budget(user_id: str, budget_id: str):
+async def delete_budget(
+    user_id: UUID = Path(..., description="ID of the user, as returned by signup or login", examples=["ae27e3c0-452c-5b5f-85b8-5fccb0272813"]),
+    budget_id: UUID = Path(..., description="ID of the budget", examples=["d2b2bb41-aa4f-5e9b-bd87-a4a4edf6b25d"])
+):
     log_context = {
         "layer": "router",
         "function": "delete_budget",
@@ -131,8 +142,8 @@ async def delete_budget(user_id: str, budget_id: str):
         budget = BudgetUseCase()
 
         payload = DeleteBudgetDetailPayload(
-            budget_id=budget_id,
-            user_id=user_id
+            budget_id=str(budget_id),
+            user_id=str(user_id)
         )
 
         deletion_status = budget.delete_budget(payload=payload)
@@ -147,7 +158,10 @@ async def delete_budget(user_id: str, budget_id: str):
     
 
 @router.post("/budget/{user_id}/create", response_model=CreateBudgetResponse)
-async def create_budget(user_id: str, request: CreateBudgetRequest):
+async def create_budget(
+    user_id: UUID = Path(..., description="ID of the user, as returned by signup or login", examples=["ae27e3c0-452c-5b5f-85b8-5fccb0272813"]),
+    request: CreateBudgetRequest = Body(...)
+):
     log_context = {
         "layer": "router",
         "function": "create_budget",
@@ -163,7 +177,7 @@ async def create_budget(user_id: str, request: CreateBudgetRequest):
         
 
         payload = CreateBudgetPayload(
-            user_id=user_id,
+            user_id=str(user_id),
             month=month,
             budget_limit_amount=budget_limit_amount,
             name=name,

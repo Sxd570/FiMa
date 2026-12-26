@@ -3,8 +3,16 @@ from pydantic import BaseModel, Field
 from typing import Optional, List, Union, Any
 
 class LoginRequest(BaseModel):
-    user_email: str = Field(..., description="Email of the user")
-    password: str = Field(..., description="Password of the user")
+    user_email: str = Field(
+        ...,
+        description="Email address the user signed up with",
+        examples=["jane@example.com"],
+    )
+    password: str = Field(
+        ...,
+        description="Password of the account, in plain text",
+        examples=["MyPassw0rd!"],
+    )
 
 
 class LoginPayload(BaseModel):
@@ -26,9 +34,21 @@ class LoginResponse(BaseModel):
 
 
 class SignupRequest(BaseModel):
-    user_email: str = Field(..., description="Email of the user")
-    password: str = Field(..., description="Password of the user")
-    user_name: str = Field(..., description="Username of the user")
+    user_email: str = Field(
+        ...,
+        description="Email address for the new account; must not be in use",
+        examples=["jane@example.com"],
+    )
+    password: str = Field(
+        ...,
+        description="Password for the new account, in plain text",
+        examples=["MyPassw0rd!"],
+    )
+    user_name: str = Field(
+        ...,
+        description="Display name for the new account; must be unique",
+        examples=["Jane Doe"],
+    )
 
 
 class SignupPayload(BaseModel):

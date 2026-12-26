@@ -1,4 +1,5 @@
-from fastapi import APIRouter
+from uuid import UUID
+from fastapi import APIRouter, Body, Path
 from shared.logger import Logger
 
 from domain.use_cases.report import ReportUseCase
@@ -17,7 +18,10 @@ router = APIRouter()
 
 
 @router.post("/report/{user_id}/transaction/chart", response_model=GetReportChartResponse)
-async def get_report_transaction_chart(user_id: str, request: GetReportChartRequest):
+async def get_report_transaction_chart(
+    user_id: UUID = Path(..., description="ID of the user, as returned by signup or login", examples=["ae27e3c0-452c-5b5f-85b8-5fccb0272813"]),
+    request: GetReportChartRequest = Body(...)
+):
     log_context = {
         "layer": "router",
         "function": "get_report_transaction_chart",
@@ -30,7 +34,7 @@ async def get_report_transaction_chart(user_id: str, request: GetReportChartRequ
         transaction_type = request.transaction_type
 
         payload = GetReportChartPayload(
-            user_id=user_id,
+            user_id=str(user_id),
             time_period=time_period,
             transaction_type=transaction_type
         )
@@ -49,7 +53,10 @@ async def get_report_transaction_chart(user_id: str, request: GetReportChartRequ
     
 
 @router.post("/report/{user_id}/category/chart", response_model=GetReportCategoryResponse)
-async def get_report_category_chart(user_id: str, request: GetReportCategoryRequest):
+async def get_report_category_chart(
+    user_id: UUID = Path(..., description="ID of the user, as returned by signup or login", examples=["ae27e3c0-452c-5b5f-85b8-5fccb0272813"]),
+    request: GetReportCategoryRequest = Body(...)
+):
     log_context = {
         "layer": "router",
         "function": "get_report_category_chart",
@@ -61,7 +68,7 @@ async def get_report_category_chart(user_id: str, request: GetReportCategoryRequ
         time_period = request.time_period
 
         payload = GetReportCategoryPayload(
-            user_id=user_id,
+            user_id=str(user_id),
             time_period=time_period
         )
 

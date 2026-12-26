@@ -81,7 +81,11 @@ class GetBudgetOverviewDBRequest(BaseModel):
 
 
 class EditBudgetDetailRequest(BaseModel):
-    new_budget_limit: float = Field(..., description="New budget limit to be set for the budget")
+    new_budget_limit: float = Field(
+        ...,
+        description="New limit for the budget, as a whole amount",
+        examples=[15000],
+    )
 
 
 class EditBudgetDetailPayload(BaseModel):
@@ -112,10 +116,26 @@ class DeleteBudgetDetailDBRequest(BaseModel):
 
 
 class CreateBudgetRequest(BaseModel):
-    budget_month: str = Field(..., description="The month for which the budget is being created, formatted as 'YYYY-MM'")
-    budget_limit: float = Field(..., description="The budget limit to be set for the specified month")
-    budget_name: str = Field(..., description="Name of the budget category")
-    description: Optional[str] = Field(None, description="Optional description for the budget")
+    budget_month: str = Field(
+        ...,
+        description="Month the budget applies to, in YYYY-MM format",
+        examples=["2026-12"],
+    )
+    budget_limit: float = Field(
+        ...,
+        description="Spending limit for that month, as a whole amount",
+        examples=[10000],
+    )
+    budget_name: str = Field(
+        ...,
+        description="Name of the budget category",
+        examples=["Groceries"],
+    )
+    description: Optional[str] = Field(
+        None,
+        description="Optional note about the budget",
+        examples=["Monthly food and household supplies"],
+    )
 
 
 class CreateBudgetPayload(BaseModel):

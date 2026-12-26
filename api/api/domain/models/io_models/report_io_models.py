@@ -5,8 +5,16 @@ from typing import Dict, Optional
 
 
 class GetReportChartRequest(BaseModel):
-    time_period: str = Field(..., description="Time period for the report summary: 'week', 'month', 'year'")
-    transaction_type: str = Field(..., description="Type of transactions to include: 'income', 'expense'")
+    time_period: str = Field(
+        ...,
+        description="Grouping of the chart: 'week', 'month' or 'year'",
+        examples=["month"],
+    )
+    transaction_type: str = Field(
+        ...,
+        description="Which transactions to total: 'income' or 'expense'",
+        examples=["expense"],
+    )
 
 class GetReportChartPayload(BaseModel):
     user_id: UUID = Field(..., description="ID of the user for whom the report summary is generated")
@@ -59,7 +67,11 @@ class GetReportChartResponse(BaseModel):
 
 
 class GetReportCategoryRequest(BaseModel):
-    time_period: str = Field(..., description="Time period for the report summary: 'week', 'month', 'year'")
+    time_period: str = Field(
+        ...,
+        description="Period of the report: 'week', 'month' or 'year'",
+        examples=["month"],
+    )
 
 class GetReportCategoryPayload(BaseModel):
     user_id: UUID = Field(..., description="ID of the user for whom the report summary is generated")

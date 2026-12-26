@@ -43,11 +43,31 @@ class GetTransactionResponse(BaseModel):
 
 
 class CreateTransactionRequest(BaseModel):
-    budget_id: Optional[str] = Field(None, description="ID of the budget for the transaction")
-    transaction_type: str = Field(..., description="ID of the transaction type")
-    transaction_info: str = Field(..., description="Information about the transaction")
-    transaction_amount: float = Field(..., description="Amount of the transaction")
-    transaction_date: str = Field(..., description="Date of the transaction")
+    budget_id: Optional[str] = Field(
+        None,
+        description="ID of the budget this transaction belongs to",
+        examples=["d2b2bb41-aa4f-5e9b-bd87-a4a4edf6b25d"],
+    )
+    transaction_type: str = Field(
+        ...,
+        description="Type of transaction: 'income' or 'expense'",
+        examples=["expense"],
+    )
+    transaction_info: str = Field(
+        ...,
+        description="Short note on what the transaction was for",
+        examples=["Weekly vegetables"],
+    )
+    transaction_amount: float = Field(
+        ...,
+        description="Amount of the transaction, as a whole amount",
+        examples=[450],
+    )
+    transaction_date: str = Field(
+        ...,
+        description="Date of the transaction, in YYYY-MM-DD format",
+        examples=["2026-12-26"],
+    )
     
 
 class CreateTransactionPayload(BaseModel):

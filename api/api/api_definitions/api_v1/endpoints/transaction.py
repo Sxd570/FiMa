@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Query
+from uuid import UUID
+from fastapi import APIRouter, Body, Path, Query
 from shared.logger import Logger
 from typing import Optional
 from domain.use_cases.transaction import TransactionUseCase
@@ -17,12 +18,12 @@ logger = Logger(__name__)
 
 @router.get("/transactions/{user_id}", response_model=GetTransactionResponse)
 def get_transactions(
-    user_id: str,
-    limit: Optional[int] = Query(None, ge=1, description="Limit the number of transactions returned"),
-    offset: Optional[int] = Query(None, ge=0, description="Offset for pagination"),
-    from_date: Optional[str] = Query(None, description="Filter from date (YYYY-MM-DD)"),
-    to_date: Optional[str] = Query(None, description="Filter to date (YYYY-MM-DD)"),
-    budget_id: Optional[str] = Query(None, description="Filter by budget ID"),
+    user_id: UUID = Path(..., description="ID of the user, as returned by signup or login", examples=["ae27e3c0-452c-5b5f-85b8-5fccb0272813"]),
+    limit: Optional[int] = Query(None, ge=1, description="Limit the number of transactions returned", examples=[15]),
+    offset: Optional[int] = Query(None, ge=0, description="Offset for pagination", examples=[0]),
+    from_date: Optional[str] = Query(None, description="Filter from date (YYYY-MM-DD)", examples=["2026-12-01"]),
+    to_date: Optional[str] = Query(None, description="Filter to date (YYYY-MM-DD)", examples=["2026-12-31"]),
+    budget_id: Optional[UUID] = Query(None, description="Filter by budget ID", examples=["d2b2bb41-aa4f-5e9b-bd87-a4a4edf6b25d"])
 ):
     log_context = {
         "layer": "router",
@@ -33,12 +34,12 @@ def get_transactions(
 
     try:
         payload = GetTransactionPayload(
-            user_id=user_id,
+            user_id=str(user_id),
             limit=limit,
             offset=offset,
             from_date=from_date,
             to_date=to_date,
-            budget_id=budget_id,
+            budget_id=str(budget_id) if budget_id else None,
         )
 
         transaction = TransactionUseCase()
@@ -56,7 +57,10 @@ def get_transactions(
     
 
 @router.post("/transactions/{user_id}", response_model=CreateTransactionResponse)
-def create_transaction(user_id: str, request: CreateTransactionRequest):
+def create_transaction(
+    user_id: UUID = Path(..., description="ID of the user, as returned by signup or login", examples=["ae27e3c0-452c-5b5f-85b8-5fccb0272813"]),
+    request: CreateTransactionRequest = Body(...)
+):
     log_context = {
         "layer": "router",
         "function": "create_transaction",
@@ -72,7 +76,7 @@ def create_transaction(user_id: str, request: CreateTransactionRequest):
         transaction_date = request.transaction_date
 
         payload = CreateTransactionPayload(
-            user_id=user_id,
+            user_id=str(user_id),
             budget_id=budget_id,
             transaction_type=transaction_type,
             transaction_info=transaction_info,
@@ -97,7 +101,9 @@ def create_transaction(user_id: str, request: CreateTransactionRequest):
     
 
 @router.put("/transactions/{user_id}")
-def update_transaction(user_id: str):
+def update_transaction(
+    user_id: UUID = Path(..., description="ID of the user, as returned by signup or login", examples=["ae27e3c0-452c-5b5f-85b8-5fccb0272813"])
+):
     log_context = {
         "layer": "router",
         "function": "update_transaction",
@@ -113,7 +119,9 @@ def update_transaction(user_id: str):
 
 
 @router.delete("/transactions/{user_id}")
-def delete_transaction(user_id: str):
+def delete_transaction(
+    user_id: UUID = Path(..., description="ID of the user, as returned by signup or login", examples=["ae27e3c0-452c-5b5f-85b8-5fccb0272813"])
+):
     log_context = {
         "layer": "router",
         "function": "delete_transaction",
