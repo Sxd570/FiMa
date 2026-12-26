@@ -6,6 +6,8 @@ from typing import Optional
 from dotenv import load_dotenv
 from pydantic import BaseModel
 
+from shared.logger.correlation import CorrelationIdFilter
+
 load_dotenv()
 
 LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO").upper()
@@ -24,8 +26,9 @@ class Logger:
         self.logger.propagate = False
         if not self.logger.handlers:
             handler = logging.StreamHandler()
-            formatter = logging.Formatter('[%(asctime)s] %(levelname)s in %(name)s: %(message)s')
+            formatter = logging.Formatter('[%(asctime)s] %(levelname)s [cid=%(correlation_id)s] in %(name)s: %(message)s')
             handler.setFormatter(formatter)
+            handler.addFilter(CorrelationIdFilter())
             self.logger.addHandler(handler)
 
 
