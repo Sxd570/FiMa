@@ -8,7 +8,7 @@ logger = Logger(__name__)
 router = APIRouter()
 
 
-@router.get("/health", tags=["health"])
+@router.get("/health")
 def health_check():
     log_context = {
         "layer": "router",
