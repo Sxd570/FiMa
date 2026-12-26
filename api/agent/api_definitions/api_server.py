@@ -5,9 +5,7 @@ from api_definitions.api_v1.api_router import api_router
 import logging
 
 # Configure Logging
-log_filename = "ai_operations.log"
 logging.basicConfig(
-    filename=log_filename,
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s",
 )
@@ -24,18 +22,6 @@ app.add_middleware(
 
 app.include_router(api_router)
 
-
-# Middleware for Logging Requests
-@app.middleware("http")
-async def log_user_requests(request: Request, call_next):
-    if request.scope["type"] == "websocket":
-        return await call_next(request)
-    # Always get user_id from headers, default to 'anonymous'
-    user_id = request.headers.get("user_id")
-    logging.info(f"User: {user_id} | Method: {request.method} | Path: {request.url.path}")
-    response = await call_next(request)
-    return response
- 
 
 # Global Exception Handlers
 @app.exception_handler(Exception)
