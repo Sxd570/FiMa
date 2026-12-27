@@ -14,8 +14,6 @@ from domain.models.io_models.goals_io_models import (
     DeleteGoalDetailPayload,
     AddAmountToGoalDetailPayload,
     AddAmountToGoalDetailDBRequest,
-    GetGoalsDashboardPayload,
-    GetGoalsDashboardDBRequest,
     GetGoalsDBRequest,
     GetGoalDetailsPayload,
     UpdateGoalDetailPayload,
@@ -24,8 +22,6 @@ from domain.models.io_models.goals_io_models import (
     DeleteGoalDetailPayload,
     AddAmountToGoalDetailPayload,
     AddAmountToGoalDetailDBRequest,
-    GetGoalsDashboardPayload,
-    GetGoalsDashboardDBRequest,
     GetGoalsDBRequest,
     CreateGoalResponse,
     EditGoalResponse,
@@ -236,47 +232,4 @@ class GoalsUseCase:
             return status
         except Exception as e:
             logger.error(f"Error in add_amount_to_goal use case: {e}")
-            raise e
-
-    def get_goals_dashboard(self, payload: GetGoalsDashboardPayload) -> GoalsDetailsResponse:
-        log_context = {
-            "layer": "use_case",
-            "function": "get_goals_dashboard",
-            "input": {"payload": payload},
-        }
-        logger.debug("Input received", log_context)
-
-        try:
-            self.user_id = payload.user_id
-            self.limit = payload.limit
-            self.offset = payload.offset
-
-            db_request = GetGoalsDashboardDBRequest(
-                user_id=self.user_id, 
-                limit=self.limit, 
-                offset=self.offset
-            )
-
-            goals_response = self.goal_database.get_goal_details(
-                db_request=db_request
-            )
-
-            response = GoalsDetailsResponse(
-                goal_details=[
-                    GoalDetail(
-                        goal_id=goal.goal_id,
-                        goal_name=goal.goal_name,
-                        goal_description=goal.goal_description,
-                        goal_target_amount=float(goal.goal_target_amount),
-                        goal_current_amount=float(goal.goal_current_amount),
-                        goal_remaining_amount=float(goal.goal_target_amount - goal.goal_current_amount),
-                        goal_percentage=float(goal.goal_current_amount / goal.goal_target_amount * 100 if goal.goal_target_amount > 0 else 0),
-                        is_goal_reached=goal.is_goal_reached
-                    ) for goal in goals_response.goal_details
-                ]
-            )
-            logger.debug("Response", {**log_context, "response": response})
-            return response
-        except Exception as e:
-            logger.error(f"Error in get_goals_dashboard use case: {e}")
             raise e

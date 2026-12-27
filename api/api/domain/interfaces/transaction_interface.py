@@ -21,33 +21,3 @@ class TransactionInterface(ABC):
         :return: The created transaction details.
         """
         pass
-
-    @abstractmethod
-    def get_yearly_data(self, db_request):
-        """
-        Fetch yearly report chart data based on the provided request.
-
-        :param db_request: An instance of GetReportChartDBRequest containing user ID and filters.
-        :return: Report chart data matching the request criteria.
-        """
-        pass
-
-    @abstractmethod
-    def get_monthly_data(self, db_request):
-        """
-        Fetch monthly report chart data based on the provided request.
-
-        :param db_request: An instance of GetReportChartDBRequest containing user ID and filters.
-        :return: Report chart data matching the request criteria.
-        """
-        pass
-
-    @abstractmethod
-    def get_weekly_data(self, db_request):
-        """
-        Fetch weekly report chart data based on the provided request.
-
-        :param db_request: An instance of GetReportChartDBRequest containing user ID and filters.
-        :return: Report chart data matching the request criteria.
-        """
-        pass

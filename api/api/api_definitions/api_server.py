@@ -4,6 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from api_definitions.api_v1.api_router import api_router
+from constants import APIConstants
 from shared.logger import Logger
 from shared.logger.correlation import CORRELATION_ID_HEADER, correlation_id
 import logging
@@ -49,7 +50,7 @@ async def add_correlation_id(request: Request, call_next):
 # Global Exception Handlers
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
-    user_id = request.headers.get("user_id")
+    user_id = request.headers.get(APIConstants.KEY_USER_ID_HEADER.value)
     logger.error(f"User: {user_id} | Path: {request.url.path} | Unhandled Exception: {exc}")
     return JSONResponse(
         status_code=500,
@@ -60,7 +61,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 @app.exception_handler(ValueError)
 async def value_error_handler(request: Request, exc: ValueError):
-    user_id = request.headers.get("user_id")
+    user_id = request.headers.get(APIConstants.KEY_USER_ID_HEADER.value)
     logger.warning(f"User: {user_id} | Path: {request.url.path} | ValueError: {exc}")
     return JSONResponse(
         status_code=400,

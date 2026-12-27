@@ -18,6 +18,7 @@ class APIConstants(Enum):
     KEY_PUT_METHOD = "PUT"
     KEY_PATCH_METHOD = "PATCH"
     KEY_DELETE_METHOD = "DELETE"
+    KEY_USER_ID_HEADER = "X-User-ID"
     
 
 class GoalConstants(Enum):

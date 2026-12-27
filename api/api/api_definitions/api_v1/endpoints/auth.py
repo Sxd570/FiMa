@@ -17,7 +17,7 @@ logger = Logger(__name__)
 router = APIRouter()
 
 @router.post("/login", response_model=LoginResponse)
-async def login(request: LoginRequest):
+async def login(request: LoginRequest) -> LoginResponse:
     log_context = {
         "layer": "router",
         "function": "login",
@@ -51,7 +51,7 @@ async def login(request: LoginRequest):
 
 
 @router.post("/signup", response_model=SignupResponse)
-async def signup(request: SignupRequest):
+async def signup(request: SignupRequest) -> SignupResponse:
     log_context = {
         "layer": "router",
         "function": "signup",

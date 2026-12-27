@@ -14,9 +14,6 @@ from domain.models.io_models.budget_io_models import (
     DeleteBudgetResponse,
     CreateBudgetResponse
 )
-from domain.models.io_models.report_io_models import (
-    GetReportCategoryDBRequest
-)
 from domain.models.tables.budget import Budget
 from domain.exceptions import BudgetNotFoundException
 from shared.Utility.db_base import MySQLDatabase
@@ -448,36 +445,3 @@ class BudgetDatabase(BudgetInterface):
         except Exception as e:
             logger.error(f"Error in update amount in budget function: {e}")
             raise e
-
-
-    def get_weekly_data(self, db_request: GetReportCategoryDBRequest):
-        log_context = {
-            "layer": "database",
-            "function": "get_weekly_data",
-            "input": {"db_request": db_request},
-        }
-        logger.debug("Input received", log_context)
-
-        logger.debug("Response", {**log_context, "response": None})
-
-
-    def get_monthly_data(self, db_request: GetReportCategoryDBRequest):
-        log_context = {
-            "layer": "database",
-            "function": "get_monthly_data",
-            "input": {"db_request": db_request},
-        }
-        logger.debug("Input received", log_context)
-
-        logger.debug("Response", {**log_context, "response": None})
-
-
-    def get_yearly_data(self, db_request: GetReportCategoryDBRequest):
-        log_context = {
-            "layer": "database",
-            "function": "get_yearly_data",
-            "input": {"db_request": db_request},
-        }
-        logger.debug("Input received", log_context)
-
-        logger.debug("Response", {**log_context, "response": None})

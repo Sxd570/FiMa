@@ -1,5 +1,6 @@
 from uuid import UUID
-from fastapi import APIRouter, Body, Path, Query
+from fastapi import APIRouter, Body, Query, Depends
+from api_definitions.dependencies import get_user_id
 from shared.logger import Logger
 from domain.use_cases.goals import GoalsUseCase
 from domain.models.io_models.goals_io_models import (
@@ -11,8 +12,6 @@ from domain.models.io_models.goals_io_models import (
     DeleteGoalDetailPayload,
     AddAmountToGoalDetailPayload,
     AddAmountToGoalDetailRequest,
-    GetGoalsDashboardRequest,
-    GetGoalsDashboardPayload,
     GetGoalDetailsPayload,
     GoalsOverviewResponse,
     GoalsDetailsResponse,
@@ -26,10 +25,10 @@ from domain.exceptions import GoalNotFoundException
 logger = Logger(__name__)
 router = APIRouter()
 
-@router.get("/goals/overview/{user_id}", response_model=GoalsOverviewResponse)
+@router.get("/goals/overview", response_model=GoalsOverviewResponse)
 async def get_goals_overview(
-    user_id: UUID = Path(..., description="ID of the user, as returned by signup or login", examples=["ae27e3c0-452c-5b5f-85b8-5fccb0272813"])
-):
+    user_id: str = Depends(get_user_id)
+) -> GoalsOverviewResponse:
     log_context = {
         "layer": "router",
         "function": "get_goals_overview",
@@ -39,7 +38,7 @@ async def get_goals_overview(
 
     try:      
         goals = GoalsUseCase()
-        goals_overview = goals.get_goals_overview(str(user_id))
+        goals_overview = goals.get_goals_overview(user_id)
         logger.debug("Response", {**log_context, "response": goals_overview})
         return goals_overview
     except Exception as e:
@@ -47,12 +46,12 @@ async def get_goals_overview(
         raise e
     
 
-@router.get("/goals/{user_id}", response_model=GoalsDetailsResponse)
+@router.get("/goals", response_model=GoalsDetailsResponse)
 async def get_goal_details(
-    user_id: UUID = Path(..., description="ID of the user, as returned by signup or login", examples=["ae27e3c0-452c-5b5f-85b8-5fccb0272813"]),
+    user_id: str = Depends(get_user_id),
     limit: int = Query(None, description="Maximum number of items to return (15 if left out)", examples=[15]),
     offset: int = Query(None, description="Number of items to skip, for pagination", examples=[0])
-):
+) -> GoalsDetailsResponse:
     log_context = {
         "layer": "router",
         "function": "get_goal_details",
@@ -63,7 +62,7 @@ async def get_goal_details(
     try:
         goals = GoalsUseCase()
         payload = GetGoalDetailsPayload(
-            user_id=str(user_id),
+            user_id=user_id,
             limit=limit,
             offset=offset
         )
@@ -75,11 +74,11 @@ async def get_goal_details(
         raise e
     
 
-@router.post("/goals/{user_id}", response_model=CreateGoalResponse)
+@router.post("/goals", response_model=CreateGoalResponse)
 async def create_goal(
-    user_id: UUID = Path(..., description="ID of the user, as returned by signup or login", examples=["ae27e3c0-452c-5b5f-85b8-5fccb0272813"]),
+    user_id: str = Depends(get_user_id),
     request: CreateGoalDetailRequest = Body(...)
-):
+) -> CreateGoalResponse:
     log_context = {
         "layer": "router",
         "function": "create_goal",
@@ -89,7 +88,7 @@ async def create_goal(
 
     try:
         payload = CreateGoalDetailPayload(
-            user_id=str(user_id),
+            user_id=user_id,
             goal_name=request.goal_name,
             goal_description=request.goal_description,
             goal_target_amount=request.goal_target_amount
@@ -107,11 +106,11 @@ async def create_goal(
         raise e
     
 
-@router.put("/goals/{user_id}", response_model=EditGoalResponse)
+@router.put("/goals", response_model=EditGoalResponse)
 async def edit_goal(
-    user_id: UUID = Path(..., description="ID of the user, as returned by signup or login", examples=["ae27e3c0-452c-5b5f-85b8-5fccb0272813"]),
+    user_id: str = Depends(get_user_id),
     request: UpdateGoalDetailRequest = Body(...)
-):
+) -> EditGoalResponse:
     log_context = {
         "layer": "router",
         "function": "edit_goal",
@@ -121,7 +120,7 @@ async def edit_goal(
 
     try:
         payload = UpdateGoalDetailPayload(
-            user_id=str(user_id),
+            user_id=user_id,
             goal_id=request.goal_id,
             goal_name=request.goal_name,
             goal_description=request.goal_description,
@@ -142,11 +141,11 @@ async def edit_goal(
         raise e
     
 
-@router.delete("/goals/{user_id}", response_model=DeleteGoalResponse)
+@router.delete("/goals", response_model=DeleteGoalResponse)
 async def delete_goal(
-    user_id: UUID = Path(..., description="ID of the user, as returned by signup or login", examples=["ae27e3c0-452c-5b5f-85b8-5fccb0272813"]),
+    user_id: str = Depends(get_user_id),
     request: DeleteGoalDetailRequest = Body(...)
-):
+) -> DeleteGoalResponse:
     log_context = {
         "layer": "router",
         "function": "delete_goal",
@@ -157,7 +156,7 @@ async def delete_goal(
     try:
         payload = DeleteGoalDetailPayload(
             goal_id=request.goal_id,
-            user_id=str(user_id)
+            user_id=user_id
         )
 
         goals = GoalsUseCase()
@@ -175,11 +174,11 @@ async def delete_goal(
         raise e
     
 
-@router.patch("/goals/{user_id}", response_model=AddAmountToGoalResponse)
+@router.patch("/goals", response_model=AddAmountToGoalResponse)
 async def add_amount_to_goal(
-    user_id: UUID = Path(..., description="ID of the user, as returned by signup or login", examples=["ae27e3c0-452c-5b5f-85b8-5fccb0272813"]),
+    user_id: str = Depends(get_user_id),
     request: AddAmountToGoalDetailRequest = Body(...)
-):
+) -> AddAmountToGoalResponse:
     log_context = {
         "layer": "router",
         "function": "add_amount_to_goal",
@@ -189,7 +188,7 @@ async def add_amount_to_goal(
 
     try:
         payload = AddAmountToGoalDetailPayload(
-            user_id=str(user_id),
+            user_id=user_id,
             goal_id=request.goal_id,
             amount_to_add=request.amount_to_add
         )
@@ -208,34 +207,3 @@ async def add_amount_to_goal(
         logger.error(f"Error in add_amount_to_goal: {e}")
         raise e
     
-
-@router.get("/goals/dashboard/{user_id}", response_model=GoalsDetailsResponse)
-async def get_goals_dashboard(
-    user_id: UUID = Path(..., description="ID of the user, as returned by signup or login", examples=["ae27e3c0-452c-5b5f-85b8-5fccb0272813"]),
-    request: GetGoalsDashboardRequest = Body(...)
-):
-    log_context = {
-        "layer": "router",
-        "function": "get_goals_dashboard",
-        "input": {"user_id": user_id, "request": request},
-    }
-    logger.info("Input received", log_context)
-
-    try:
-        payload = GetGoalsDashboardPayload(
-            user_id=str(user_id),
-            limit=request.limit,
-            offset=request.offset
-        )
-
-        goals = GoalsUseCase()
-
-        dashboard_data = goals.get_goals_dashboard(
-            payload=payload
-        )
-
-        logger.debug("Response", {**log_context, "response": dashboard_data})
-        return dashboard_data
-    except Exception as e:
-        logger.error(f"Error in get_goals_dashboard: {e}")
-        raise e

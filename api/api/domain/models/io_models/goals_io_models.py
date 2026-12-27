@@ -91,31 +91,6 @@ class AddAmountToGoalDetailDBRequest(BaseModel):
     )
 
 
-class GetGoalsDashboardRequest(BaseModel):
-    limit: Optional[int] = Field(
-        5,
-        description="Maximum number of goals to return",
-        examples=[5],
-    )
-    offset: Optional[int] = Field(
-        0,
-        description="Number of goals to skip, for pagination",
-        examples=[0],
-    )
-
-
-class GetGoalsDashboardPayload(BaseModel):
-    user_id: str = Field(..., description="Unique identifier for the user")
-    limit: Optional[int] = Field(5, description="Number of goals to return")
-    offset: Optional[int] = Field(0, description="Offset for pagination")
-
-
-class GetGoalsDashboardDBRequest(BaseModel):
-    user_id: str = Field(..., description="Unique identifier for the user")
-    limit: Optional[int] = Field(5, description="Number of goals to return")
-    offset: Optional[int] = Field(0, description="Offset for pagination")
-
-
 class GetGoalsDBRequest(BaseModel):
     user_id: str = Field(..., description="Unique identifier for the user")
     limit: Optional[int] = Field(None, description="Number of goals to return")

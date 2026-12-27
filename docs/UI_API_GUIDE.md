@@ -13,7 +13,7 @@ Audience: UI designers. This describes what data each domain returns, what it me
 
 | Status | Meaning |
 |---|---|
-| 400 | Bad input / invalid time period |
+| 400 | Bad input |
 | 401 | Wrong password |
 | 404 | User, budget, goal or transaction not found |
 | 409 | Email already registered |
@@ -98,7 +98,7 @@ A **savings goal** with a target and a running saved amount (for example "Laptop
 | Edit goal | `PUT /goals/{user_id}` | `goal_id` plus any of `goal_name`, `goal_description`, `goal_target_amount`, `goal_current_amount` | Supported |
 | Add money to goal | `PATCH /goals/{user_id}` | `goal_id`, `amount_to_add` (whole number, 0 or more) | Supported |
 | Delete goal | `DELETE /goals/{user_id}` | `goal_id` (in body) | Supported |
-| Top goals for dashboard | `GET /goals/{user_id}?limit=5` | n/a | Supported (use this; the `/goals/dashboard/...` route needs a body on a GET and fails without one) |
+| Top goals for dashboard | `GET /goals/{user_id}?limit=5` | n/a | Supported |
 
 **Overview returns:** `total_goals_count`, `total_goals_completed`, `total_amount_saved`, `total_goal_amount`.
 
@@ -111,38 +111,6 @@ Things to know:
 
 ---
 
-## 5. Reports (charts)
-
-Both are `POST` with a JSON body.
-
-| Operation | Endpoint | Input | Status |
-|---|---|---|---|
-| Income or expense trend | `POST /report/{user_id}/transaction/chart` | `time_period` (`week`, `month`, `year`), `transaction_type` (`income`, `expense`) | Supported |
-| Spending by category | `POST /report/{user_id}/category/chart` | `time_period` | **Not working** (returns a server error) |
-
-**Transaction chart returns** (shape depends on `time_period`):
-
-- `week`: daily points for this week and last week (use for two compared series).
-```json
-{"time_period":"week","transaction_type":"expense","data":[
-  {"date":"2026-11-10","total_amount":40.0,"period":"current"},
-  {"date":"2026-11-03","total_amount":15.0,"period":"previous"}]}
-```
-- `month`: one total per month for this year and last year.
-```json
-{"data":[{"year":2026,"month":10,"total_amount":900.0}]}
-```
-- `year`: one total per year, all time.
-```json
-{"data":[{"year":2025,"total_amount":9000.0}]}
-```
-
-Days or months with no transactions are not returned, so the UI should fill gaps with zero.
-
-Category chart (donut/pie of spend per category): intended shape is `{"data": {"Food": 123.4, ...}}`, but the endpoint is not working yet. Design it as a placeholder.
-
----
-
 ## Summary: what is and isn't built
 
 | Domain | Create | Read | Update | Delete |
@@ -151,10 +119,9 @@ Category chart (donut/pie of spend per category): intended shape is `{"data": {"
 | Budgets | Yes | Yes (overview and list) | Limit only | Yes |
 | Transactions | Yes | Yes (list) | **No** | **No** |
 | Goals | Yes | Yes (overview and list) | Yes (edit and add money) | Yes |
-| Reports | n/a | Transaction chart yes, **category chart no** | n/a | n/a |
 
 ## Known issues to design around
 
 - No real authentication yet. Don't design for token expiry or "session expired" flows.
 - Transactions with no budget are hidden from the list.
-- Transaction edit and delete, and the category chart, don't work yet.
+- Transaction edit and delete don't work yet.
