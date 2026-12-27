@@ -1,4 +1,4 @@
-from typing import Any, Dict, Optional
+from typing import Optional
 from uuid import UUID
 
 from constants import APIConstants, TransactionConstants
@@ -23,18 +23,20 @@ class TransactionDomain:
     def get_transactions(
         self,
         user_id: UUID,
-        page_number: Optional[int],
-        page_size: Optional[int],
+        page_number: int = 1,
+        page_size: int = 10,
         from_date: Optional[str] = None,
         to_date: Optional[str] = None,
         budget_id: Optional[UUID] = None,
     ) -> GetTransactionsResponse:
         try:
-            params: Dict[str, Any] = {}
-            if page_number is not None:
-                params[TransactionConstants.KEY_PAGE_NUMBER.value] = page_number
-            if page_size is not None:
-                params[TransactionConstants.KEY_PAGE_SIZE.value] = page_size
+            endpoint = "/transaction"
+
+            params = {
+                TransactionConstants.KEY_PAGE_NUMBER.value: page_number,
+                TransactionConstants.KEY_PAGE_SIZE.value: page_size,
+            }
+
             if from_date is not None:
                 params[TransactionConstants.KEY_FROM_DATE.value] = from_date
             if to_date is not None:
@@ -44,17 +46,13 @@ class TransactionDomain:
 
             api_request = APIRequest(
                 http_method=APIConstants.KEY_GET_METHOD.value,
-                endpoint="/transaction",
+                endpoint=endpoint,
                 params=params,
                 user_id=user_id,
             )
-            response = api_request.execute()
-            raw_transactions = response.get(TransactionConstants.KEY_TRANSACTIONS.value) or []
-            if not raw_transactions:
-                return GetTransactionsResponse(
-                    transactions=[],
-                    has_more=response.get(TransactionConstants.KEY_HAS_MORE.value),
-                )
+
+            response_data = api_request.send_request()
+
             transactions = [
                 TransactionItem(
                     transaction_id=item.get(TransactionConstants.KEY_TRANSACTION_ID.value),
@@ -64,11 +62,12 @@ class TransactionDomain:
                     transaction_amount=item.get(TransactionConstants.KEY_TRANSACTION_AMOUNT.value),
                     transaction_date=item.get(TransactionConstants.KEY_TRANSACTION_DATE.value),
                 )
-                for item in raw_transactions
+                for item in response_data.get(TransactionConstants.KEY_TRANSACTIONS.value) or []
             ]
+
             return GetTransactionsResponse(
                 transactions=transactions,
-                has_more=response.get(TransactionConstants.KEY_HAS_MORE.value),
+                has_more=response_data.get(TransactionConstants.KEY_HAS_MORE.value),
             )
         except Exception as e:
             logger.error(f"Error in TransactionDomain.get_transactions: {str(e)}")
@@ -84,6 +83,8 @@ class TransactionDomain:
         transaction_date: str,
     ) -> CreateTransactionResponse:
         try:
+            endpoint = "/transaction"
+
             payload = {
                 TransactionConstants.KEY_BUDGET_ID.value: str(budget_id),
                 TransactionConstants.KEY_TRANSACTION_TYPE.value: transaction_type.value,
@@ -94,14 +95,16 @@ class TransactionDomain:
 
             api_request = APIRequest(
                 http_method=APIConstants.KEY_POST_METHOD.value,
-                endpoint="/transaction",
+                endpoint=endpoint,
                 payload=payload,
                 user_id=user_id,
             )
-            response = api_request.execute()
+
+            response_data = api_request.send_request()
+
             return CreateTransactionResponse(
-                transaction_id=response.get(TransactionConstants.KEY_TRANSACTION_ID.value),
-                message=response.get(TransactionConstants.KEY_MESSAGE.value),
+                transaction_id=response_data.get(TransactionConstants.KEY_TRANSACTION_ID.value),
+                message=response_data.get(TransactionConstants.KEY_MESSAGE.value),
             )
         except Exception as e:
             logger.error(f"Error in TransactionDomain.create_transaction: {str(e)}")

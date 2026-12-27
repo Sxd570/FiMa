@@ -32,16 +32,20 @@ class BudgetDomain:
     ) -> GetBudgetOverviewResponse:
         try:
             endpoint = "/budget/overview"
+
             params = {
                 BudgetConstants.KEY_BUDGET_MONTH_QUERY.value: budget_month
             }
+
             api_request = APIRequest(
                 http_method=APIConstants.KEY_GET_METHOD.value,
                 endpoint=endpoint,
                 params=params,
                 user_id=user_id,
             )
-            response_data = api_request.execute()
+
+            response_data = api_request.send_request()
+
             return GetBudgetOverviewResponse(
                 budget_total_budget=response_data.get(BudgetConstants.KEY_BUDGET_TOTAL_BUDGET.value),
                 budget_total_spent=response_data.get(BudgetConstants.KEY_BUDGET_TOTAL_SPENT.value),
@@ -64,18 +68,22 @@ class BudgetDomain:
     ) -> GetBudgetsResponse:
         try:
             endpoint = "/budget"
+
             params = {
                 BudgetConstants.KEY_BUDGET_MONTH_QUERY.value: budget_month,
                 BudgetConstants.KEY_PAGE_NUMBER.value: page_number,
                 BudgetConstants.KEY_PAGE_SIZE.value: page_size,
             }
+
             api_request = APIRequest(
                 http_method=APIConstants.KEY_GET_METHOD.value,
                 endpoint=endpoint,
                 params=params,
                 user_id=user_id,
             )
-            response_data = api_request.execute()
+
+            response_data = api_request.send_request()
+
             budgets = [
                 BudgetSummary(
                     budget_id=item.get(BudgetConstants.KEY_BUDGET_ID.value),
@@ -83,6 +91,7 @@ class BudgetDomain:
                 )
                 for item in response_data.get(BudgetConstants.KEY_BUDGETS.value) or []
             ]
+
             return GetBudgetsResponse(
                 budgets=budgets,
                 has_more=response_data.get(BudgetConstants.KEY_HAS_MORE.value),
@@ -98,12 +107,15 @@ class BudgetDomain:
     ) -> BudgetDetail:
         try:
             endpoint = f"/budget/{budget_id}"
+
             api_request = APIRequest(
                 http_method=APIConstants.KEY_GET_METHOD.value,
                 endpoint=endpoint,
                 user_id=user_id,
             )
-            response_data = api_request.execute()
+
+            response_data = api_request.send_request()
+
             return BudgetDetail(
                 budget_id=response_data.get(BudgetConstants.KEY_BUDGET_ID.value),
                 budget_name=response_data.get(BudgetConstants.KEY_BUDGET_NAME.value),
@@ -127,16 +139,20 @@ class BudgetDomain:
     ) -> EditBudgetLimitResponse:
         try:
             endpoint = f"/budget/{budget_id}"
+
             payload = {
                 BudgetConstants.KEY_NEW_BUDGET_LIMIT.value: new_budget_limit,
             }
+
             api_request = APIRequest(
                 http_method=APIConstants.KEY_PATCH_METHOD.value,
                 endpoint=endpoint,
                 payload=payload,
                 user_id=user_id,
             )
-            response_data = api_request.execute()
+
+            response_data = api_request.send_request()
+
             return EditBudgetLimitResponse(
                 message=response_data.get(BudgetConstants.KEY_MESSAGE.value),
             )
@@ -151,12 +167,15 @@ class BudgetDomain:
     ) -> DeleteBudgetResponse:
         try:
             endpoint = f"/budget/{budget_id}"
+
             api_request = APIRequest(
                 http_method=APIConstants.KEY_DELETE_METHOD.value,
                 endpoint=endpoint,
                 user_id=user_id,
             )
-            response_data = api_request.execute()
+
+            response_data = api_request.send_request()
+
             return DeleteBudgetResponse(
                 message=response_data.get(BudgetConstants.KEY_MESSAGE.value),
             )
@@ -174,19 +193,23 @@ class BudgetDomain:
     ) -> CreateBudgetResponse:
         try:
             endpoint = "/budget"
+
             payload = {
                 BudgetConstants.KEY_BUDGET_LIMIT.value: budget_limit,
                 BudgetConstants.KEY_BUDGET_NAME.value: budget_name,
                 BudgetConstants.KEY_BUDGET_MONTH.value: budget_month,
                 BudgetConstants.KEY_DESCRIPTION.value: description,
             }
+
             api_request = APIRequest(
                 http_method=APIConstants.KEY_POST_METHOD.value,
                 endpoint=endpoint,
                 payload=payload,
                 user_id=user_id,
             )
-            response_data = api_request.execute()
+
+            response_data = api_request.send_request()
+            
             return CreateBudgetResponse(
                 message=response_data.get(BudgetConstants.KEY_MESSAGE.value),
                 budget_id=response_data.get(BudgetConstants.KEY_BUDGET_ID.value),

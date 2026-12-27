@@ -27,12 +27,15 @@ class GoalDomain:
     def get_goals_overview(self, user_id: UUID) -> GetGoalsOverviewResponse:
         try:
             endpoint = "/goal/overview"
+            
             api_request = APIRequest(
                 http_method=APIConstants.KEY_GET_METHOD.value,
                 endpoint=endpoint,
                 user_id=user_id,
             )
-            response = api_request.execute()
+
+            response = api_request.send_request()
+
             return GetGoalsOverviewResponse(
                 total_goals_count=response.get(GoalConstants.KEY_TOTAL_GOALS_COUNT.value),
                 total_goals_completed=response.get(GoalConstants.KEY_TOTAL_GOALS_COMPLETED.value),
@@ -55,13 +58,16 @@ class GoalDomain:
                 GoalConstants.KEY_PAGE_NUMBER.value: page_number,
                 GoalConstants.KEY_PAGE_SIZE.value: page_size,
             }
+
             api_request = APIRequest(
                 http_method=APIConstants.KEY_GET_METHOD.value,
                 endpoint=endpoint,
                 params=params,
                 user_id=user_id,
             )
-            response_data = api_request.execute()
+
+            response_data = api_request.send_request()
+
             goals = [
                 GoalSummary(
                     goal_id=item.get(GoalConstants.KEY_GOAL_ID.value),
@@ -69,6 +75,7 @@ class GoalDomain:
                 )
                 for item in response_data.get(GoalConstants.KEY_GOALS.value) or []
             ]
+
             return GetGoalsResponse(
                 goals=goals,
                 has_more=response_data.get(GoalConstants.KEY_HAS_MORE.value),
@@ -84,12 +91,15 @@ class GoalDomain:
     ) -> GoalDetail:
         try:
             endpoint = f"/goal/{goal_id}"
+
             api_request = APIRequest(
                 http_method=APIConstants.KEY_GET_METHOD.value,
                 endpoint=endpoint,
                 user_id=user_id,
             )
-            response_data = api_request.execute()
+
+            response_data = api_request.send_request()
+
             return GoalDetail(
                 goal_id=response_data.get(GoalConstants.KEY_GOAL_ID.value),
                 goal_name=response_data.get(GoalConstants.KEY_GOAL_NAME.value),
@@ -113,18 +123,22 @@ class GoalDomain:
     ) -> CreateGoalResponse:
         try:
             endpoint = "/goal"
+
             payload = {
                 GoalConstants.KEY_GOAL_NAME.value: goal_name,
                 GoalConstants.KEY_GOAL_DESCRIPTION.value: goal_description,
                 GoalConstants.KEY_GOAL_TARGET_AMOUNT.value: goal_target_amount,
             }
+
             api_request = APIRequest(
                 http_method=APIConstants.KEY_POST_METHOD.value,
                 endpoint=endpoint,
                 payload=payload,
                 user_id=user_id,
             )
-            response = api_request.execute()
+            
+            response = api_request.send_request()
+
             return CreateGoalResponse(
                 status=response.get(GoalConstants.KEY_STATUS.value),
             )
@@ -139,12 +153,15 @@ class GoalDomain:
     ) -> DeleteGoalResponse:
         try:
             endpoint = f"/goal/{goal_id}"
+
             api_request = APIRequest(
                 http_method=APIConstants.KEY_DELETE_METHOD.value,
                 endpoint=endpoint,
                 user_id=user_id,
             )
-            response = api_request.execute()
+
+            response = api_request.send_request()
+
             return DeleteGoalResponse(
                 status=response.get(GoalConstants.KEY_STATUS.value),
                 goal_id=response.get(GoalConstants.KEY_GOAL_ID.value),
@@ -182,7 +199,8 @@ class GoalDomain:
                 payload=payload,
                 user_id=user_id,
             )
-            response = api_request.execute()
+            response = api_request.send_request()
+
             return EditGoalResponse(
                 status=response.get(GoalConstants.KEY_STATUS.value),
             )
@@ -198,16 +216,20 @@ class GoalDomain:
     ) -> AddAmountToGoalResponse:
         try:
             endpoint = f"/goal/{goal_id}"
+
             payload = {
                 GoalConstants.KEY_AMOUNT_TO_ADD.value: amount_to_add,
             }
+
             api_request = APIRequest(
                 http_method=APIConstants.KEY_PATCH_METHOD.value,
                 endpoint=endpoint,
                 payload=payload,
                 user_id=user_id,
             )
-            response = api_request.execute()
+
+            response = api_request.send_request()
+
             return AddAmountToGoalResponse(
                 status=response.get(GoalConstants.KEY_STATUS.value),
             )

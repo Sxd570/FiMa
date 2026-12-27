@@ -39,7 +39,7 @@ class APIRequest:
 
         return f"{base_url}:{port}/{api}/{version}{endpoint}"
 
-    def execute(self):
+    def send_request(self):
         try:
             response = httpx.request(
                 method=self.http_method,
