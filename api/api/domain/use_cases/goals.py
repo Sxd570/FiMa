@@ -3,10 +3,13 @@ from shared.Utility.generate_id import generate_goal_id
 from domain.database.goals import GoalsDatabase
 from domain.models.io_models.goals_io_models import (
     GoalDetail,
+    GoalSummary,
+    GetGoalListResponse,
+    GetGoalPayload,
+    GetGoalDBRequest,
     AddGoalDetailDBRequest,
     AddGoalDetailDBRequest,
     CreateGoalDetailPayload,
-    GoalsDetailsResponse,
     GoalsOverviewResponse,
     UpdateGoalDetailPayload,
     EditGoalDetailDBRequest,
@@ -66,10 +69,10 @@ class GoalsUseCase:
             raise e
 
 
-    def get_goal_details(self, payload: GetGoalDetailsPayload) -> GoalsDetailsResponse:
+    def get_goals(self, payload: GetGoalDetailsPayload) -> GetGoalListResponse:
         log_context = {
             "layer": "use_case",
-            "function": "get_goal_details",
+            "function": "get_goals",
             "input": {"payload": payload},
         }
         logger.debug("Input received", log_context)
@@ -94,21 +97,9 @@ class GoalsUseCase:
             # Return only the requested limit
             goals_to_return = goal_details.goal_details[:limit]
 
-            response = GoalsDetailsResponse(
-                goal_details=[
-                    GoalDetail(
-                        goal_id=goal.goal_id,
-                        goal_name=goal.goal_name,
-                        goal_description=goal.goal_description,
-                        goal_target_amount=float(goal.goal_target_amount),
-                        goal_current_amount=float(goal.goal_current_amount),
-                        goal_remaining_amount=float(goal.goal_target_amount - goal.goal_current_amount),
-                        goal_percentage=float(
-                            goal.goal_current_amount / goal.goal_target_amount * 100
-                            if goal.goal_target_amount > 0 else 0
-                        ),
-                        is_goal_reached=goal.is_goal_reached,
-                    )
+            response = GetGoalListResponse(
+                goals=[
+                    GoalSummary(goal_id=goal.goal_id, goal_name=goal.goal_name)
                     for goal in goals_to_return
                 ],
                 has_more=has_more
@@ -116,7 +107,42 @@ class GoalsUseCase:
             logger.debug("Response", {**log_context, "response": response})
             return response
         except Exception as e:
-            logger.error(f"Error in get_goal_details use case: {e}")
+            logger.error(f"Error in get_goals use case: {e}")
+            raise e
+
+
+    def get_goal_by_id(self, payload: GetGoalPayload) -> GoalDetail:
+        log_context = {
+            "layer": "use_case",
+            "function": "get_goal_by_id",
+            "input": {"payload": payload},
+        }
+        logger.debug("Input received", log_context)
+
+        try:
+            self.user_id = payload.user_id
+            self.goal_id = payload.goal_id
+
+            db_request = GetGoalDBRequest(
+                user_id=self.user_id,
+                goal_id=self.goal_id
+            )
+
+            goal = self.goal_database.get_goal_by_id(
+                db_request=db_request
+            )
+
+            target = goal.goal_target_amount
+            current = goal.goal_current_amount
+            goal.goal_remaining_amount = target - current
+            goal.goal_percentage = current / target * 100 if target > 0 else 0
+
+            logger.debug("Response", {**log_context, "response": goal})
+            return goal
+        except GoalNotFoundException as e:
+            raise e
+        except Exception as e:
+            logger.error(f"Error in get_goal_by_id use case: {e}")
             raise e
 
 

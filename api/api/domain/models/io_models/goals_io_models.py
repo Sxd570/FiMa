@@ -163,9 +163,24 @@ class GoalsOverviewResponse(BaseModel):
     total_goal_amount: float = Field(0.0, description="Total amount towards all goals")
 
 
-class GoalsDetailsResponse(BaseModel):
-    goal_details: Optional[List[GoalDetail]] = None
+class GoalSummary(BaseModel):
+    goal_id: str = Field(..., description="Unique identifier for the goal")
+    goal_name: str = Field(..., description="Name of the goal")
+
+
+class GetGoalListResponse(BaseModel):
+    goals: List[GoalSummary] = Field(..., description="Goals of the user")
     has_more: bool = Field(False, description="Indicates if there are more goals available")
+
+
+class GetGoalPayload(BaseModel):
+    user_id: str = Field(..., description="Unique identifier for the user")
+    goal_id: str = Field(..., description="Unique identifier for the goal")
+
+
+class GetGoalDBRequest(BaseModel):
+    user_id: str = Field(..., description="Unique identifier for the user")
+    goal_id: str = Field(..., description="Unique identifier for the goal")
 
 
 class CreateGoalResponse(BaseModel):
@@ -182,4 +197,4 @@ class DeleteGoalResponse(BaseModel):
 
 
 class AddAmountToGoalResponse(BaseModel):
-    status: str = Field(..., description="Status of the add amount operation")
+    status: str = Field(..., description="Status of the add amount operation")

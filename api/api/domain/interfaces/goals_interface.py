@@ -6,7 +6,9 @@ from domain.models.io_models.goals_io_models import (
     AddGoalDetailDBRequest,
     DeleteGoalDetailDBRequest,
     AddAmountToGoalDetailDBRequest,
-    GetGoalsDBRequest
+    GetGoalsDBRequest,
+    GetGoalDBRequest,
+    GoalDetail
 )
 
 class GoalsInterface(ABC):
@@ -46,6 +48,13 @@ class GoalsInterface(ABC):
         pass
 
     @abstractmethod
+    def get_goal_by_id(self, db_request: GetGoalDBRequest) -> GoalDetail:
+        """
+        Get one goal of a user.
+        """
+        pass
+
+    @abstractmethod
     def create_goal(self, goal: AddGoalDetailDBRequest) -> dict:
         """
         Create a new goal for a user.
@@ -71,4 +80,4 @@ class GoalsInterface(ABC):
         """
         Add an amount to a specific goal for a user.
         """
-        pass
+        pass

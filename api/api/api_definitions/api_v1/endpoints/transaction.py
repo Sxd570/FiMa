@@ -17,7 +17,7 @@ router = APIRouter()
 logger = Logger(__name__)
 
 
-@router.get("/transactions", response_model=GetTransactionResponse)
+@router.get("/transaction", response_model=GetTransactionResponse)
 def get_transactions(
     user_id: str = Depends(get_user_id),
     limit: Optional[int] = Query(None, ge=1, description="Limit the number of transactions returned", examples=[15]),
@@ -57,7 +57,7 @@ def get_transactions(
         raise e
     
 
-@router.post("/transactions", response_model=CreateTransactionResponse)
+@router.post("/transaction", response_model=CreateTransactionResponse)
 def create_transaction(
     user_id: str = Depends(get_user_id),
     request: CreateTransactionRequest = Body(...)
@@ -101,7 +101,7 @@ def create_transaction(
         raise e
     
 
-@router.put("/transactions/{transaction_id}")
+@router.put("/transaction/{transaction_id}")
 def update_transaction(
     user_id: str = Depends(get_user_id),
     transaction_id: UUID = Path(..., description="ID of the transaction", examples=["3f8e2b10-6c4d-5a7e-8b91-0d2c4e6f8a13"])
@@ -120,7 +120,7 @@ def update_transaction(
         raise e
 
 
-@router.delete("/transactions/{transaction_id}")
+@router.delete("/transaction/{transaction_id}")
 def delete_transaction(
     user_id: str = Depends(get_user_id),
     transaction_id: UUID = Path(..., description="ID of the transaction", examples=["3f8e2b10-6c4d-5a7e-8b91-0d2c4e6f8a13"])

@@ -56,9 +56,24 @@ class BudgetDetailsDBResponse(BaseModel):
     budget_details: List[BudgetDetail] = Field(..., description="List of budget details for the specified month")
 
 
-class GetBudgetDetailsResponse(BaseModel):
-    budget_details: List[BudgetDetail] = Field(..., description="List of budget details for the specified month")
-    has_more: bool = Field(False, description="Indicates if there are more budget details available")
+class BudgetSummary(BaseModel):
+    budget_id: str = Field(..., description="Unique identifier for the budget")
+    budget_name: str = Field(..., description="Name of the budget")
+
+
+class GetBudgetListResponse(BaseModel):
+    budgets: List[BudgetSummary] = Field(..., description="Budgets of the specified month")
+    has_more: bool = Field(False, description="Indicates if there are more budgets available")
+
+
+class GetBudgetPayload(BaseModel):
+    user_id: str = Field(..., description="User ID of the person requesting the budget")
+    budget_id: str = Field(..., description="Unique identifier for the budget")
+
+
+class GetBudgetDBRequest(BaseModel):
+    user_id: str = Field(..., description="User ID of the person requesting the budget")
+    budget_id: str = Field(..., description="Unique identifier for the budget")
 
 
 class GetBudgetDetailsPayload(BaseModel):

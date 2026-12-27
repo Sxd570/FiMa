@@ -14,4 +14,4 @@ class TransactionTypesConstants(Enum):
     KEY_USER_ID = "user_id"
     KEY_TYPE_ID = "type_id"
     KEY_TYPE_NAME = "type_name"
-    KEY_TYPE_DESCRIPTION = "type_description"
+    KEY_TYPE_DESCRIPTION = "type_description"

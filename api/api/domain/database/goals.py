@@ -6,6 +6,7 @@ from copy import deepcopy
 from domain.models.io_models.goals_io_models import (
     GoalDetailsDBResponse,
     GoalDetail,
+    GetGoalDBRequest,
     EditGoalDetailDBRequest,
     AddGoalDetailDBRequest,
     DeleteGoalDetailDBRequest,
@@ -223,6 +224,51 @@ class GoalsDatabase(GoalsInterface):
 
 
 
+    def get_goal_by_id(self, db_request: GetGoalDBRequest) -> GoalDetail:
+        log_context = {
+            "layer": "database",
+            "function": "get_goal_by_id",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
+        try:
+            self.db_session = self.mysql_db.get_session()
+
+            self.user_id = db_request.user_id
+            self.goal_id = db_request.goal_id
+
+            filter_group = [
+                Goal.user_id == self.user_id,
+                Goal.goal_id == self.goal_id
+            ]
+
+            goal = self.db_session.query(
+                Goal
+            ).filter(
+                *filter_group
+            ).first()
+
+            if not goal:
+                logger.error(f"Goal with goal_id {self.goal_id} does not exist.")
+                raise GoalNotFoundException(detail="Goal does not exist")
+
+            response = GoalDetail(
+                goal_id=goal.goal_id,
+                goal_name=goal.goal_name,
+                goal_description=goal.goal_description,
+                goal_target_amount=goal.goal_target_amount,
+                goal_current_amount=goal.goal_current_amount,
+                is_goal_reached=goal.is_goal_reached
+            )
+            logger.debug("Response", {**log_context, "response": response})
+            return response
+        except GoalNotFoundException as e:
+            raise e
+        except Exception as e:
+            logger.error(f"Error in get_goal_by_id: {e}")
+            raise e
+
     def create_goal(self, db_request: AddGoalDetailDBRequest) -> CreateGoalResponse:
         log_context = {
             "layer": "database",
@@ -288,7 +334,10 @@ class GoalsDatabase(GoalsInterface):
             self.goal_target_amount = db_request.goal_target_amount
             self.goal_current_amount = db_request.goal_current_amount
 
-            filter_group = [Goal.user_id == self.user_id, Goal.goal_id == self.goal_id]
+            filter_group = [
+                Goal.user_id == self.user_id,
+                Goal.goal_id == self.goal_id
+            ]
 
             existing_goal = self.db_session.query(
                     Goal
@@ -342,7 +391,10 @@ class GoalsDatabase(GoalsInterface):
             goal_id = db_request.goal_id
             user_id = db_request.user_id
 
-            filter_group = [Goal.user_id == user_id, Goal.goal_id == goal_id]
+            filter_group = [
+                Goal.user_id == user_id,
+                Goal.goal_id == goal_id
+            ]
 
             goal = self.db_session.query(
                 Goal

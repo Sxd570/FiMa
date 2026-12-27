@@ -9,8 +9,11 @@ from domain.models.io_models.budget_io_models import (
     GetBudgetOverviewDBRequest,
     GetBudgetDetailsDBRequest,
     GetBudgetOverviewResponse,
-    GetBudgetDetailsResponse,
+    GetBudgetListResponse,
+    BudgetSummary,
     BudgetDetail,
+    GetBudgetPayload,
+    GetBudgetDBRequest,
     EditBudgetDetailPayload,
     EditBudgetDetailDBRequest,
     DeleteBudgetDetailPayload,
@@ -84,10 +87,10 @@ class BudgetUseCase:
             logger.error(f"Error in get_budget_overview use case: {e}")
             raise e
 
-    def get_budget_details(self, payload: GetBudgetDetailsPayload) -> GetBudgetDetailsResponse:
+    def get_budgets(self, payload: GetBudgetDetailsPayload) -> GetBudgetListResponse:
         log_context = {
             "layer": "use_case",
-            "function": "get_budget_details",
+            "function": "get_budgets",
             "input": {"payload": payload},
         }
         logger.debug("Input received", log_context)
@@ -116,25 +119,9 @@ class BudgetUseCase:
             # Return only the requested limit
             details_to_return = budget_details.budget_details[:limit]
 
-            response = GetBudgetDetailsResponse(
-                budget_details=[
-                    BudgetDetail(
-                        budget_id=detail.budget_id,
-                        budget_name=detail.budget_name,
-                        budget_allocated_amount=float(detail.budget_allocated_amount),
-                        budget_spent_amount=float(detail.budget_spent_amount),
-                        budget_allocated_month=detail.budget_allocated_month,
-                        budget_remaining_amount=(
-                            float(detail.budget_allocated_amount) - float(detail.budget_spent_amount)
-                        ),
-                        is_limit_reached=detail.is_limit_reached,
-                        is_over_limit=detail.is_over_limit,
-                        budget_percentage_spent=(
-                            (float(detail.budget_spent_amount) / float(detail.budget_allocated_amount) * 100)
-                            if float(detail.budget_allocated_amount) != 0
-                            else None
-                        ),
-                    )
+            response = GetBudgetListResponse(
+                budgets=[
+                    BudgetSummary(budget_id=detail.budget_id, budget_name=detail.budget_name)
                     for detail in details_to_return
                 ],
                 has_more=has_more
@@ -143,9 +130,45 @@ class BudgetUseCase:
             return response
 
         except Exception as e:
-            logger.error(f"Error in get_budget_details use case: {e}")
+            logger.error(f"Error in get_budgets use case: {e}")
             raise e
         
+
+    def get_budget_by_id(self, payload: GetBudgetPayload) -> BudgetDetail:
+        log_context = {
+            "layer": "use_case",
+            "function": "get_budget_by_id",
+            "input": {"payload": payload},
+        }
+        logger.debug("Input received", log_context)
+
+        try:
+            self.budget_database = BudgetDatabase()
+
+            self.user_id = payload.user_id
+            self.budget_id = payload.budget_id
+
+            db_request = GetBudgetDBRequest(
+                user_id=self.user_id,
+                budget_id=self.budget_id
+            )
+
+            budget = self.budget_database.get_budget_by_id(
+                db_request=db_request
+            )
+
+            allocated = budget.budget_allocated_amount
+            spent = budget.budget_spent_amount
+            budget.budget_remaining_amount = allocated - spent
+            budget.budget_percentage_spent = spent / allocated * 100 if allocated != 0 else None
+
+            logger.debug("Response", {**log_context, "response": budget})
+            return budget
+        except BudgetNotFoundException as e:
+            raise e
+        except Exception as e:
+            logger.error(f"Error in get_budget_by_id use case: {e}")
+            raise e
 
     def edit_budget_limit(self, payload: EditBudgetDetailPayload) -> EditBudgetResponse:
         log_context = {

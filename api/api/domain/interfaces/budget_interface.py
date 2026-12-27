@@ -6,7 +6,9 @@ from domain.models.io_models.budget_io_models import (
     GetBudgetDetailsDBRequest,
     BudgetDetailsDBResponse,
     EditBudgetDetailDBRequest,
-    DeleteBudgetDetailDBRequest
+    DeleteBudgetDetailDBRequest,
+    GetBudgetDBRequest,
+    BudgetDetail
 )
 
 class BudgetInterface(ABC):
@@ -46,6 +48,13 @@ class BudgetInterface(ABC):
         pass
 
     @abstractmethod
+    def get_budget_by_id(self, db_request: GetBudgetDBRequest) -> BudgetDetail:
+        """
+        Get one budget of a user.
+        """
+        pass
+
+    @abstractmethod
     def edit_budget_limit(self, db_request: EditBudgetDetailDBRequest) -> dict:
         """
         Edit the budget limit for a specific budget.
@@ -57,4 +66,4 @@ class BudgetInterface(ABC):
         """
         Delete a specific budget for a user.
         """
-        pass
+        pass

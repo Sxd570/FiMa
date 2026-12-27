@@ -15,7 +15,9 @@ from domain.models.io_models.budget_io_models import (
     CreateBudgetRequest,
     CreateBudgetPayload,
     GetBudgetOverviewResponse,
-    GetBudgetDetailsResponse,
+    GetBudgetListResponse,
+    BudgetDetail,
+    GetBudgetPayload,
     EditBudgetResponse,
     DeleteBudgetResponse,
     CreateBudgetResponse
@@ -55,16 +57,16 @@ async def get_budget_overview(
         raise e
     
 
-@router.get("/budget", response_model=GetBudgetDetailsResponse)
-async def get_budget_details(
+@router.get("/budget", response_model=GetBudgetListResponse)
+async def get_budgets(
     user_id: str = Depends(get_user_id),
     month: str = Query(..., description="Month to report on, in YYYY-MM format", examples=["2026-12"]),
     limit: int = Query(None, description="Maximum number of items to return (15 if left out)", examples=[15]),
     offset: int = Query(None, description="Number of items to skip, for pagination", examples=[0])
-) -> GetBudgetDetailsResponse:
+) -> GetBudgetListResponse:
     log_context = {
         "layer": "router",
-        "function": "get_budget_details",
+        "function": "get_budgets",
         "input": {"user_id": user_id, "month": month, "limit": limit, "offset": offset},
     }
     logger.info("Input received", log_context)
@@ -79,14 +81,47 @@ async def get_budget_details(
             offset=offset
         )
 
-        budget_details = budget.get_budget_details(
+        budgets = budget.get_budgets(
             payload=payload
         )
 
-        logger.debug("Response", {**log_context, "response": budget_details})
-        return budget_details
+        logger.debug("Response", {**log_context, "response": budgets})
+        return budgets
     except Exception as e:
-        logger.error(f"Error in get_budget_details: {e}")
+        logger.error(f"Error in get_budgets: {e}")
+        raise e
+    
+
+@router.get("/budget/{budget_id}", response_model=BudgetDetail)
+async def get_budget_by_id(
+    user_id: str = Depends(get_user_id),
+    budget_id: UUID = Path(..., description="ID of the budget", examples=["d2b2bb41-aa4f-5e9b-bd87-a4a4edf6b25d"])
+) -> BudgetDetail:
+    log_context = {
+        "layer": "router",
+        "function": "get_budget_by_id",
+        "input": {"user_id": user_id, "budget_id": budget_id},
+    }
+    logger.info("Input received", log_context)
+
+    try:
+        payload = GetBudgetPayload(
+            user_id=user_id,
+            budget_id=str(budget_id)
+        )
+
+        budget = BudgetUseCase()
+
+        response = budget.get_budget_by_id(
+            payload=payload
+        )
+
+        logger.debug("Response", {**log_context, "response": response})
+        return response
+    except BudgetNotFoundException as e:
+        raise e
+    except Exception as e:
+        logger.error(f"Error in get_budget_by_id: {e}")
         raise e
     
 

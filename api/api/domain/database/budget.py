@@ -6,6 +6,7 @@ from domain.models.io_models.budget_io_models import (
     GetBudgetDetailsDBRequest,
     BudgetDetailsDBResponse,
     BudgetDetail,
+    GetBudgetDBRequest,
     EditBudgetDetailDBRequest,
     DeleteBudgetDetailDBRequest,
     CreateBudgetDBRequest,
@@ -255,6 +256,52 @@ class BudgetDatabase(BudgetInterface):
             raise e
         
     
+    def get_budget_by_id(self, db_request: GetBudgetDBRequest) -> BudgetDetail:
+        log_context = {
+            "layer": "database",
+            "function": "get_budget_by_id",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
+        try:
+            self.db_session = self.mysql_db.get_session()
+
+            self.user_id = db_request.user_id
+            self.budget_id = db_request.budget_id
+
+            filter_group = [
+                Budget.budget_id == self.budget_id,
+                Budget.user_id == self.user_id
+            ]
+
+            budget = self.db_session.query(
+                Budget
+            ).filter(
+                *filter_group
+            ).first()
+
+            if not budget:
+                raise BudgetNotFoundException(detail="Budget not found.")
+
+            response = BudgetDetail(
+                budget_id=budget.budget_id,
+                budget_name=budget.budget_name,
+                budget_allocated_amount=budget.budget_allocated_amount,
+                budget_spent_amount=budget.budget_spent_amount,
+                budget_allocated_month=budget.budget_allocated_month,
+                is_limit_reached=budget.is_budget_limit_reached,
+                is_over_limit=budget.is_budget_over_limit
+            )
+            logger.debug("Response", {**log_context, "response": response})
+            return response
+        except BudgetNotFoundException as e:
+            raise e
+        except Exception as e:
+            logger.error(f"Error in get_budget_by_id: {e}")
+            raise e
+
+
     def edit_budget_limit(self, db_request: EditBudgetDetailDBRequest) -> EditBudgetResponse:
         log_context = {
             "layer": "database",

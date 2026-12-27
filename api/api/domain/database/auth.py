@@ -3,7 +3,10 @@ from shared.logger import Logger
 from sqlalchemy import *
 from domain.interfaces.auth_interface import AuthInterface
 from domain.models.io_models.auth_io_models import *
-from domain.exceptions import UserAlreadyExistsException, UserNotFoundException
+from domain.exceptions import (
+    UserAlreadyExistsException,
+    UserNotFoundException
+)
 from domain.models.tables.user import User
 from shared.Utility.db_base import MySQLDatabase
 

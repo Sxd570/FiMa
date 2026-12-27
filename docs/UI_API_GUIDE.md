@@ -41,7 +41,8 @@ A budget is a **spending category with a monthly limit** (for example "Food, 500
 | Operation | Endpoint | Input | Status |
 |---|---|---|---|
 | Monthly overview | `GET /budget/overview?month=YYYY-MM` | `month` (required) | Supported |
-| List budgets | `GET /budget?month=&limit=&offset=` | `month`, paging | Supported |
+| List budgets (ID and name) | `GET /budget?month=&limit=&offset=` | `month`, paging | Supported |
+| Get one budget | `GET /budget/{budget_id}` | none | Supported |
 | Create budget | `POST /budget` | `budget_name`, `budget_month`, `budget_limit`, optional `description` | Supported |
 | Edit limit | `PATCH /budget/{budget_id}` | `new_budget_limit` | Supported |
 | Delete budget | `DELETE /budget/{budget_id}` | none | Supported |
@@ -59,7 +60,9 @@ A budget is a **spending category with a monthly limit** (for example "Food, 500
 | `budget_over_limit_count` | Budgets over their limit |
 | `budget_date` | The month |
 
-**List item returns:** `budget_id`, `budget_name`, `budget_allocated_amount`, `budget_spent_amount`, `budget_remaining_amount`, `budget_percentage_spent`, `budget_allocated_month`, `is_limit_reached` (90% or more: warning), `is_over_limit` (danger).
+**List returns** `{budgets: [{budget_id, budget_name}], has_more}`.
+
+**Get one budget returns:** `budget_id`, `budget_name`, `budget_allocated_amount`, `budget_spent_amount`, `budget_remaining_amount`, `budget_percentage_spent`, `budget_allocated_month`, `is_limit_reached` (90% or more: warning), `is_over_limit` (danger).
 
 Design three visual states per budget: **normal**, **warning**, **over**. Lists are not guaranteed to be sorted, so sort in the UI. Create returns `{message, budget_id}`; edit and delete return `{message}`.
 
@@ -71,10 +74,10 @@ An **income or expense** entry. Logging an expense automatically increases the l
 
 | Operation | Endpoint | Input | Status |
 |---|---|---|---|
-| List transactions | `GET /transactions` | optional `limit`, `offset`, `from_date`, `to_date`, `budget_id` | Supported |
-| Create transaction | `POST /transactions` | `transaction_type` (`expense` or `income`), `transaction_info`, `transaction_amount`, `transaction_date`, `budget_id` | Supported |
-| Edit transaction | `PUT /transactions/{transaction_id}` | n/a | **Not implemented** (placeholder, does nothing) |
-| Delete transaction | `DELETE /transactions/{transaction_id}` | n/a | **Not implemented** (placeholder, does nothing) |
+| List transactions | `GET /transaction` | optional `limit`, `offset`, `from_date`, `to_date`, `budget_id` | Supported |
+| Create transaction | `POST /transaction` | `transaction_type` (`expense` or `income`), `transaction_info`, `transaction_amount`, `transaction_date`, `budget_id` | Supported |
+| Edit transaction | `PUT /transaction/{transaction_id}` | n/a | **Not implemented** (placeholder, does nothing) |
+| Delete transaction | `DELETE /transaction/{transaction_id}` | n/a | **Not implemented** (placeholder, does nothing) |
 
 **List item returns:** `transaction_id`, `budget_name` (category), `transaction_type`, `transaction_info` (description), `transaction_amount`, `transaction_date`. The list is newest first and includes `has_more`.
 
@@ -92,17 +95,20 @@ A **savings goal** with a target and a running saved amount (for example "Laptop
 
 | Operation | Endpoint | Input | Status |
 |---|---|---|---|
-| Overview | `GET /goals/overview` | none | Supported |
-| List goals | `GET /goals?limit=&offset=` | paging | Supported |
-| Create goal | `POST /goals` | `goal_name`, `goal_target_amount`, optional `goal_description` | Supported |
-| Edit goal | `PUT /goals/{goal_id}` | any of `goal_name`, `goal_description`, `goal_target_amount`, `goal_current_amount` | Supported |
-| Add money to goal | `PATCH /goals/{goal_id}` | `amount_to_add` (whole number, 0 or more) | Supported |
-| Delete goal | `DELETE /goals/{goal_id}` | none | Supported |
-| Top goals for dashboard | `GET /goals?limit=5` | n/a | Supported |
+| Overview | `GET /goal/overview` | none | Supported |
+| List goals (ID and name) | `GET /goal?limit=&offset=` | paging | Supported |
+| Get one goal | `GET /goal/{goal_id}` | none | Supported |
+| Create goal | `POST /goal` | `goal_name`, `goal_target_amount`, optional `goal_description` | Supported |
+| Edit goal | `PUT /goal/{goal_id}` | any of `goal_name`, `goal_description`, `goal_target_amount`, `goal_current_amount` | Supported |
+| Add money to goal | `PATCH /goal/{goal_id}` | `amount_to_add` (whole number, 0 or more) | Supported |
+| Delete goal | `DELETE /goal/{goal_id}` | none | Supported |
+| Top goals for dashboard | `GET /goal?limit=5` | n/a | Supported |
 
 **Overview returns:** `total_goals_count`, `total_goals_completed`, `total_amount_saved`, `total_goal_amount`.
 
-**Goal item returns:** `goal_id`, `goal_name`, `goal_description`, `goal_target_amount`, `goal_current_amount`, `goal_remaining_amount`, `goal_percentage`, `is_goal_reached` (done state).
+**List returns** `{goals: [{goal_id, goal_name}], has_more}`.
+
+**Get one goal returns:** `goal_id`, `goal_name`, `goal_description`, `goal_target_amount`, `goal_current_amount`, `goal_remaining_amount`, `goal_percentage`, `is_goal_reached` (done state).
 
 Things to know:
 - Creating a goal with the same name (ignoring case and spaces) returns `{"status": "Goal already exists"}` with a 200. Show a "already exists" message.
