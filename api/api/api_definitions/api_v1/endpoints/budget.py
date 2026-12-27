@@ -55,7 +55,7 @@ async def get_budget_overview(
         raise e
     
 
-@router.get("/budget/details", response_model=GetBudgetDetailsResponse)
+@router.get("/budget", response_model=GetBudgetDetailsResponse)
 async def get_budget_details(
     user_id: str = Depends(get_user_id),
     month: str = Query(..., description="Month to report on, in YYYY-MM format", examples=["2026-12"]),
@@ -90,7 +90,7 @@ async def get_budget_details(
         raise e
     
 
-@router.patch("/budget/edit_limit/{budget_id}", response_model=EditBudgetResponse)
+@router.patch("/budget/{budget_id}", response_model=EditBudgetResponse)
 async def edit_budget_limit(
     user_id: str = Depends(get_user_id),
     budget_id: UUID = Path(..., description="ID of the budget", examples=["d2b2bb41-aa4f-5e9b-bd87-a4a4edf6b25d"]),
@@ -127,7 +127,7 @@ async def edit_budget_limit(
         raise e
 
 
-@router.delete("/budget/delete/{budget_id}", response_model=DeleteBudgetResponse)
+@router.delete("/budget/{budget_id}", response_model=DeleteBudgetResponse)
 async def delete_budget(
     user_id: str = Depends(get_user_id),
     budget_id: UUID = Path(..., description="ID of the budget", examples=["d2b2bb41-aa4f-5e9b-bd87-a4a4edf6b25d"])
@@ -158,7 +158,7 @@ async def delete_budget(
         raise e
     
 
-@router.post("/budget/create", response_model=CreateBudgetResponse)
+@router.post("/budget", response_model=CreateBudgetResponse)
 async def create_budget(
     user_id: str = Depends(get_user_id),
     request: CreateBudgetRequest = Body(...)

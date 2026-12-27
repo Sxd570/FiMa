@@ -1,5 +1,5 @@
 from uuid import UUID
-from fastapi import APIRouter, Body, Query, Depends
+from fastapi import APIRouter, Body, Query, Depends, Path
 from api_definitions.dependencies import get_user_id
 from shared.logger import Logger
 from typing import Optional
@@ -101,14 +101,15 @@ def create_transaction(
         raise e
     
 
-@router.put("/transactions")
+@router.put("/transactions/{transaction_id}")
 def update_transaction(
-    user_id: str = Depends(get_user_id)
+    user_id: str = Depends(get_user_id),
+    transaction_id: UUID = Path(..., description="ID of the transaction", examples=["3f8e2b10-6c4d-5a7e-8b91-0d2c4e6f8a13"])
 ):
     log_context = {
         "layer": "router",
         "function": "update_transaction",
-        "input": {"user_id": user_id},
+        "input": {"user_id": user_id, "transaction_id": transaction_id},
     }
     logger.info("Input received", log_context)
 
@@ -119,14 +120,15 @@ def update_transaction(
         raise e
 
 
-@router.delete("/transactions")
+@router.delete("/transactions/{transaction_id}")
 def delete_transaction(
-    user_id: str = Depends(get_user_id)
+    user_id: str = Depends(get_user_id),
+    transaction_id: UUID = Path(..., description="ID of the transaction", examples=["3f8e2b10-6c4d-5a7e-8b91-0d2c4e6f8a13"])
 ):
     log_context = {
         "layer": "router",
         "function": "delete_transaction",
-        "input": {"user_id": user_id},
+        "input": {"user_id": user_id, "transaction_id": transaction_id},
     }
     logger.info("Input received", log_context)
 

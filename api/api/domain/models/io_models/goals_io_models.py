@@ -54,13 +54,6 @@ class DeleteGoalDetailDBRequest(BaseModel):
     )
 
 
-class DeleteGoalDetailRequest(BaseModel):
-    goal_id: str = Field(
-        ...,
-        description="ID of the goal to delete",
-        examples=["7c1f4a90-3b2e-5d18-9f6a-2e8b4c0d1a35"],
-    )
-
 class AddAmountToGoalDetailPayload(BaseModel):
     user_id: str = Field(..., description="Unique identifier for the user")
     goal_id: str = Field(..., description="Unique identifier for the goal")
@@ -70,11 +63,6 @@ class AddAmountToGoalDetailPayload(BaseModel):
 
 
 class AddAmountToGoalDetailRequest(BaseModel):
-    goal_id: str = Field(
-        ...,
-        description="ID of the goal to add money to",
-        examples=["7c1f4a90-3b2e-5d18-9f6a-2e8b4c0d1a35"],
-    )
     amount_to_add: int = Field(
         ...,
         description="Whole amount to add to what is already saved",
@@ -141,11 +129,6 @@ class UpdateGoalDetailPayload(BaseModel):
 
 
 class UpdateGoalDetailRequest(BaseModel):
-    goal_id: str = Field(
-        ...,
-        description="ID of the goal to update",
-        examples=["7c1f4a90-3b2e-5d18-9f6a-2e8b4c0d1a35"],
-    )
     goal_name: Optional[str] = Field(
         None,
         description="New name; leave out to keep the current one",

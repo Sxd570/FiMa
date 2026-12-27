@@ -1,5 +1,5 @@
 from uuid import UUID
-from fastapi import APIRouter, Body, Query, Depends
+from fastapi import APIRouter, Body, Query, Depends, Path
 from api_definitions.dependencies import get_user_id
 from shared.logger import Logger
 from domain.use_cases.goals import GoalsUseCase
@@ -8,7 +8,6 @@ from domain.models.io_models.goals_io_models import (
     CreateGoalDetailPayload,
     UpdateGoalDetailRequest,
     UpdateGoalDetailPayload,
-    DeleteGoalDetailRequest,
     DeleteGoalDetailPayload,
     AddAmountToGoalDetailPayload,
     AddAmountToGoalDetailRequest,
@@ -106,22 +105,23 @@ async def create_goal(
         raise e
     
 
-@router.put("/goals", response_model=EditGoalResponse)
+@router.put("/goals/{goal_id}", response_model=EditGoalResponse)
 async def edit_goal(
     user_id: str = Depends(get_user_id),
+    goal_id: UUID = Path(..., description="ID of the goal", examples=["7c1f4a90-3b2e-5d18-9f6a-2e8b4c0d1a35"]),
     request: UpdateGoalDetailRequest = Body(...)
 ) -> EditGoalResponse:
     log_context = {
         "layer": "router",
         "function": "edit_goal",
-        "input": {"user_id": user_id, "request": request},
+        "input": {"user_id": user_id, "goal_id": goal_id, "request": request},
     }
     logger.info("Input received", log_context)
 
     try:
         payload = UpdateGoalDetailPayload(
             user_id=user_id,
-            goal_id=request.goal_id,
+            goal_id=str(goal_id),
             goal_name=request.goal_name,
             goal_description=request.goal_description,
             goal_target_amount=request.goal_target_amount,
@@ -141,21 +141,21 @@ async def edit_goal(
         raise e
     
 
-@router.delete("/goals", response_model=DeleteGoalResponse)
+@router.delete("/goals/{goal_id}", response_model=DeleteGoalResponse)
 async def delete_goal(
     user_id: str = Depends(get_user_id),
-    request: DeleteGoalDetailRequest = Body(...)
+    goal_id: UUID = Path(..., description="ID of the goal", examples=["7c1f4a90-3b2e-5d18-9f6a-2e8b4c0d1a35"])
 ) -> DeleteGoalResponse:
     log_context = {
         "layer": "router",
         "function": "delete_goal",
-        "input": {"user_id": user_id, "request": request},
+        "input": {"user_id": user_id, "goal_id": goal_id},
     }
     logger.info("Input received", log_context)
 
     try:
         payload = DeleteGoalDetailPayload(
-            goal_id=request.goal_id,
+            goal_id=str(goal_id),
             user_id=user_id
         )
 
@@ -174,22 +174,23 @@ async def delete_goal(
         raise e
     
 
-@router.patch("/goals", response_model=AddAmountToGoalResponse)
+@router.patch("/goals/{goal_id}", response_model=AddAmountToGoalResponse)
 async def add_amount_to_goal(
     user_id: str = Depends(get_user_id),
+    goal_id: UUID = Path(..., description="ID of the goal", examples=["7c1f4a90-3b2e-5d18-9f6a-2e8b4c0d1a35"]),
     request: AddAmountToGoalDetailRequest = Body(...)
 ) -> AddAmountToGoalResponse:
     log_context = {
         "layer": "router",
         "function": "add_amount_to_goal",
-        "input": {"user_id": user_id, "request": request},
+        "input": {"user_id": user_id, "goal_id": goal_id, "request": request},
     }
     logger.info("Input received", log_context)
 
     try:
         payload = AddAmountToGoalDetailPayload(
             user_id=user_id,
-            goal_id=request.goal_id,
+            goal_id=str(goal_id),
             amount_to_add=request.amount_to_add
         )
 
