@@ -21,8 +21,13 @@ class GoalDetail(BaseModel):
     is_goal_reached: Optional[bool] = Field(None, description="Indicates if the goal has been reached or completed.")
 
 
-class GetGoalDetailsResponse(BaseModel):
-    goal_details: Optional[List[GoalDetail]] = Field(None, description="List of goal detail objects for the user.")
+class GoalSummary(BaseModel):
+    goal_id: Optional[UUID] = Field(None, description="Unique identifier of the goal.")
+    goal_name: Optional[str] = Field(None, description="Name of the goal.")
+
+
+class GetGoalsResponse(BaseModel):
+    goals: Optional[List[GoalSummary]] = Field(None, description="ID and name of each goal of the user.")
     has_more: Optional[bool] = Field(None, description="Indicates if there are more goals available.")
 
 

@@ -23,18 +23,18 @@ class TransactionDomain:
     def get_transactions(
         self,
         user_id: UUID,
-        limit: Optional[int],
-        offset: Optional[int],
+        page_number: Optional[int],
+        page_size: Optional[int],
         from_date: Optional[str] = None,
         to_date: Optional[str] = None,
         budget_id: Optional[UUID] = None,
     ) -> GetTransactionsResponse:
         try:
             params: Dict[str, Any] = {}
-            if limit is not None:
-                params[TransactionConstants.KEY_LIMIT.value] = limit
-            if offset is not None:
-                params[TransactionConstants.KEY_OFFSET.value] = offset
+            if page_number is not None:
+                params[TransactionConstants.KEY_PAGE_NUMBER.value] = page_number
+            if page_size is not None:
+                params[TransactionConstants.KEY_PAGE_SIZE.value] = page_size
             if from_date is not None:
                 params[TransactionConstants.KEY_FROM_DATE.value] = from_date
             if to_date is not None:
@@ -44,8 +44,9 @@ class TransactionDomain:
 
             api_request = APIRequest(
                 http_method=APIConstants.KEY_GET_METHOD.value,
-                endpoint=f"/transactions/{user_id}",
+                endpoint="/transaction",
                 params=params,
+                user_id=user_id,
             )
             response = api_request.execute()
             raw_transactions = response.get(TransactionConstants.KEY_TRANSACTIONS.value) or []
@@ -93,8 +94,9 @@ class TransactionDomain:
 
             api_request = APIRequest(
                 http_method=APIConstants.KEY_POST_METHOD.value,
-                endpoint=f"/transactions/{user_id}",
+                endpoint="/transaction",
                 payload=payload,
+                user_id=user_id,
             )
             response = api_request.execute()
             return CreateTransactionResponse(
@@ -104,5 +106,3 @@ class TransactionDomain:
         except Exception as e:
             logger.error(f"Error in TransactionDomain.create_transaction: {str(e)}")
             raise
-
-

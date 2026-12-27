@@ -4,7 +4,8 @@ from uuid import UUID
 from constants import APIConstants, GoalConstants
 from models.goal_models import (
     GetGoalsOverviewResponse,
-    GetGoalDetailsResponse,
+    GetGoalsResponse,
+    GoalSummary,
     CreateGoalResponse,
     DeleteGoalResponse,
     EditGoalResponse,
@@ -25,10 +26,11 @@ class GoalDomain:
 
     def get_goals_overview(self, user_id: UUID) -> GetGoalsOverviewResponse:
         try:
-            endpoint = f"/goals/overview/{user_id}"
+            endpoint = "/goal/overview"
             api_request = APIRequest(
                 http_method=APIConstants.KEY_GET_METHOD.value,
                 endpoint=endpoint,
+                user_id=user_id,
             )
             response = api_request.execute()
             return GetGoalsOverviewResponse(
@@ -41,49 +43,65 @@ class GoalDomain:
             logger.error(f"Error in GoalDomain.get_goals_overview: {str(e)}")
             raise
 
-    def get_goal_details(
+    def get_goals(
         self,
         user_id: UUID,
-        limit: int = 15,
-        offset: int = 0,
-    ) -> GetGoalDetailsResponse:
+        page_number: int = 1,
+        page_size: int = 10,
+    ) -> GetGoalsResponse:
         try:
-            endpoint = f"/goals/{user_id}"
+            endpoint = "/goal"
             params = {
-                GoalConstants.KEY_LIMIT.value: limit,
-                GoalConstants.KEY_OFFSET.value: offset,
+                GoalConstants.KEY_PAGE_NUMBER.value: page_number,
+                GoalConstants.KEY_PAGE_SIZE.value: page_size,
             }
             api_request = APIRequest(
                 http_method=APIConstants.KEY_GET_METHOD.value,
                 endpoint=endpoint,
                 params=params,
+                user_id=user_id,
             )
-            response = api_request.execute()
-            raw_goal_details = response.get(GoalConstants.KEY_GOAL_DETAILS.value) or []
-            if not raw_goal_details:
-                return GetGoalDetailsResponse(
-                    goal_details=[],
-                    has_more=response.get(GoalConstants.KEY_HAS_MORE.value),
-                )
-            goal_details = [
-                GoalDetail(
+            response_data = api_request.execute()
+            goals = [
+                GoalSummary(
                     goal_id=item.get(GoalConstants.KEY_GOAL_ID.value),
                     goal_name=item.get(GoalConstants.KEY_GOAL_NAME.value),
-                    goal_description=item.get(GoalConstants.KEY_GOAL_DESCRIPTION.value),
-                    goal_target_amount=item.get(GoalConstants.KEY_GOAL_TARGET_AMOUNT.value),
-                    goal_current_amount=item.get(GoalConstants.KEY_GOAL_CURRENT_AMOUNT.value),
-                    goal_remaining_amount=item.get(GoalConstants.KEY_GOAL_REMAINING_AMOUNT.value),
-                    goal_percentage=item.get(GoalConstants.KEY_GOAL_PERCENTAGE.value),
-                    is_goal_reached=item.get(GoalConstants.KEY_IS_GOAL_REACHED.value),
                 )
-                for item in raw_goal_details
+                for item in response_data.get(GoalConstants.KEY_GOALS.value) or []
             ]
-            return GetGoalDetailsResponse(
-                goal_details=goal_details,
-                has_more=response.get(GoalConstants.KEY_HAS_MORE.value),
+            return GetGoalsResponse(
+                goals=goals,
+                has_more=response_data.get(GoalConstants.KEY_HAS_MORE.value),
             )
         except Exception as e:
-            logger.error(f"Error in GoalDomain.get_goal_details: {str(e)}")
+            logger.error(f"Error in GoalDomain.get_goals: {str(e)}")
+            raise
+
+    def get_goal_by_id(
+        self,
+        user_id: UUID,
+        goal_id: UUID,
+    ) -> GoalDetail:
+        try:
+            endpoint = f"/goal/{goal_id}"
+            api_request = APIRequest(
+                http_method=APIConstants.KEY_GET_METHOD.value,
+                endpoint=endpoint,
+                user_id=user_id,
+            )
+            response_data = api_request.execute()
+            return GoalDetail(
+                goal_id=response_data.get(GoalConstants.KEY_GOAL_ID.value),
+                goal_name=response_data.get(GoalConstants.KEY_GOAL_NAME.value),
+                goal_description=response_data.get(GoalConstants.KEY_GOAL_DESCRIPTION.value),
+                goal_target_amount=response_data.get(GoalConstants.KEY_GOAL_TARGET_AMOUNT.value),
+                goal_current_amount=response_data.get(GoalConstants.KEY_GOAL_CURRENT_AMOUNT.value),
+                goal_remaining_amount=response_data.get(GoalConstants.KEY_GOAL_REMAINING_AMOUNT.value),
+                goal_percentage=response_data.get(GoalConstants.KEY_GOAL_PERCENTAGE.value),
+                is_goal_reached=response_data.get(GoalConstants.KEY_IS_GOAL_REACHED.value),
+            )
+        except Exception as e:
+            logger.error(f"Error in GoalDomain.get_goal_by_id: {str(e)}")
             raise
 
     def create_goal(
@@ -94,7 +112,7 @@ class GoalDomain:
         goal_target_amount: float,
     ) -> CreateGoalResponse:
         try:
-            endpoint = f"/goals/{user_id}"
+            endpoint = "/goal"
             payload = {
                 GoalConstants.KEY_GOAL_NAME.value: goal_name,
                 GoalConstants.KEY_GOAL_DESCRIPTION.value: goal_description,
@@ -104,6 +122,7 @@ class GoalDomain:
                 http_method=APIConstants.KEY_POST_METHOD.value,
                 endpoint=endpoint,
                 payload=payload,
+                user_id=user_id,
             )
             response = api_request.execute()
             return CreateGoalResponse(
@@ -119,14 +138,11 @@ class GoalDomain:
         goal_id: UUID,
     ) -> DeleteGoalResponse:
         try:
-            endpoint = f"/goals/{user_id}"
-            payload = {
-                GoalConstants.KEY_GOAL_ID.value: str(goal_id),
-            }
+            endpoint = f"/goal/{goal_id}"
             api_request = APIRequest(
                 http_method=APIConstants.KEY_DELETE_METHOD.value,
                 endpoint=endpoint,
-                payload=payload,
+                user_id=user_id,
             )
             response = api_request.execute()
             return DeleteGoalResponse(
@@ -147,11 +163,9 @@ class GoalDomain:
         goal_current_amount: Optional[float],
     ) -> EditGoalResponse:
         try:
-            endpoint = f"/goals/{user_id}"
+            endpoint = f"/goal/{goal_id}"
 
-            payload = {
-                GoalConstants.KEY_GOAL_ID.value: str(goal_id),
-            }
+            payload = {}
 
             if goal_name is not None:
                 payload[GoalConstants.KEY_GOAL_NAME.value] = goal_name
@@ -166,6 +180,7 @@ class GoalDomain:
                 http_method=APIConstants.KEY_PUT_METHOD.value,
                 endpoint=endpoint,
                 payload=payload,
+                user_id=user_id,
             )
             response = api_request.execute()
             return EditGoalResponse(
@@ -182,15 +197,15 @@ class GoalDomain:
         amount_to_add: float,
     ) -> AddAmountToGoalResponse:
         try:
-            endpoint = f"/goals/{user_id}"
+            endpoint = f"/goal/{goal_id}"
             payload = {
-                GoalConstants.KEY_GOAL_ID.value: str(goal_id),
                 GoalConstants.KEY_AMOUNT_TO_ADD.value: amount_to_add,
             }
             api_request = APIRequest(
                 http_method=APIConstants.KEY_PATCH_METHOD.value,
                 endpoint=endpoint,
                 payload=payload,
+                user_id=user_id,
             )
             response = api_request.execute()
             return AddAmountToGoalResponse(
@@ -199,5 +214,3 @@ class GoalDomain:
         except Exception as e:
             logger.error(f"Error in GoalDomain.add_amount_to_goal: {str(e)}")
             raise
-
-

@@ -24,9 +24,14 @@ class BudgetDetail(BaseModel):
     budget_percentage_spent: Optional[float] = Field(None, description="Percentage of the budget that has been spent.")
 
 
-class GetBudgetDetailsResponse(BaseModel):
-    budget_details: Optional[List[BudgetDetail]] = Field(None, description="List of detailed budget information for the given user and month.")
-    has_more: Optional[bool] = Field(None, description="Indicates if there are more budget details available.")
+class BudgetSummary(BaseModel):
+    budget_id: Optional[UUID] = Field(None, description="Unique identifier for the budget.")
+    budget_name: Optional[str] = Field(None, description="Name of the budget category.")
+
+
+class GetBudgetsResponse(BaseModel):
+    budgets: Optional[List[BudgetSummary]] = Field(None, description="ID and name of each budget of the given month.")
+    has_more: Optional[bool] = Field(None, description="Indicates if there are more budgets available.")
 
 
 class EditBudgetLimitResponse(BaseModel):

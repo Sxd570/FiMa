@@ -1,5 +1,6 @@
 import httpx
 from .logger import Logger
+from constants import APIConstants
 import os
 from dotenv import load_dotenv
 
@@ -8,7 +9,7 @@ logger = Logger(__name__)
 
 
 class APIRequest:
-    def __init__(self, http_method, endpoint, payload=None, params=None):
+    def __init__(self, http_method, endpoint, payload=None, params=None, user_id=None):
         self.http_method = http_method
         self.endpoint = endpoint
         self.payload = payload
@@ -17,6 +18,8 @@ class APIRequest:
         self.headers = {
             "Content-Type": "application/json"
         }
+        if user_id:
+            self.headers[APIConstants.KEY_USER_ID_HEADER.value] = str(user_id)
 
     def generate_url(self, endpoint):
         api = "api"
@@ -59,15 +62,3 @@ class APIRequest:
             logger.error(f"Error occurred while making API request: {str(e)}")
             raise
         
-
-
-# if __name__ == "__main__":
-#     method = "GET"
-#     endpoint = "/goals/dashboard/be2323eb-38ac-5a90-85a3-26b6f4fdfb25"
-#     payload = {
-#         "limit": 5,
-#         "offset": 0
-#     }
-#     api_request = APIRequest("GET", endpoint, payload)
-#     response = api_request.execute()
-#     print(response)

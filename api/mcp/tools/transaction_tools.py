@@ -19,16 +19,16 @@ _transaction_domain = TransactionDomain()
 
 def get_transactions(
     user_id: UUID = Field(..., description="ID of the user."),
-    limit: int = Field(
-        15,
+    page_number: int = Field(
+        1,
+        ge=1,
+        description="Page to return, default 1.",
+    ),
+    page_size: int = Field(
+        10,
         gt=0,
         le=100,
-        description="Maximum number of transactions to return (1-100, default 15).",
-    ),
-    offset: int = Field(
-        0,
-        ge=0,
-        description="Number of transactions to skip, for paging (default 0).",
+        description="Number of transactions per page (1-100), default 10.",
     ),
     from_date: Optional[str] = Field(
         None,
@@ -48,7 +48,7 @@ def get_transactions(
     Can be narrowed by date range and by budget. Each transaction includes
     its ID, budget name, type (expense or income), description, amount,
     and date. Only transactions linked to a budget are returned. has_more
-    is true when more transactions match beyond this page.
+    is true when more transactions match on the next page.
 
     Use when the user asks about their spending, income, or transaction
     history.
@@ -59,7 +59,7 @@ def get_transactions(
                 "user_id": "4f1c2a8e-1234-4abc-9def-0123456789ab",
                 "from_date": "2026-05-01",
                 "to_date": "2026-05-31",
-                "limit": 1
+                "page_size": 1
             }
         Output:
             {
@@ -79,8 +79,8 @@ def get_transactions(
     try:
         response = _transaction_domain.get_transactions(
             user_id=user_id,
-            limit=limit,
-            offset=offset,
+            page_number=page_number,
+            page_size=page_size,
             from_date=from_date,
             to_date=to_date,
             budget_id=budget_id,
@@ -95,7 +95,7 @@ def create_transaction(
     user_id: UUID = Field(..., description="ID of the user."),
     budget_id: UUID = Field(
         ...,
-        description="ID of the budget to record the transaction under, as returned by get_budget_details.",
+        description="ID of the budget to record the transaction under, as returned by get_budgets.",
     ),
     transaction_type: TransactionType = Field(
         ...,

@@ -7,7 +7,8 @@ from uuid import UUID
 from domain.goal_domain import GoalDomain
 from models.goal_models import (
     GetGoalsOverviewResponse,
-    GetGoalDetailsResponse,
+    GetGoalsResponse,
+    GoalDetail,
     CreateGoalResponse,
     DeleteGoalResponse,
     EditGoalResponse,
@@ -53,61 +54,99 @@ def get_goals_overview(
         raise
 
 
-def get_goal_details(
+def get_goals(
     user_id: UUID = Field(..., description="ID of the user."),
-    limit: int = Field(
-        15,
+    page_number: int = Field(
+        1,
+        ge=1,
+        description="Page to return, default 1.",
+    ),
+    page_size: int = Field(
+        10,
         gt=0,
         le=100,
-        description="Maximum number of goals to return (1-100, default 15).",
+        description="Number of goals per page (1-100), default 10.",
     ),
-    offset: int = Field(
-        0,
-        ge=0,
-        description="Number of goals to skip, for paging (default 0).",
-    ),
-) -> GetGoalDetailsResponse:
-    """List a user's individual savings goals. Read-only.
+) -> GetGoalsResponse:
+    """List the savings goals of a user. Read-only.
 
-    Each goal includes its ID, name, description, target amount, saved
-    amount, remaining amount, percentage complete, and whether it is
-    reached. has_more is true when more goals exist beyond this page.
+    Returns only the ID and name of each goal, sorted by name. has_more is
+    true when more goals exist on the next page. For amounts and progress,
+    call get_goal_by_id with a returned goal_id.
 
-    Use when the user asks about specific goals, or when a goal_id is
+    Use when the user asks which goals they have, or when a goal_id is
     needed for another goal action.
 
     Example:
         Input:
             {
                 "user_id": "4f1c2a8e-1234-4abc-9def-0123456789ab",
-                "limit": 1
+                "page_size": 1
             }
         Output:
             {
-                "goal_details": [
+                "goals": [
                     {
                         "goal_id": "b2c3d4e5-1111-2222-3333-444455556666",
-                        "goal_name": "Emergency Fund",
-                        "goal_description": "Six months of expenses",
-                        "goal_target_amount": 6000.0,
-                        "goal_current_amount": 1500.0,
-                        "goal_remaining_amount": 4500.0,
-                        "goal_percentage": 25.0,
-                        "is_goal_reached": false
+                        "goal_name": "Emergency Fund"
                     }
                 ],
                 "has_more": true
             }
     """
     try:
-        response = _goal_domain.get_goal_details(
+        response = _goal_domain.get_goals(
             user_id=user_id,
-            limit=limit,
-            offset=offset,
+            page_number=page_number,
+            page_size=page_size,
         )
         return response
     except Exception as e:
-        logger.error(f"Error in tool get_goal_details: {str(e)}")
+        logger.error(f"Error in tool get_goals: {str(e)}")
+        raise
+
+
+def get_goal_by_id(
+    user_id: UUID = Field(..., description="ID of the user."),
+    goal_id: UUID = Field(
+        ..., description="ID of the goal, as returned by get_goals."
+    ),
+) -> GoalDetail:
+    """Get the details of one savings goal. Read-only.
+
+    Returns the goal's name, description, target amount, saved amount,
+    remaining amount, percentage complete, and whether it is reached.
+    Fails if the goal does not exist for this user.
+
+    Use when the user asks about a specific goal. Call get_goals first to
+    find its goal_id.
+
+    Example:
+        Input:
+            {
+                "user_id": "4f1c2a8e-1234-4abc-9def-0123456789ab",
+                "goal_id": "b2c3d4e5-1111-2222-3333-444455556666"
+            }
+        Output:
+            {
+                "goal_id": "b2c3d4e5-1111-2222-3333-444455556666",
+                "goal_name": "Emergency Fund",
+                "goal_description": "Six months of expenses",
+                "goal_target_amount": 6000.0,
+                "goal_current_amount": 1500.0,
+                "goal_remaining_amount": 4500.0,
+                "goal_percentage": 25.0,
+                "is_goal_reached": false
+            }
+    """
+    try:
+        response = _goal_domain.get_goal_by_id(
+            user_id=user_id,
+            goal_id=goal_id,
+        )
+        return response
+    except Exception as e:
+        logger.error(f"Error in tool get_goal_by_id: {str(e)}")
         raise
 
 
@@ -168,7 +207,7 @@ def create_goal(
 def delete_goal(
     user_id: UUID = Field(..., description="ID of the user who owns the goal."),
     goal_id: UUID = Field(
-        ..., description="ID of the goal to delete, as returned by get_goal_details."
+        ..., description="ID of the goal to delete, as returned by get_goals."
     ),
 ) -> DeleteGoalResponse:
     """Permanently delete one of a user's savings goals.
@@ -201,7 +240,7 @@ def delete_goal(
 def edit_goal(
     user_id: UUID = Field(..., description="ID of the user who owns the goal."),
     goal_id: UUID = Field(
-        ..., description="ID of the goal to edit, as returned by get_goal_details."
+        ..., description="ID of the goal to edit, as returned by get_goals."
     ),
     goal_name: Optional[str] = Field(
         None,
@@ -270,7 +309,7 @@ def edit_goal(
 def add_amount_to_goal(
     user_id: UUID = Field(..., description="ID of the user who owns the goal."),
     goal_id: UUID = Field(
-        ..., description="ID of the goal, as returned by get_goal_details."
+        ..., description="ID of the goal, as returned by get_goals."
     ),
     amount_to_add: float = Field(
         ...,
@@ -328,10 +367,21 @@ def register_goal_tools(mcp: FastMCP) -> None:
         ),
     )
     mcp.tool(
-        get_goal_details,
-        title="Get Goal Details",
+        get_goals,
+        title="Get Goals",
         annotations=ToolAnnotations(
-            title="Get Goal Details",
+            title="Get Goals",
+            readOnlyHint=True,
+            destructiveHint=False,
+            idempotentHint=True,
+            openWorldHint=False,
+        ),
+    )
+    mcp.tool(
+        get_goal_by_id,
+        title="Get Goal By ID",
+        annotations=ToolAnnotations(
+            title="Get Goal By ID",
             readOnlyHint=True,
             destructiveHint=False,
             idempotentHint=True,

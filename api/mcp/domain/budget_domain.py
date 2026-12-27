@@ -3,7 +3,8 @@ from uuid import UUID
 from constants import APIConstants, BudgetConstants
 from models.budget_models import (
     GetBudgetOverviewResponse,
-    GetBudgetDetailsResponse,
+    GetBudgetsResponse,
+    BudgetSummary,
     EditBudgetLimitResponse,
     DeleteBudgetResponse,
     CreateBudgetResponse,
@@ -30,7 +31,7 @@ class BudgetDomain:
         budget_month: str,
     ) -> GetBudgetOverviewResponse:
         try:
-            endpoint = f"/budget/{user_id}/overview"
+            endpoint = "/budget/overview"
             params = {
                 BudgetConstants.KEY_BUDGET_MONTH_QUERY.value: budget_month
             }
@@ -38,6 +39,7 @@ class BudgetDomain:
                 http_method=APIConstants.KEY_GET_METHOD.value,
                 endpoint=endpoint,
                 params=params,
+                user_id=user_id,
             )
             response_data = api_request.execute()
             return GetBudgetOverviewResponse(
@@ -53,52 +55,68 @@ class BudgetDomain:
             logger.error(f"Error in BudgetDomain.get_budget_overview: {str(e)}")
             raise
 
-    def get_budget_details(
+    def get_budgets(
         self,
         user_id: UUID,
         budget_month: str,
-        limit: int = 15,
-        offset: int = 0,
-    ) -> GetBudgetDetailsResponse:
+        page_number: int = 1,
+        page_size: int = 10,
+    ) -> GetBudgetsResponse:
         try:
-            endpoint = f"/budget/{user_id}/details"
+            endpoint = "/budget"
             params = {
                 BudgetConstants.KEY_BUDGET_MONTH_QUERY.value: budget_month,
-                BudgetConstants.KEY_LIMIT.value: limit,
-                BudgetConstants.KEY_OFFSET.value: offset,
+                BudgetConstants.KEY_PAGE_NUMBER.value: page_number,
+                BudgetConstants.KEY_PAGE_SIZE.value: page_size,
             }
             api_request = APIRequest(
                 http_method=APIConstants.KEY_GET_METHOD.value,
                 endpoint=endpoint,
                 params=params,
+                user_id=user_id,
             )
             response_data = api_request.execute()
-            raw_budget_details = response_data.get(BudgetConstants.KEY_BUDGET_DETAILS.value) or []
-            if not raw_budget_details:
-                return GetBudgetDetailsResponse(
-                    budget_details=[],
-                    has_more=response_data.get(BudgetConstants.KEY_HAS_MORE.value),
-                )
-            budget_details = [
-                BudgetDetail(
+            budgets = [
+                BudgetSummary(
                     budget_id=item.get(BudgetConstants.KEY_BUDGET_ID.value),
                     budget_name=item.get(BudgetConstants.KEY_BUDGET_NAME.value),
-                    budget_allocated_amount=item.get(BudgetConstants.KEY_BUDGET_ALLOCATED_AMOUNT.value),
-                    budget_spent_amount=item.get(BudgetConstants.KEY_BUDGET_SPENT_AMOUNT.value),
-                    budget_allocated_month=item.get(BudgetConstants.KEY_BUDGET_ALLOCATED_MONTH.value),
-                    budget_remaining_amount=item.get(BudgetConstants.KEY_BUDGET_REMAINING_AMOUNT.value),
-                    is_limit_reached=item.get(BudgetConstants.KEY_IS_LIMIT_REACHED.value),
-                    is_over_limit=item.get(BudgetConstants.KEY_IS_OVER_LIMIT.value),
-                    budget_percentage_spent=item.get(BudgetConstants.KEY_BUDGET_PERCENTAGE_SPENT.value),
                 )
-                for item in raw_budget_details
+                for item in response_data.get(BudgetConstants.KEY_BUDGETS.value) or []
             ]
-            return GetBudgetDetailsResponse(
-                budget_details=budget_details,
+            return GetBudgetsResponse(
+                budgets=budgets,
                 has_more=response_data.get(BudgetConstants.KEY_HAS_MORE.value),
             )
         except Exception as e:
-            logger.error(f"Error in BudgetDomain.get_budget_details: {str(e)}")
+            logger.error(f"Error in BudgetDomain.get_budgets: {str(e)}")
+            raise
+
+    def get_budget_by_id(
+        self,
+        user_id: UUID,
+        budget_id: UUID,
+    ) -> BudgetDetail:
+        try:
+            endpoint = f"/budget/{budget_id}"
+            api_request = APIRequest(
+                http_method=APIConstants.KEY_GET_METHOD.value,
+                endpoint=endpoint,
+                user_id=user_id,
+            )
+            response_data = api_request.execute()
+            return BudgetDetail(
+                budget_id=response_data.get(BudgetConstants.KEY_BUDGET_ID.value),
+                budget_name=response_data.get(BudgetConstants.KEY_BUDGET_NAME.value),
+                budget_allocated_amount=response_data.get(BudgetConstants.KEY_BUDGET_ALLOCATED_AMOUNT.value),
+                budget_spent_amount=response_data.get(BudgetConstants.KEY_BUDGET_SPENT_AMOUNT.value),
+                budget_allocated_month=response_data.get(BudgetConstants.KEY_BUDGET_ALLOCATED_MONTH.value),
+                budget_remaining_amount=response_data.get(BudgetConstants.KEY_BUDGET_REMAINING_AMOUNT.value),
+                is_limit_reached=response_data.get(BudgetConstants.KEY_IS_LIMIT_REACHED.value),
+                is_over_limit=response_data.get(BudgetConstants.KEY_IS_OVER_LIMIT.value),
+                budget_percentage_spent=response_data.get(BudgetConstants.KEY_BUDGET_PERCENTAGE_SPENT.value),
+            )
+        except Exception as e:
+            logger.error(f"Error in BudgetDomain.get_budget_by_id: {str(e)}")
             raise
 
     def edit_budget_limit(
@@ -108,7 +126,7 @@ class BudgetDomain:
         new_budget_limit: float,
     ) -> EditBudgetLimitResponse:
         try:
-            endpoint = f"/budget/{user_id}/edit_limit/{budget_id}"
+            endpoint = f"/budget/{budget_id}"
             payload = {
                 BudgetConstants.KEY_NEW_BUDGET_LIMIT.value: new_budget_limit,
             }
@@ -116,6 +134,7 @@ class BudgetDomain:
                 http_method=APIConstants.KEY_PATCH_METHOD.value,
                 endpoint=endpoint,
                 payload=payload,
+                user_id=user_id,
             )
             response_data = api_request.execute()
             return EditBudgetLimitResponse(
@@ -131,10 +150,11 @@ class BudgetDomain:
         budget_id: UUID,
     ) -> DeleteBudgetResponse:
         try:
-            endpoint = f"/budget/{user_id}/delete/{budget_id}"
+            endpoint = f"/budget/{budget_id}"
             api_request = APIRequest(
                 http_method=APIConstants.KEY_DELETE_METHOD.value,
                 endpoint=endpoint,
+                user_id=user_id,
             )
             response_data = api_request.execute()
             return DeleteBudgetResponse(
@@ -153,7 +173,7 @@ class BudgetDomain:
         description: str,
     ) -> CreateBudgetResponse:
         try:
-            endpoint = f"/budget/{user_id}/create"
+            endpoint = "/budget"
             payload = {
                 BudgetConstants.KEY_BUDGET_LIMIT.value: budget_limit,
                 BudgetConstants.KEY_BUDGET_NAME.value: budget_name,
@@ -164,6 +184,7 @@ class BudgetDomain:
                 http_method=APIConstants.KEY_POST_METHOD.value,
                 endpoint=endpoint,
                 payload=payload,
+                user_id=user_id,
             )
             response_data = api_request.execute()
             return CreateBudgetResponse(
@@ -173,4 +194,3 @@ class BudgetDomain:
         except Exception as e:
             logger.error(f"Error in BudgetDomain.create_budget: {str(e)}")
             raise
-

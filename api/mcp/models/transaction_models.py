@@ -28,8 +28,8 @@ class CreateTransactionResponse(BaseModel):
 
 
 class GetTransactionsRequest(BaseModel):
-    limit: Optional[int] = Field(None, ge=1, description="Limit the number of transactions returned")
-    offset: Optional[int] = Field(None, ge=0, description="Offset for pagination")
+    page_number: Optional[int] = Field(None, ge=1, description="Page to return, default 1")
+    page_size: Optional[int] = Field(None, ge=1, description="Number of items per page, default 10")
     from_date: Optional[str] = Field(None, description="Filter from date (YYYY-MM-DD)")
     to_date: Optional[str] = Field(None, description="Filter to date (YYYY-MM-DD)")
     budget_id: Optional[UUID] = Field(None, description="Filter by budget ID")

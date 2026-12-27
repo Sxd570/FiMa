@@ -6,7 +6,8 @@ from uuid import UUID
 from domain.budget_domain import BudgetDomain
 from models.budget_models import (
     GetBudgetOverviewResponse,
-    GetBudgetDetailsResponse,
+    GetBudgetsResponse,
+    BudgetDetail,
     EditBudgetLimitResponse,
     DeleteBudgetResponse,
     CreateBudgetResponse,
@@ -63,75 +64,113 @@ def get_budget_overview(
         raise
 
 
-def get_budget_details(
+def get_budgets(
     user_id: UUID = Field(..., description="ID of the user."),
     budget_month: str = Field(
         ..., description="Month to list budgets for, in 'YYYY-MM' format."
     ),
-    limit: int = Field(
-        15,
+    page_number: int = Field(
+        1,
+        ge=1,
+        description="Page to return, default 1.",
+    ),
+    page_size: int = Field(
+        10,
         gt=0,
         le=100,
-        description="Maximum number of budgets to return (1-100, default 15).",
+        description="Number of budgets per page (1-100), default 10.",
     ),
-    offset: int = Field(
-        0,
-        ge=0,
-        description="Number of budgets to skip, for paging (default 0).",
-    ),
-) -> GetBudgetDetailsResponse:
-    """List a user's individual budgets for one month. Read-only.
+) -> GetBudgetsResponse:
+    """List the budgets of a user for one month. Read-only.
 
-    Each budget includes its ID, name, allocated amount, spent amount,
-    remaining amount (negative when overspent), percentage spent, and
-    near-limit / over-limit flags. has_more is true when more budgets
-    exist beyond this page.
+    Returns only the ID and name of each budget, sorted by name. has_more
+    is true when more budgets exist on the next page. For amounts and
+    limit status, call get_budget_by_id with a returned budget_id.
 
-    Use when the user asks about specific budgets by name, or when a
-    budget_id is needed for another budget or transaction action.
+    Use when the user asks which budgets they have, or when a budget_id is
+    needed for another budget or transaction action.
 
     Example:
         Input:
             {
                 "user_id": "4f1c2a8e-1234-4abc-9def-0123456789ab",
                 "budget_month": "2026-05",
-                "limit": 1
+                "page_size": 1
             }
         Output:
             {
-                "budget_details": [
+                "budgets": [
                     {
                         "budget_id": "a1b2c3d4-1111-2222-3333-444455556666",
-                        "budget_name": "Groceries",
-                        "budget_allocated_amount": 500.0,
-                        "budget_spent_amount": 425.0,
-                        "budget_allocated_month": "2026-05",
-                        "budget_remaining_amount": 75.0,
-                        "is_limit_reached": false,
-                        "is_over_limit": false,
-                        "budget_percentage_spent": 85.0
+                        "budget_name": "Groceries"
                     }
                 ],
                 "has_more": true
             }
     """
     try:
-        response = _budget_domain.get_budget_details(
+        response = _budget_domain.get_budgets(
             user_id=user_id,
             budget_month=budget_month,
-            limit=limit,
-            offset=offset,
+            page_number=page_number,
+            page_size=page_size,
         )
         return response
     except Exception as e:
-        logger.error(f"Error in tool get_budget_details: {str(e)}")
+        logger.error(f"Error in tool get_budgets: {str(e)}")
+        raise
+
+
+def get_budget_by_id(
+    user_id: UUID = Field(..., description="ID of the user."),
+    budget_id: UUID = Field(
+        ..., description="ID of the budget, as returned by get_budgets."
+    ),
+) -> BudgetDetail:
+    """Get the details of one budget. Read-only.
+
+    Returns the budget's name, month, allocated amount, spent amount,
+    remaining amount (negative when overspent), percentage spent, and
+    near-limit / over-limit flags. Fails if the budget does not exist for
+    this user.
+
+    Use when the user asks about a specific budget. Call get_budgets first
+    to find its budget_id.
+
+    Example:
+        Input:
+            {
+                "user_id": "4f1c2a8e-1234-4abc-9def-0123456789ab",
+                "budget_id": "a1b2c3d4-1111-2222-3333-444455556666"
+            }
+        Output:
+            {
+                "budget_id": "a1b2c3d4-1111-2222-3333-444455556666",
+                "budget_name": "Groceries",
+                "budget_allocated_amount": 500.0,
+                "budget_spent_amount": 425.0,
+                "budget_allocated_month": "2026-05",
+                "budget_remaining_amount": 75.0,
+                "is_limit_reached": false,
+                "is_over_limit": false,
+                "budget_percentage_spent": 85.0
+            }
+    """
+    try:
+        response = _budget_domain.get_budget_by_id(
+            user_id=user_id,
+            budget_id=budget_id,
+        )
+        return response
+    except Exception as e:
+        logger.error(f"Error in tool get_budget_by_id: {str(e)}")
         raise
 
 
 def edit_budget_limit(
     user_id: UUID = Field(..., description="ID of the user who owns the budget."),
     budget_id: UUID = Field(
-        ..., description="ID of the budget to change, as returned by get_budget_details."
+        ..., description="ID of the budget to change, as returned by get_budgets."
     ),
     new_budget_limit: float = Field(
         ...,
@@ -174,7 +213,7 @@ def edit_budget_limit(
 def delete_budget(
     user_id: UUID = Field(..., description="ID of the user who owns the budget."),
     budget_id: UUID = Field(
-        ..., description="ID of the budget to delete, as returned by get_budget_details."
+        ..., description="ID of the budget to delete, as returned by get_budgets."
     ),
 ) -> DeleteBudgetResponse:
     """Permanently delete one of a user's budgets.
@@ -272,10 +311,21 @@ def register_budget_tools(mcp: FastMCP) -> None:
         ),
     )
     mcp.tool(
-        get_budget_details,
-        title="Get Budget Details",
+        get_budgets,
+        title="Get Budgets",
         annotations=ToolAnnotations(
-            title="Get Budget Details",
+            title="Get Budgets",
+            readOnlyHint=True,
+            destructiveHint=False,
+            idempotentHint=True,
+            openWorldHint=False,
+        ),
+    )
+    mcp.tool(
+        get_budget_by_id,
+        title="Get Budget By ID",
+        annotations=ToolAnnotations(
+            title="Get Budget By ID",
             readOnlyHint=True,
             destructiveHint=False,
             idempotentHint=True,
