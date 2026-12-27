@@ -17,7 +17,11 @@ router = APIRouter()
 logger = Logger(__name__)
 
 
-@router.get("/transaction", response_model=GetTransactionResponse)
+@router.get(
+    "/transaction",
+    response_model=GetTransactionResponse,
+    description="List the transactions."
+)
 def get_transactions(
     user_id: str = Depends(get_user_id),
     page_number: Optional[int] = Query(1, ge=1, description="Page to return, default 1", examples=[1]),
@@ -57,7 +61,11 @@ def get_transactions(
         raise e
     
 
-@router.post("/transaction", response_model=CreateTransactionResponse)
+@router.post(
+    "/transaction",
+    response_model=CreateTransactionResponse,
+    description="Create a transaction."
+)
 def create_transaction(
     user_id: str = Depends(get_user_id),
     request: CreateTransactionRequest = Body(...)
@@ -101,7 +109,10 @@ def create_transaction(
         raise e
     
 
-@router.put("/transaction/{transaction_id}")
+@router.put(
+    "/transaction/{transaction_id}",
+    description="Update a transaction (not implemented yet)."
+)
 def update_transaction(
     user_id: str = Depends(get_user_id),
     transaction_id: UUID = Path(..., description="ID of the transaction", examples=["3f8e2b10-6c4d-5a7e-8b91-0d2c4e6f8a13"])
@@ -120,7 +131,10 @@ def update_transaction(
         raise e
 
 
-@router.delete("/transaction/{transaction_id}")
+@router.delete(
+    "/transaction/{transaction_id}",
+    description="Delete a transaction (not implemented yet)."
+)
 def delete_transaction(
     user_id: str = Depends(get_user_id),
     transaction_id: UUID = Path(..., description="ID of the transaction", examples=["3f8e2b10-6c4d-5a7e-8b91-0d2c4e6f8a13"])

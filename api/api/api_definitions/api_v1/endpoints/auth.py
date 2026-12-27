@@ -16,7 +16,11 @@ logger = Logger(__name__)
 
 router = APIRouter()
 
-@router.post("/login", response_model=LoginResponse)
+@router.post(
+    "/login",
+    response_model=LoginResponse,
+    description="Log in to an account."
+)
 async def login(request: LoginRequest) -> LoginResponse:
     log_context = {
         "layer": "router",
@@ -50,7 +54,11 @@ async def login(request: LoginRequest) -> LoginResponse:
         raise e    
 
 
-@router.post("/signup", response_model=SignupResponse)
+@router.post(
+    "/signup",
+    response_model=SignupResponse,
+    description="Create a new account."
+)
 async def signup(request: SignupRequest) -> SignupResponse:
     log_context = {
         "layer": "router",

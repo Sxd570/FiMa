@@ -27,7 +27,11 @@ from domain.exceptions import GoalNotFoundException
 logger = Logger(__name__)
 router = APIRouter()
 
-@router.get("/goal/overview", response_model=GoalsOverviewResponse)
+@router.get(
+    "/goal/overview",
+    response_model=GoalsOverviewResponse,
+    description="Get the summary of savings goals."
+)
 async def get_goals_overview(
     user_id: str = Depends(get_user_id)
 ) -> GoalsOverviewResponse:
@@ -48,7 +52,11 @@ async def get_goals_overview(
         raise e
     
 
-@router.get("/goal", response_model=GetGoalListResponse)
+@router.get(
+    "/goal",
+    response_model=GetGoalListResponse,
+    description="List the savings goals."
+)
 async def get_goals(
     user_id: str = Depends(get_user_id),
     page_number: Optional[int] = Query(1, ge=1, description="Page to return, default 1", examples=[1]),
@@ -76,7 +84,11 @@ async def get_goals(
         raise e
     
 
-@router.post("/goal", response_model=CreateGoalResponse)
+@router.post(
+    "/goal",
+    response_model=CreateGoalResponse,
+    description="Create a savings goal."
+)
 async def create_goal(
     user_id: str = Depends(get_user_id),
     request: CreateGoalDetailRequest = Body(...)
@@ -108,7 +120,11 @@ async def create_goal(
         raise e
     
 
-@router.get("/goal/{goal_id}", response_model=GoalDetail)
+@router.get(
+    "/goal/{goal_id}",
+    response_model=GoalDetail,
+    description="Get the details of a savings goal."
+)
 async def get_goal_by_id(
     user_id: str = Depends(get_user_id),
     goal_id: UUID = Path(..., description="ID of the goal", examples=["7c1f4a90-3b2e-5d18-9f6a-2e8b4c0d1a35"])
@@ -141,7 +157,11 @@ async def get_goal_by_id(
         raise e
     
 
-@router.put("/goal/{goal_id}", response_model=EditGoalResponse)
+@router.put(
+    "/goal/{goal_id}",
+    response_model=EditGoalResponse,
+    description="Update a savings goal."
+)
 async def edit_goal(
     user_id: str = Depends(get_user_id),
     goal_id: UUID = Path(..., description="ID of the goal", examples=["7c1f4a90-3b2e-5d18-9f6a-2e8b4c0d1a35"]),
@@ -177,7 +197,11 @@ async def edit_goal(
         raise e
     
 
-@router.delete("/goal/{goal_id}", response_model=DeleteGoalResponse)
+@router.delete(
+    "/goal/{goal_id}",
+    response_model=DeleteGoalResponse,
+    description="Delete a savings goal."
+)
 async def delete_goal(
     user_id: str = Depends(get_user_id),
     goal_id: UUID = Path(..., description="ID of the goal", examples=["7c1f4a90-3b2e-5d18-9f6a-2e8b4c0d1a35"])
@@ -210,7 +234,11 @@ async def delete_goal(
         raise e
     
 
-@router.patch("/goal/{goal_id}", response_model=AddAmountToGoalResponse)
+@router.patch(
+    "/goal/{goal_id}",
+    response_model=AddAmountToGoalResponse,
+    description="Add money to a savings goal."
+)
 async def add_amount_to_goal(
     user_id: str = Depends(get_user_id),
     goal_id: UUID = Path(..., description="ID of the goal", examples=["7c1f4a90-3b2e-5d18-9f6a-2e8b4c0d1a35"]),
