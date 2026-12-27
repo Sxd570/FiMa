@@ -3,7 +3,6 @@ from shared.Utility.generate_id import generate_goal_id
 from domain.database.goals import GoalsDatabase
 from domain.models.io_models.goals_io_models import (
     GoalDetail,
-    GoalSummary,
     GetGoalListResponse,
     GetGoalPayload,
     GetGoalDBRequest,
@@ -90,19 +89,18 @@ class GoalsUseCase:
                 limit=page_size + 1,
                 offset=offset
             )
-            goal_details = self.goal_database.get_goal_details(db_request=db_request)
+            db_response = self.goal_database.get_goals(
+                db_request=db_request
+            )
 
             # Check if there are more records
-            has_more = len(goal_details.goal_details) > page_size
+            has_more = len(db_response.goals) > page_size
             
             # Return only the requested page size
-            goals_to_return = goal_details.goal_details[:page_size]
+            goals_to_return = db_response.goals[:page_size]
 
             response = GetGoalListResponse(
-                goals=[
-                    GoalSummary(goal_id=goal.goal_id, goal_name=goal.goal_name)
-                    for goal in goals_to_return
-                ],
+                goals=goals_to_return,
                 has_more=has_more
             )
             logger.debug("Response", {**log_context, "response": response})

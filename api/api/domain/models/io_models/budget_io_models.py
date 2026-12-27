@@ -52,13 +52,13 @@ class BudgetDetail(BaseModel):
     )
 
 
-class BudgetDetailsDBResponse(BaseModel):
-    budget_details: List[BudgetDetail] = Field(..., description="List of budget details for the specified month")
-
-
 class BudgetSummary(BaseModel):
     budget_id: str = Field(..., description="Unique identifier for the budget")
     budget_name: str = Field(..., description="Name of the budget")
+
+
+class GetBudgetsDBResponse(BaseModel):
+    budgets: List[BudgetSummary] = Field(..., description="Budgets of the specified month")
 
 
 class GetBudgetListResponse(BaseModel):
@@ -83,7 +83,7 @@ class GetBudgetDetailsPayload(BaseModel):
     page_size: Optional[int] = Field(None, ge=1, description="Number of items per page, default 10")
 
 
-class GetBudgetDetailsDBRequest(BaseModel):
+class GetBudgetsDBRequest(BaseModel):
     user_id: str = Field(..., description="User ID of the person requesting the budget details")
     date: str = Field(..., description="The month for which the budget details are requested, formatted as 'YYYY-MM'")
     limit: Optional[int] = Field(None, description="Optional limit on the number of budget details to return")

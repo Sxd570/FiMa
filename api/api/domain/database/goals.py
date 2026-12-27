@@ -2,9 +2,9 @@ from sqlalchemy import *
 from shared.logger import Logger
 from domain.models.tables.goal import Goal
 from shared.Utility.db_base import MySQLDatabase
-from copy import deepcopy
 from domain.models.io_models.goals_io_models import (
-    GoalDetailsDBResponse,
+    GetGoalsDBResponse,
+    GoalSummary,
     GoalDetail,
     GetGoalDBRequest,
     EditGoalDetailDBRequest,
@@ -165,10 +165,10 @@ class GoalsDatabase(GoalsInterface):
             logger.error(f"Error in get_total_goals_amount: {e}")
             raise e
 
-    def get_goal_details(self, db_request: GetGoalsDBRequest) -> GoalDetailsDBResponse:
+    def get_goals(self, db_request: GetGoalsDBRequest) -> GetGoalsDBResponse:
         log_context = {
             "layer": "database",
-            "function": "get_goal_details",
+            "function": "get_goals",
             "input": {"db_request": db_request},
         }
         logger.debug("Input received", log_context)
@@ -178,50 +178,45 @@ class GoalsDatabase(GoalsInterface):
 
             self.user_id = db_request.user_id
 
+            filter_group = [
+                Goal.user_id == self.user_id
+            ]
+
             query = self.db_session.query(
-                    Goal
-                ).filter(
-                    Goal.user_id == self.user_id
-                )
+                Goal.goal_id,
+                Goal.goal_name
+            ).filter(
+                *filter_group
+            ).order_by(
+                Goal.goal_name,
+                Goal.goal_id
+            )
 
-            offset = getattr(db_request, "offset", None)
-            limit = getattr(db_request, "limit", None)
+            if db_request.limit:
+                query = query.limit(db_request.limit)
 
-            if offset is not None:
-                query = query.offset(offset)
-            if limit is not None:
-                query = query.limit(limit)
+            if db_request.offset:
+                query = query.offset(db_request.offset)
 
             db_response = query.all()
-            
-            if not db_response:
-                response = GoalDetailsDBResponse(
-                    goal_details=[]
-                )
-                logger.debug("Response", {**log_context, "response": response})
-                return response
-            
-            response = deepcopy(db_response)
 
-            goal_details = GoalDetailsDBResponse(
-                goal_details=[
-                    GoalDetail(
-                        goal_id=goal.goal_id,
-                        goal_name=goal.goal_name,
-                        goal_description=goal.goal_description,
-                        goal_target_amount=goal.goal_target_amount,
-                        goal_current_amount=goal.goal_current_amount,
-                        is_goal_reached=goal.is_goal_reached
-                    ) for goal in response
+            response = GetGoalsDBResponse(
+                goals=[
+                    GoalSummary(
+                        goal_id=goal_id,
+                        goal_name=goal_name
+                    ) for (
+                        goal_id,
+                        goal_name
+                    ) in db_response
                 ]
             )
 
-            logger.debug("Response", {**log_context, "response": goal_details})
-            return goal_details
+            logger.debug("Response", {**log_context, "response": response})
+            return response
         except Exception as e:
-            logger.error(f"Error in get_goal_details: {e}")
+            logger.error(f"Error in get_goals: {e}")
             raise e
-
 
 
     def get_goal_by_id(self, db_request: GetGoalDBRequest) -> GoalDetail:

@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 
 from domain.models.io_models.goals_io_models import (
-    GoalDetailsDBResponse,
+    GetGoalsDBResponse,
     EditGoalDetailDBRequest,
     AddGoalDetailDBRequest,
     DeleteGoalDetailDBRequest,
@@ -41,9 +41,9 @@ class GoalsInterface(ABC):
         pass
 
     @abstractmethod
-    def get_goal_details(self, db_request: GetGoalsDBRequest) -> GoalDetailsDBResponse:
+    def get_goals(self, db_request: GetGoalsDBRequest) -> GetGoalsDBResponse:
         """
-        Get the details of all goals for a user, with optional pagination.
+        Get the ID and name of a user's goals, one page at a time.
         """
         pass
 

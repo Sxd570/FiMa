@@ -152,10 +152,6 @@ class UpdateGoalDetailRequest(BaseModel):
     )
 
 
-class GoalDetailsDBResponse(BaseModel):
-    goal_details: Optional[List[GoalDetail]] = None
-
-
 class GoalsOverviewResponse(BaseModel):
     total_goals_count: int = Field(0, description="Total number of goals")
     total_goals_completed: int = Field(0, description="Total number of completed goals")
@@ -166,6 +162,10 @@ class GoalsOverviewResponse(BaseModel):
 class GoalSummary(BaseModel):
     goal_id: str = Field(..., description="Unique identifier for the goal")
     goal_name: str = Field(..., description="Name of the goal")
+
+
+class GetGoalsDBResponse(BaseModel):
+    goals: List[GoalSummary] = Field(..., description="Goals of the user")
 
 
 class GetGoalListResponse(BaseModel):

@@ -3,8 +3,9 @@ from shared.logger import Logger
 from domain.interfaces.budget_interface import BudgetInterface
 from domain.models.io_models.budget_io_models import (
     GetBudgetOverviewDBRequest,
-    GetBudgetDetailsDBRequest,
-    BudgetDetailsDBResponse,
+    GetBudgetsDBRequest,
+    GetBudgetsDBResponse,
+    BudgetSummary,
     BudgetDetail,
     GetBudgetDBRequest,
     EditBudgetDetailDBRequest,
@@ -181,10 +182,10 @@ class BudgetDatabase(BudgetInterface):
             raise e
         
 
-    def get_budget_details(self, db_request: GetBudgetDetailsDBRequest) -> BudgetDetailsDBResponse:
+    def get_budgets(self, db_request: GetBudgetsDBRequest) -> GetBudgetsDBResponse:
         log_context = {
             "layer": "database",
-            "function": "get_budget_details",
+            "function": "get_budgets",
             "input": {"db_request": db_request},
         }
         logger.debug("Input received", log_context)
@@ -202,14 +203,12 @@ class BudgetDatabase(BudgetInterface):
 
             query = self.db_session.query(
                 Budget.budget_id,
-                Budget.budget_allocated_amount,
-                Budget.budget_spent_amount,
-                Budget.budget_allocated_month,
-                Budget.is_budget_limit_reached,
-                Budget.is_budget_over_limit,
                 Budget.budget_name
             ).filter(
                 *filter_group
+            ).order_by(
+                Budget.budget_name,
+                Budget.budget_id
             )
 
             if db_request.limit:
@@ -220,42 +219,25 @@ class BudgetDatabase(BudgetInterface):
 
             db_response = query.all()
 
-            if not db_response:
-                response = BudgetDetailsDBResponse(
-                    budget_details=[]
-                )
-                logger.debug("Response", {**log_context, "response": response})
-                return response
-
-            budget_details = BudgetDetailsDBResponse(
-                budget_details=[
-                    BudgetDetail(
+            response = GetBudgetsDBResponse(
+                budgets=[
+                    BudgetSummary(
                         budget_id=budget_id,
-                        budget_name=budget_name,
-                        budget_allocated_amount=budget_allocated_amount,
-                        budget_spent_amount=budget_spent_amount,
-                        budget_allocated_month=budget_allocated_month,
-                        is_limit_reached=is_budget_limit_reached,
-                        is_over_limit=is_budget_over_limit
+                        budget_name=budget_name
                     ) for (
                         budget_id,
-                        budget_allocated_amount,
-                        budget_spent_amount,
-                        budget_allocated_month,
-                        is_budget_limit_reached,
-                        is_budget_over_limit,
                         budget_name
                     ) in db_response
                 ]
             )
 
-            logger.debug("Response", {**log_context, "response": budget_details})
-            return budget_details
+            logger.debug("Response", {**log_context, "response": response})
+            return response
         except Exception as e:
-            logger.error(f"Error in get_budget_details: {e}")
+            logger.error(f"Error in get_budgets: {e}")
             raise e
-        
-    
+
+
     def get_budget_by_id(self, db_request: GetBudgetDBRequest) -> BudgetDetail:
         log_context = {
             "layer": "database",

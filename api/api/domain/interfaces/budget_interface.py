@@ -3,8 +3,8 @@ from abc import ABC, abstractmethod
 
 from domain.models.io_models.budget_io_models import (
     GetBudgetOverviewDBRequest,
-    GetBudgetDetailsDBRequest,
-    BudgetDetailsDBResponse,
+    GetBudgetsDBRequest,
+    GetBudgetsDBResponse,
     EditBudgetDetailDBRequest,
     DeleteBudgetDetailDBRequest,
     GetBudgetDBRequest,
@@ -41,9 +41,9 @@ class BudgetInterface(ABC):
         pass
 
     @abstractmethod
-    def get_budget_details(self, db_request: GetBudgetDetailsDBRequest) -> BudgetDetailsDBResponse:
+    def get_budgets(self, db_request: GetBudgetsDBRequest) -> GetBudgetsDBResponse:
         """
-        Get the details of all budgets for a user for a given month.
+        Get the ID and name of a user's budgets for a given month, one page at a time.
         """
         pass
 

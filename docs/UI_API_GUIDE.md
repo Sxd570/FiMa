@@ -64,7 +64,7 @@ A budget is a **spending category with a monthly limit** (for example "Food, 500
 
 **Get one budget returns:** `budget_id`, `budget_name`, `budget_allocated_amount`, `budget_spent_amount`, `budget_remaining_amount`, `budget_percentage_spent`, `budget_allocated_month`, `is_limit_reached` (90% or more: warning), `is_over_limit` (danger).
 
-Design three visual states per budget: **normal**, **warning**, **over**. Lists are not guaranteed to be sorted, so sort in the UI. Create returns `{message, budget_id}`; edit and delete return `{message}`.
+Design three visual states per budget: **normal**, **warning**, **over**. Budget and goal lists are sorted by name. Create returns `{message, budget_id}`; edit and delete return `{message}`.
 
 ---
 

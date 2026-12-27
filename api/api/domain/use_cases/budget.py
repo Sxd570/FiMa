@@ -7,10 +7,9 @@ from domain.models.io_models.budget_io_models import (
     GetBudgetOverviewPayload,
     GetBudgetDetailsPayload,
     GetBudgetOverviewDBRequest,
-    GetBudgetDetailsDBRequest,
+    GetBudgetsDBRequest,
     GetBudgetOverviewResponse,
     GetBudgetListResponse,
-    BudgetSummary,
     BudgetDetail,
     GetBudgetPayload,
     GetBudgetDBRequest,
@@ -105,26 +104,25 @@ class BudgetUseCase:
             offset = (page_number - 1) * page_size
 
             # Fetch one extra record to determine has_more
-            db_request = GetBudgetDetailsDBRequest(
+            db_request = GetBudgetsDBRequest(
                 user_id=self.user_id,
                 date=self.date,
                 limit=page_size + 1,
                 offset=offset
             )
 
-            budget_details = self.budget_database.get_budget_details(db_request=db_request)
+            db_response = self.budget_database.get_budgets(
+                db_request=db_request
+            )
 
             # Check if there are more records
-            has_more = len(budget_details.budget_details) > page_size
+            has_more = len(db_response.budgets) > page_size
             
             # Return only the requested page size
-            details_to_return = budget_details.budget_details[:page_size]
+            budgets_to_return = db_response.budgets[:page_size]
 
             response = GetBudgetListResponse(
-                budgets=[
-                    BudgetSummary(budget_id=detail.budget_id, budget_name=detail.budget_name)
-                    for detail in details_to_return
-                ],
+                budgets=budgets_to_return,
                 has_more=has_more
             )
             logger.debug("Response", {**log_context, "response": response})
