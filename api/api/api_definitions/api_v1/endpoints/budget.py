@@ -1,4 +1,5 @@
 from uuid import UUID
+from typing import Optional
 from fastapi import APIRouter, Body, Path, Query, Depends
 from api_definitions.dependencies import get_user_id
 
@@ -61,13 +62,13 @@ async def get_budget_overview(
 async def get_budgets(
     user_id: str = Depends(get_user_id),
     month: str = Query(..., description="Month to report on, in YYYY-MM format", examples=["2026-12"]),
-    limit: int = Query(None, description="Maximum number of items to return (15 if left out)", examples=[15]),
-    offset: int = Query(None, description="Number of items to skip, for pagination", examples=[0])
+    page_number: Optional[int] = Query(1, ge=1, description="Page to return, default 1", examples=[1]),
+    page_size: Optional[int] = Query(10, ge=1, description="Number of items per page, default 10", examples=[10])
 ) -> GetBudgetListResponse:
     log_context = {
         "layer": "router",
         "function": "get_budgets",
-        "input": {"user_id": user_id, "month": month, "limit": limit, "offset": offset},
+        "input": {"user_id": user_id, "month": month, "page_number": page_number, "page_size": page_size},
     }
     logger.info("Input received", log_context)
 
@@ -77,8 +78,8 @@ async def get_budgets(
         payload = GetBudgetDetailsPayload(
             user_id=user_id,
             date=month,
-            limit=limit,
-            offset=offset
+            page_number=page_number,
+            page_size=page_size
         )
 
         budgets = budget.get_budgets(

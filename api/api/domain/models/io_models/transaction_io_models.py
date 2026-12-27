@@ -3,16 +3,16 @@ from pydantic import BaseModel, Field
 from typing import Optional, List, Union, Any
 
 class GetTransactionRequest(BaseModel):
-    limit: Optional[int] = Field(None, ge=1, description="Limit the number of transactions returned")
-    offset: Optional[int] = Field(None, ge=0, description="Offset for pagination")
+    page_number: Optional[int] = Field(None, ge=1, description="Page to return, default 1")
+    page_size: Optional[int] = Field(None, ge=1, description="Number of items per page, default 10")
     from_date: Optional[str] = Field(None, description="Filter transactions from this date (YYYY-MM-DD)")
     to_date: Optional[str] = Field(None, description="Filter transactions up to this date (YYYY-MM-DD)")
     budget_id: Optional[str] = Field(None, description="Filter transactions by budget ID")
 
 class GetTransactionPayload(BaseModel):
     user_id: str
-    limit: Optional[int] = Field(None, ge=1, description="Limit the number of transactions returned")
-    offset: Optional[int] = Field(None, ge=0, description="Offset for pagination")
+    page_number: Optional[int] = Field(None, ge=1, description="Page to return, default 1")
+    page_size: Optional[int] = Field(None, ge=1, description="Number of items per page, default 10")
     from_date: Optional[str] = Field(None, description="Filter transactions from this date (YYYY-MM-DD)")
     to_date: Optional[str] = Field(None, description="Filter transactions up to this date (YYYY-MM-DD)")
     budget_id: Optional[str] = Field(None, description="Filter transactions by budget ID")

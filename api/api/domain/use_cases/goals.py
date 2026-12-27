@@ -80,22 +80,23 @@ class GoalsUseCase:
         try:
             self.user_id = payload.user_id
 
-            limit = payload.limit if payload.limit else 15
-            offset = payload.offset if payload.offset else 0
+            page_number = payload.page_number if payload.page_number else 1
+            page_size = payload.page_size if payload.page_size else 10
+            offset = (page_number - 1) * page_size
 
             # Fetch one extra record to determine has_more
             db_request = GetGoalsDBRequest(
                 user_id=self.user_id,
-                limit=limit + 1,
+                limit=page_size + 1,
                 offset=offset
             )
             goal_details = self.goal_database.get_goal_details(db_request=db_request)
 
             # Check if there are more records
-            has_more = len(goal_details.goal_details) > limit
+            has_more = len(goal_details.goal_details) > page_size
             
-            # Return only the requested limit
-            goals_to_return = goal_details.goal_details[:limit]
+            # Return only the requested page size
+            goals_to_return = goal_details.goal_details[:page_size]
 
             response = GetGoalListResponse(
                 goals=[

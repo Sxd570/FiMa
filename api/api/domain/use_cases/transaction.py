@@ -41,14 +41,15 @@ class TransactionUseCase:
             if payload.budget_id:
                 filters["budget_id"] = payload.budget_id
 
-            limit = payload.limit if payload.limit else 15
-            offset = payload.offset if payload.offset else 0
+            page_number = payload.page_number if payload.page_number else 1
+            page_size = payload.page_size if payload.page_size else 10
+            offset = (page_number - 1) * page_size
 
             # Fetch one extra record to determine has_more
             db_request = GetTransactionDBRequest(
                 user_id=self.user_id,
                 filters=filters,
-                limit=limit + 1,
+                limit=page_size + 1,
                 offset=offset
             )
 
@@ -57,10 +58,10 @@ class TransactionUseCase:
             )
 
             # Check if there are more records
-            has_more = len(transactions_data.transactions) > limit
+            has_more = len(transactions_data.transactions) > page_size
             
-            # Return only the requested limit
-            transactions_to_return = transactions_data.transactions[:limit]
+            # Return only the requested page size
+            transactions_to_return = transactions_data.transactions[:page_size]
 
             transaction_details = GetTransactionResponse(
                 transactions=[

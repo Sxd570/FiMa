@@ -20,8 +20,8 @@ logger = Logger(__name__)
 @router.get("/transaction", response_model=GetTransactionResponse)
 def get_transactions(
     user_id: str = Depends(get_user_id),
-    limit: Optional[int] = Query(None, ge=1, description="Limit the number of transactions returned", examples=[15]),
-    offset: Optional[int] = Query(None, ge=0, description="Offset for pagination", examples=[0]),
+    page_number: Optional[int] = Query(1, ge=1, description="Page to return, default 1", examples=[1]),
+    page_size: Optional[int] = Query(10, ge=1, description="Number of items per page, default 10", examples=[10]),
     from_date: Optional[str] = Query(None, description="Filter from date (YYYY-MM-DD)", examples=["2026-12-01"]),
     to_date: Optional[str] = Query(None, description="Filter to date (YYYY-MM-DD)", examples=["2026-12-31"]),
     budget_id: Optional[UUID] = Query(None, description="Filter by budget ID", examples=["d2b2bb41-aa4f-5e9b-bd87-a4a4edf6b25d"])
@@ -29,15 +29,15 @@ def get_transactions(
     log_context = {
         "layer": "router",
         "function": "get_transactions",
-        "input": {"user_id": user_id, "limit": limit, "offset": offset, "from_date": from_date, "to_date": to_date, "budget_id": budget_id},
+        "input": {"user_id": user_id, "page_number": page_number, "page_size": page_size, "from_date": from_date, "to_date": to_date, "budget_id": budget_id},
     }
     logger.info("Input received", log_context)
 
     try:
         payload = GetTransactionPayload(
             user_id=user_id,
-            limit=limit,
-            offset=offset,
+            page_number=page_number,
+            page_size=page_size,
             from_date=from_date,
             to_date=to_date,
             budget_id=str(budget_id) if budget_id else None,

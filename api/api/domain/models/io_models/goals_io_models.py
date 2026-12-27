@@ -87,8 +87,8 @@ class GetGoalsDBRequest(BaseModel):
 
 class GetGoalDetailsPayload(BaseModel):
     user_id: str = Field(..., description="Unique identifier for the user")
-    limit: Optional[int] = Field(None, ge=1, description="Number of goals to return")
-    offset: Optional[int] = Field(None, ge=0, description="Offset for pagination")
+    page_number: Optional[int] = Field(None, ge=1, description="Page to return, default 1")
+    page_size: Optional[int] = Field(None, ge=1, description="Number of items per page, default 10")
 
 
 class CreateGoalDetailRequest(BaseModel):

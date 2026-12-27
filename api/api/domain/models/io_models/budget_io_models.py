@@ -14,8 +14,8 @@ class GetBudgetOverviewPayload(BaseModel):
 
 class GetBudgetDetailsRequest(BaseModel):
     month: str = Field(..., description="The month for which the budget details are requested, formatted as 'YYYY-MM'.")
-    limit: Optional[int] = Field(None, ge=1, description="Limit the number of budget details returned")
-    offset: Optional[int] = Field(None, ge=0, description="Offset for pagination")
+    page_number: Optional[int] = Field(None, ge=1, description="Page to return, default 1")
+    page_size: Optional[int] = Field(None, ge=1, description="Number of items per page, default 10")
 
 
 class GetBudgetOverviewResponse(BaseModel):
@@ -79,8 +79,8 @@ class GetBudgetDBRequest(BaseModel):
 class GetBudgetDetailsPayload(BaseModel):
     user_id: str = Field(..., description="User ID of the person requesting the budget details")
     date: str = Field(..., description="The month for which the budget details are requested, formatted as 'YYYY-MM'")
-    limit: Optional[int] = Field(None, ge=1, description="Limit the number of budget details returned")
-    offset: Optional[int] = Field(None, ge=0, description="Offset for pagination")
+    page_number: Optional[int] = Field(None, ge=1, description="Page to return, default 1")
+    page_size: Optional[int] = Field(None, ge=1, description="Number of items per page, default 10")
 
 
 class GetBudgetDetailsDBRequest(BaseModel):

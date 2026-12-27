@@ -8,7 +8,7 @@ Audience: UI designers. This describes what data each domain returns, what it me
 
 - Identity: there is no token. Login/signup return a `user_id`, which goes in the `X-User-ID` header of every other call.
 - Amounts are numbers. Months are `YYYY-MM`. Dates are `YYYY-MM-DD`.
-- Lists accept `limit` and `offset` (default limit 15) and return `has_more` (use for "Load more" / infinite scroll).
+- Lists accept `page_number` (starts at 1) and `page_size` (default 10) and return `has_more` (use for "Load more" / infinite scroll).
 - Errors come in two shapes: `{"detail": "..."}` and `{"error_message": "..."}`. Show a generic message for either. Validation errors (422) return a list under `detail`.
 
 | Status | Meaning |
@@ -41,7 +41,7 @@ A budget is a **spending category with a monthly limit** (for example "Food, 500
 | Operation | Endpoint | Input | Status |
 |---|---|---|---|
 | Monthly overview | `GET /budget/overview?month=YYYY-MM` | `month` (required) | Supported |
-| List budgets (ID and name) | `GET /budget?month=&limit=&offset=` | `month`, paging | Supported |
+| List budgets (ID and name) | `GET /budget?month=&page_number=&page_size=` | `month`, paging | Supported |
 | Get one budget | `GET /budget/{budget_id}` | none | Supported |
 | Create budget | `POST /budget` | `budget_name`, `budget_month`, `budget_limit`, optional `description` | Supported |
 | Edit limit | `PATCH /budget/{budget_id}` | `new_budget_limit` | Supported |
@@ -74,7 +74,7 @@ An **income or expense** entry. Logging an expense automatically increases the l
 
 | Operation | Endpoint | Input | Status |
 |---|---|---|---|
-| List transactions | `GET /transaction` | optional `limit`, `offset`, `from_date`, `to_date`, `budget_id` | Supported |
+| List transactions | `GET /transaction` | optional `page_number`, `page_size`, `from_date`, `to_date`, `budget_id` | Supported |
 | Create transaction | `POST /transaction` | `transaction_type` (`expense` or `income`), `transaction_info`, `transaction_amount`, `transaction_date`, `budget_id` | Supported |
 | Edit transaction | `PUT /transaction/{transaction_id}` | n/a | **Not implemented** (placeholder, does nothing) |
 | Delete transaction | `DELETE /transaction/{transaction_id}` | n/a | **Not implemented** (placeholder, does nothing) |
@@ -96,13 +96,13 @@ A **savings goal** with a target and a running saved amount (for example "Laptop
 | Operation | Endpoint | Input | Status |
 |---|---|---|---|
 | Overview | `GET /goal/overview` | none | Supported |
-| List goals (ID and name) | `GET /goal?limit=&offset=` | paging | Supported |
+| List goals (ID and name) | `GET /goal?page_number=&page_size=` | paging | Supported |
 | Get one goal | `GET /goal/{goal_id}` | none | Supported |
 | Create goal | `POST /goal` | `goal_name`, `goal_target_amount`, optional `goal_description` | Supported |
 | Edit goal | `PUT /goal/{goal_id}` | any of `goal_name`, `goal_description`, `goal_target_amount`, `goal_current_amount` | Supported |
 | Add money to goal | `PATCH /goal/{goal_id}` | `amount_to_add` (whole number, 0 or more) | Supported |
 | Delete goal | `DELETE /goal/{goal_id}` | none | Supported |
-| Top goals for dashboard | `GET /goal?limit=5` | n/a | Supported |
+| Top goals for dashboard | `GET /goal?page_size=5` | n/a | Supported |
 
 **Overview returns:** `total_goals_count`, `total_goals_completed`, `total_amount_saved`, `total_goal_amount`.
 

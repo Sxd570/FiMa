@@ -1,4 +1,5 @@
 from uuid import UUID
+from typing import Optional
 from fastapi import APIRouter, Body, Query, Depends, Path
 from api_definitions.dependencies import get_user_id
 from shared.logger import Logger
@@ -50,13 +51,13 @@ async def get_goals_overview(
 @router.get("/goal", response_model=GetGoalListResponse)
 async def get_goals(
     user_id: str = Depends(get_user_id),
-    limit: int = Query(None, description="Maximum number of items to return (15 if left out)", examples=[15]),
-    offset: int = Query(None, description="Number of items to skip, for pagination", examples=[0])
+    page_number: Optional[int] = Query(1, ge=1, description="Page to return, default 1", examples=[1]),
+    page_size: Optional[int] = Query(10, ge=1, description="Number of items per page, default 10", examples=[10])
 ) -> GetGoalListResponse:
     log_context = {
         "layer": "router",
         "function": "get_goals",
-        "input": {"user_id": user_id, "limit": limit, "offset": offset},
+        "input": {"user_id": user_id, "page_number": page_number, "page_size": page_size},
     }
     logger.info("Input received", log_context)
 
@@ -64,8 +65,8 @@ async def get_goals(
         goals = GoalsUseCase()
         payload = GetGoalDetailsPayload(
             user_id=user_id,
-            limit=limit,
-            offset=offset
+            page_number=page_number,
+            page_size=page_size
         )
         goal_list = goals.get_goals(payload)
         logger.debug("Response", {**log_context, "response": goal_list})
