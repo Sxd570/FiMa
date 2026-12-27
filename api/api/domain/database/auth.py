@@ -58,23 +58,23 @@ class AuthDatabase(AuthInterface):
                 user_email=user_email,
                 user_password=password
             )
+
             self.db_session.add(new_user)
             self.db_session.commit()
 
             response = SignupResponse(
                 user_id=user_id
             )
+
             logger.debug("Response", {**log_context, "response": response})
             return response
-
         except UserAlreadyExistsException as e:
             raise e
-
         except Exception as e:
             logger.error(f"Error creating user: {str(e)}")
             self.db_session.rollback()
             raise e
-        
+
     def login(self, db_payload: LoginDBRequest):
         log_context = {
             "layer": "database",
@@ -106,11 +106,11 @@ class AuthDatabase(AuthInterface):
                 user_id=user.user_id,
                 user_password=user.user_password
             )
+
             logger.debug("Response", {**log_context, "response": response})
             return response
         except UserNotFoundException as e:
             raise e
-
         except Exception as e:
             logger.error(f"Error during login: {str(e)}")
             raise e

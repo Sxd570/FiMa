@@ -18,6 +18,7 @@ from domain.models.io_models.budget_io_models import (
 
 logger = Logger(__name__)
 
+
 class TransactionUseCase:
     def __init__(self):
         self.transaction_database = TransactionDatabase()
@@ -36,8 +37,10 @@ class TransactionUseCase:
             filters = {}
             if payload.from_date:
                 filters["from_date"] = payload.from_date
+
             if payload.to_date:
                 filters["to_date"] = payload.to_date
+
             if payload.budget_id:
                 filters["budget_id"] = payload.budget_id
 
@@ -45,7 +48,6 @@ class TransactionUseCase:
             page_size = payload.page_size if payload.page_size else 10
             offset = (page_number - 1) * page_size
 
-            # Fetch one extra record to determine has_more
             db_request = GetTransactionDBRequest(
                 user_id=self.user_id,
                 filters=filters,
@@ -57,10 +59,7 @@ class TransactionUseCase:
                 db_request=db_request
             )
 
-            # Check if there are more records
             has_more = len(transactions_data.transactions) > page_size
-            
-            # Return only the requested page size
             transactions_to_return = transactions_data.transactions[:page_size]
 
             transaction_details = GetTransactionResponse(
@@ -84,7 +83,6 @@ class TransactionUseCase:
         except Exception as e:
             logger.error(f"Error in get_transactions use case: {e}")
             raise e
-        
 
     def create_transaction(self, payload: CreateTransactionPayload) -> CreateTransactionResponse:
         log_context = {
@@ -118,7 +116,6 @@ class TransactionUseCase:
                 transaction_info=transaction_info,
                 transaction_amount=transaction_amount,
                 transaction_date=transaction_date
-            
             )
 
             create_transaction_response = self.transaction_database.create_transaction(
@@ -143,7 +140,6 @@ class TransactionUseCase:
 
             logger.debug("Response", {**log_context, "response": create_transaction_response})
             return create_transaction_response
-
         except TransactionNotFoundException as e:
             raise e
         except Exception as e:

@@ -27,6 +27,7 @@ from domain.exceptions import GoalNotFoundException
 logger = Logger(__name__)
 router = APIRouter()
 
+
 @router.get(
     "/goal/overview",
     response_model=GoalsOverviewResponse,
@@ -42,15 +43,16 @@ async def get_goals_overview(
     }
     logger.info("Input received", log_context)
 
-    try:      
+    try:
         goals = GoalsUseCase()
         goals_overview = goals.get_goals_overview(user_id)
+
         logger.debug("Response", {**log_context, "response": goals_overview})
         return goals_overview
     except Exception as e:
         logger.error(f"Error in get_goals_overview: {e}")
         raise e
-    
+
 
 @router.get(
     "/goal",
@@ -76,13 +78,15 @@ async def get_goals(
             page_number=page_number,
             page_size=page_size
         )
+
         goal_list = goals.get_goals(payload)
+
         logger.debug("Response", {**log_context, "response": goal_list})
         return goal_list
     except Exception as e:
         logger.error(f"Error in get_goals: {e}")
         raise e
-    
+
 
 @router.post(
     "/goal",
@@ -113,12 +117,13 @@ async def create_goal(
         status = goals.create_goal(
             payload=payload
         )
+
         logger.debug("Response", {**log_context, "response": status})
         return status
     except Exception as e:
         logger.error(f"Error in create_goal: {e}")
         raise e
-    
+
 
 @router.get(
     "/goal/{goal_id}",
@@ -155,7 +160,7 @@ async def get_goal_by_id(
     except Exception as e:
         logger.error(f"Error in get_goal_by_id: {e}")
         raise e
-    
+
 
 @router.put(
     "/goal/{goal_id}",
@@ -183,11 +188,13 @@ async def edit_goal(
             goal_target_amount=request.goal_target_amount,
             goal_current_amount=request.goal_current_amount
         )
+
         goals = GoalsUseCase()
 
         status = goals.edit_goal(
             payload=payload
         )
+
         logger.debug("Response", {**log_context, "response": status})
         return status
     except GoalNotFoundException as e:
@@ -195,7 +202,7 @@ async def edit_goal(
     except Exception as e:
         logger.error(f"Error in edit_goal: {e}")
         raise e
-    
+
 
 @router.delete(
     "/goal/{goal_id}",
@@ -232,7 +239,7 @@ async def delete_goal(
     except Exception as e:
         logger.error(f"Error in delete_goal: {e}")
         raise e
-    
+
 
 @router.patch(
     "/goal/{goal_id}",
@@ -271,4 +278,3 @@ async def add_amount_to_goal(
     except Exception as e:
         logger.error(f"Error in add_amount_to_goal: {e}")
         raise e
-    

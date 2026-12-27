@@ -52,6 +52,7 @@ def get_transactions(
         transactions_data = transaction.get_transactions(
             payload=payload
         )
+
         logger.debug("Response", {**log_context, "response": transactions_data})
         return transactions_data
     except TransactionNotFoundException as e:
@@ -59,7 +60,7 @@ def get_transactions(
     except Exception as e:
         logger.error(f"Error fetching transactions for user {user_id}: {e}")
         raise e
-    
+
 
 @router.post(
     "/transaction",
@@ -101,13 +102,12 @@ def create_transaction(
 
         logger.debug("Response", {**log_context, "response": response})
         return response
-
     except TransactionNotFoundException as e:
         raise e
     except Exception as e:
         logger.error(f"Error creating transaction for user {user_id}: {e}")
         raise e
-    
+
 
 @router.put(
     "/transaction/{transaction_id}",

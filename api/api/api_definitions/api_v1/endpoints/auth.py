@@ -16,6 +16,7 @@ logger = Logger(__name__)
 
 router = APIRouter()
 
+
 @router.post(
     "/login",
     response_model=LoginResponse,
@@ -46,12 +47,11 @@ async def login(request: LoginRequest) -> LoginResponse:
 
         logger.debug("Response", {**log_context, "response": response})
         return response
-
     except (UserNotFoundException, InvalidCredentialsException) as e:
         raise e
     except Exception as e:
         logger.error(f"Login failed: {str(e)}")
-        raise e    
+        raise e
 
 
 @router.post(

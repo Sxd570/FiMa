@@ -60,7 +60,7 @@ async def get_budget_overview(
     except Exception as e:
         logger.error(f"Error in get_budget_overview: {e}")
         raise e
-    
+
 
 @router.get(
     "/budget",
@@ -99,7 +99,7 @@ async def get_budgets(
     except Exception as e:
         logger.error(f"Error in get_budgets: {e}")
         raise e
-    
+
 
 @router.get(
     "/budget/{budget_id}",
@@ -136,7 +136,7 @@ async def get_budget_by_id(
     except Exception as e:
         logger.error(f"Error in get_budget_by_id: {e}")
         raise e
-    
+
 
 @router.patch(
     "/budget/{budget_id}",
@@ -212,7 +212,7 @@ async def delete_budget(
     except Exception as e:
         logger.error(f"Error in delete_budget: {e}")
         raise e
-    
+
 
 @router.post(
     "/budget",
@@ -235,7 +235,6 @@ async def create_budget(
         name = request.budget_name
         month = request.budget_month
         description = request.description
-        
 
         payload = CreateBudgetPayload(
             user_id=user_id,

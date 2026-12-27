@@ -11,5 +11,4 @@ def get_user_id(
         examples=["ae27e3c0-452c-5b5f-85b8-5fccb0272813"],
     )
 ) -> str:
-    """ID of the calling user. A missing or malformed header is rejected with 422."""
     return str(x_user_id)

@@ -65,8 +65,6 @@ class GoalsDatabase(GoalsInterface):
             logger.error(f"Error in get_goals_overview: {e}")
             raise e
 
-
-
     def get_total_goals_completed(self, user_id: str) -> int:
         log_context = {
             "layer": "database",
@@ -77,6 +75,7 @@ class GoalsDatabase(GoalsInterface):
 
         try:
             self.db_session = self.mysql_db.get_session()
+
             self.user_id = user_id
 
             filter_group = [
@@ -99,8 +98,6 @@ class GoalsDatabase(GoalsInterface):
             logger.error(f"Error in get_total_goals_completed: {e}")
             raise e
 
-    
-
     def get_total_amount_saved(self, user_id: str) -> int:
         log_context = {
             "layer": "database",
@@ -111,6 +108,7 @@ class GoalsDatabase(GoalsInterface):
 
         try:
             self.db_session = self.mysql_db.get_session()
+
             self.user_id = user_id
 
             filter_group = [
@@ -132,8 +130,6 @@ class GoalsDatabase(GoalsInterface):
             logger.error(f"Error in get_total_amount_saved: {e}")
             raise e
 
-
-
     def get_total_goals_amount(self, user_id: str) -> int:
         log_context = {
             "layer": "database",
@@ -144,6 +140,7 @@ class GoalsDatabase(GoalsInterface):
 
         try:
             self.db_session = self.mysql_db.get_session()
+
             self.user_id = user_id
 
             filter_group = [
@@ -218,7 +215,6 @@ class GoalsDatabase(GoalsInterface):
             logger.error(f"Error in get_goals: {e}")
             raise e
 
-
     def get_goal_by_id(self, db_request: GetGoalDBRequest) -> GoalDetail:
         log_context = {
             "layer": "database",
@@ -256,6 +252,7 @@ class GoalsDatabase(GoalsInterface):
                 goal_current_amount=goal.goal_current_amount,
                 is_goal_reached=goal.is_goal_reached
             )
+
             logger.debug("Response", {**log_context, "response": response})
             return response
         except GoalNotFoundException as e:
@@ -280,12 +277,13 @@ class GoalsDatabase(GoalsInterface):
             ).filter(
                 Goal.goal_id == db_request.goal_id
             ).first()
-            
+
             if existing_goal:
                 logger.error(f"Goal with goal_id {db_request.goal_id} already exists. Goal not created.")
                 response = CreateGoalResponse(
                     status="Goal already exists",
                 )
+
                 logger.debug("Response", {**log_context, "response": response})
                 return response
 
@@ -305,6 +303,7 @@ class GoalsDatabase(GoalsInterface):
             response = CreateGoalResponse(
                 status="success"
             )
+
             logger.debug("Response", {**log_context, "response": response})
             return response
         except Exception as e:
@@ -339,6 +338,7 @@ class GoalsDatabase(GoalsInterface):
                 ).filter(
                     *filter_group
                 ).first()
+
             if not existing_goal:
                 logger.error(
                     f"Goal with goal_id {self.goal_id} does not exist. Goal not updated."
@@ -347,10 +347,13 @@ class GoalsDatabase(GoalsInterface):
 
             if self.goal_name:
                 existing_goal.goal_name = self.goal_name
+
             if self.goal_description:
                 existing_goal.goal_description = self.goal_description
+
             if self.goal_target_amount:
                 existing_goal.goal_target_amount = self.goal_target_amount
+
             if self.goal_current_amount:
                 existing_goal.goal_current_amount = self.goal_current_amount
 
@@ -364,6 +367,7 @@ class GoalsDatabase(GoalsInterface):
             response = EditGoalResponse(
                 status="success",
             )
+
             logger.debug("Response", {**log_context, "response": response})
             return response
         except GoalNotFoundException as e:
@@ -396,16 +400,18 @@ class GoalsDatabase(GoalsInterface):
                 ).filter(
                     *filter_group
                 ).first()
+
             if not goal:
                 logger.error(f"Goal with goal_id {goal_id} does not exist. Goal not deleted.")
                 raise GoalNotFoundException(detail="Goal does not exist")
-            
+
             self.db_session.delete(goal)
             self.db_session.commit()
             response = DeleteGoalResponse(
                 status="success",
                 goal_id=goal_id
             )
+
             logger.debug("Response", {**log_context, "response": response})
             return response
         except GoalNotFoundException as e:
@@ -430,7 +436,7 @@ class GoalsDatabase(GoalsInterface):
             amount_to_add = db_request.amount_to_add
 
             filter_group = [
-                Goal.user_id == user_id, 
+                Goal.user_id == user_id,
                 Goal.goal_id == goal_id
             ]
 
@@ -439,6 +445,7 @@ class GoalsDatabase(GoalsInterface):
                 ).filter(
                     *filter_group
                 ).first()
+
             if not goal:
                 logger.error(f"Goal with goal_id {goal_id} does not exist. Amount not added.")
                 raise GoalNotFoundException(detail="Goal does not exist")
@@ -453,6 +460,7 @@ class GoalsDatabase(GoalsInterface):
             self.db_session.commit()
 
             response = AddAmountToGoalResponse(status="success")
+
             logger.debug("Response", {**log_context, "response": response})
             return response
         except GoalNotFoundException as e:

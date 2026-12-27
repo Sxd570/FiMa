@@ -23,7 +23,6 @@ class TransactionDatabase(TransactionInterface):
         self.db_session = None
         self.user_id = None
 
-
     @staticmethod
     def format_filters(filters: dict):
         formatted_filters = []
@@ -38,8 +37,8 @@ class TransactionDatabase(TransactionInterface):
                 formatted_filters.append(getattr(Transaction, key).in_(value))
             else:
                 formatted_filters.append(getattr(Transaction, key) == value)
-        return formatted_filters
 
+        return formatted_filters
 
     def get_transactions(self, db_request: GetTransactionDBRequest) -> GetTransactionDBResponse:
         log_context = {
@@ -89,6 +88,7 @@ class TransactionDatabase(TransactionInterface):
                 response = GetTransactionDBResponse(
                     transactions=[]
                 )
+
                 logger.debug("Response", {**log_context, "response": response})
                 return response
 
@@ -112,12 +112,12 @@ class TransactionDatabase(TransactionInterface):
                     ) in results
                 ]
             )
+
             logger.debug("Response", {**log_context, "response": response})
             return response
         except Exception as e:
             logger.error(f"Error fetching transactions: {e}")
             raise e
-
 
     def create_transaction(self, db_request: CreateTransactionDBRequest) -> CreateTransactionResponse:
         log_context = {
@@ -155,6 +155,7 @@ class TransactionDatabase(TransactionInterface):
                 message="Transaction created successfully",
                 transaction_id=transaction_id
             )
+
             logger.debug("Response", {**log_context, "response": response})
             return response
         except TransactionNotFoundException as e:
@@ -163,4 +164,3 @@ class TransactionDatabase(TransactionInterface):
             logger.error(f"Error creating transaction: {e}")
             self.db_session.rollback()
             raise e
-                

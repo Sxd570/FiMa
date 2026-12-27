@@ -17,6 +17,7 @@ from domain.exceptions import UserAlreadyExistsException, UserNotFoundException,
 
 logger = Logger(__name__)
 
+
 class AuthUseCase:
     def login(self, payload: LoginPayload) -> LoginResponse:
         log_context = {
@@ -53,11 +54,9 @@ class AuthUseCase:
 
             logger.debug("Response", {**log_context, "response": login_response})
             return login_response
-
         except (UserNotFoundException, InvalidCredentialsException) as e:
             logger.error(f"Login usecase failed: {str(e)}")
             raise e
-        
 
     def signup(self, payload: SignupPayload) -> SignupResponse:
         log_context = {
@@ -91,7 +90,6 @@ class AuthUseCase:
 
             logger.debug("Response", {**log_context, "response": db_response})
             return db_response
-
         except UserAlreadyExistsException as e:
             raise e
         except Exception as e:

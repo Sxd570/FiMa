@@ -34,6 +34,7 @@ from domain.exceptions import GoalNotFoundException
 
 logger = Logger(__name__)
 
+
 class GoalsUseCase:
     def __init__(self):
         self.goal_database = GoalsDatabase()
@@ -55,18 +56,19 @@ class GoalsUseCase:
             self.total_goals_completed = self.goal_database.get_total_goals_completed(self.user_id)
             self.total_amount_saved = self.goal_database.get_total_amount_saved(self.user_id)
             self.total_goal_amount = self.goal_database.get_total_goals_amount(self.user_id)
+
             response = GoalsOverviewResponse(
                 total_goals_count=self.total_goals_count,
                 total_goals_completed=self.total_goals_completed,
                 total_amount_saved=float(self.total_amount_saved),
                 total_goal_amount=float(self.total_goal_amount),
             )
+
             logger.debug("Response", {**log_context, "response": response})
             return response
         except Exception as e:
             logger.error(f"Error in get_goals_overview use case: {e}")
             raise e
-
 
     def get_goals(self, payload: GetGoalDetailsPayload) -> GetGoalListResponse:
         log_context = {
@@ -83,32 +85,30 @@ class GoalsUseCase:
             page_size = payload.page_size if payload.page_size else 10
             offset = (page_number - 1) * page_size
 
-            # Fetch one extra record to determine has_more
             db_request = GetGoalsDBRequest(
                 user_id=self.user_id,
                 limit=page_size + 1,
                 offset=offset
             )
+
             db_response = self.goal_database.get_goals(
                 db_request=db_request
             )
 
-            # Check if there are more records
             has_more = len(db_response.goals) > page_size
-            
-            # Return only the requested page size
+
             goals_to_return = db_response.goals[:page_size]
 
             response = GetGoalListResponse(
                 goals=goals_to_return,
                 has_more=has_more
             )
+
             logger.debug("Response", {**log_context, "response": response})
             return response
         except Exception as e:
             logger.error(f"Error in get_goals use case: {e}")
             raise e
-
 
     def get_goal_by_id(self, payload: GetGoalPayload) -> GoalDetail:
         log_context = {
@@ -144,7 +144,6 @@ class GoalsUseCase:
             logger.error(f"Error in get_goal_by_id use case: {e}")
             raise e
 
-
     def create_goal(self, payload: CreateGoalDetailPayload) -> CreateGoalResponse:
         log_context = {
             "layer": "use_case",
@@ -161,7 +160,7 @@ class GoalsUseCase:
             self.goal_current_amount = 0
 
             self.goal_id = generate_goal_id(
-                goal_name=self.goal_name, 
+                goal_name=self.goal_name,
                 user_id=self.user_id
             )
 
@@ -199,6 +198,7 @@ class GoalsUseCase:
             self.goal_description = getattr(payload, 'goal_description', None)
             self.goal_target_amount = getattr(payload, 'goal_target_amount', None)
             self.goal_current_amount = getattr(payload, 'goal_current_amount', None)
+
             db_request = EditGoalDetailDBRequest(
                 user_id=self.user_id,
                 goal_id=self.goal_id,
@@ -207,7 +207,9 @@ class GoalsUseCase:
                 goal_target_amount=float(self.goal_target_amount) if self.goal_target_amount is not None else None,
                 goal_current_amount=float(self.goal_current_amount) if self.goal_current_amount is not None else None,
             )
+
             status = self.goal_database.edit_goal(db_request=db_request)
+
             logger.debug("Response", {**log_context, "response": status})
             return status
         except Exception as e:
@@ -225,10 +227,13 @@ class GoalsUseCase:
         try:
             self.user_id = payload.user_id
             self.goal_id = payload.goal_id
+
             db_request = DeleteGoalDetailDBRequest(
                 user_id=self.user_id, goal_id=self.goal_id
             )
+
             status = self.goal_database.delete_goal(db_request=db_request)
+
             logger.debug("Response", {**log_context, "response": status})
             return status
         except Exception as e:
@@ -247,12 +252,15 @@ class GoalsUseCase:
             self.user_id = payload.user_id
             self.goal_id = payload.goal_id
             self.amount_to_add = payload.amount_to_add
+            
             db_request = AddAmountToGoalDetailDBRequest(
                 user_id=self.user_id,
                 goal_id=self.goal_id,
                 amount_to_add=self.amount_to_add,
             )
+
             status = self.goal_database.add_amount_to_goal(db_request=db_request)
+
             logger.debug("Response", {**log_context, "response": status})
             return status
         except Exception as e:
