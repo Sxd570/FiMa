@@ -43,15 +43,29 @@ def get_transactions(
         description="Only include transactions in this budget. Omit for all budgets.",
     ),
 ) -> GetTransactionsResponse:
-    """List a user's recorded expenses and income, newest first. Read-only.
+    """List of a user's expenses and income, newest first, optionally narrowed by date range
+    and budget. Only transactions linked to a budget are included. Read-only.
 
-    Can be narrowed by date range and by budget. Each transaction includes
-    its ID, budget name, type (expense or income), description, amount,
-    and date. Only transactions linked to a budget are returned. has_more
-    is true when more transactions match on the next page.
+    Input:
+        - user_id (str, UUID, required): ID of the user.
+        - page_number (int, optional): Page to return, 1 or more. Default 1.
+        - page_size (int, optional): Number of transactions per page, 1-100. Default 10.
+        - from_date (str, optional): Earliest date to include, 'YYYY-MM-DD'. Omit for no
+          lower bound.
+        - to_date (str, optional): Latest date to include, 'YYYY-MM-DD'. Omit for no
+          upper bound.
+        - budget_id (str, UUID, optional): Include only this budget's transactions. Omit
+          for all budgets.
 
-    Use when the user asks about their spending, income, or transaction
-    history.
+    Output:
+        - transactions (list): One entry for each transaction on the page.
+            - transaction_id (str, UUID): ID of the transaction.
+            - budget_name (str): Name of its budget.
+            - transaction_type (str): "expense" or "income".
+            - transaction_info (str): Description of the transaction.
+            - transaction_amount (float): Amount.
+            - transaction_date (str): Date, in 'YYYY-MM-DD' format.
+        - has_more (bool): True when more transactions exist on the next page.
 
     Example:
         Input:
@@ -117,16 +131,22 @@ def create_transaction(
         description="Date the transaction happened, 'YYYY-MM-DD'.",
     ),
 ) -> CreateTransactionResponse:
-    """Record an expense or income entry in a user's budget.
+    """Records an expense or income in a budget. An expense also adds to the budget's spent
+    total and updates its limit flags; income does not change the budget. No payment is
+    made. Each call creates a new entry.
 
-    An expense also adds its amount to the budget's spent total and
-    updates the budget's near-limit and over-limit flags. Income is
-    recorded without changing the budget. This only updates the stored
-    records; it does not make a payment or move any money. Each call
-    creates a new entry, so repeating it records a duplicate. Returns
-    the new transaction_id.
+    Input:
+        - user_id (str, UUID, required): ID of the user.
+        - budget_id (str, UUID, required): ID of the budget.
+        - transaction_type (str, required): "expense" or "income".
+        - transaction_info (str, required): Description, 1-255 characters.
+        - transaction_amount (float, required): Amount, greater than 1. Stored as a
+          whole number.
+        - transaction_date (str, required): Date of the transaction, 'YYYY-MM-DD'.
 
-    Use only when the user asks to record a transaction.
+    Output:
+        - transaction_id (str, UUID): ID of the new transaction.
+        - message (str): Confirmation that the transaction was created.
 
     Example:
         Input:

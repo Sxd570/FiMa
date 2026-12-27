@@ -24,14 +24,16 @@ _goal_domain = GoalDomain()
 def get_goals_overview(
     user_id: UUID = Field(..., description="ID of the user."),
 ) -> GetGoalsOverviewResponse:
-    """Summarize all of a user's savings goals. Read-only.
+    """Summary of all of a user's savings goals. Read-only.
 
-    Returns the number of goals, how many are completed (saved amount has
-    reached the target), the total saved across all goals, and the sum of
-    all goal targets.
+    Input:
+        - user_id (str, UUID, required): ID of the user.
 
-    Use when the user asks about their savings goals overall. Does not
-    list individual goals.
+    Output:
+        - total_goals_count (int): Number of goals.
+        - total_goals_completed (int): Goals whose saved amount has reached the target.
+        - total_amount_saved (float): Total saved across all goals.
+        - total_goal_amount (float): Sum of all goal targets.
 
     Example:
         Input:
@@ -68,14 +70,18 @@ def get_goals(
         description="Number of goals per page (1-100), default 10.",
     ),
 ) -> GetGoalsResponse:
-    """List the savings goals of a user. Read-only.
+    """List of a user's savings goals, sorted by name. Read-only.
 
-    Returns only the ID and name of each goal, sorted by name. has_more is
-    true when more goals exist on the next page. For amounts and progress,
-    call get_goal_by_id with a returned goal_id.
+    Input:
+        - user_id (str, UUID, required): ID of the user.
+        - page_number (int, optional): Page to return, 1 or more. Default 1.
+        - page_size (int, optional): Number of goals per page, 1-100. Default 10.
 
-    Use when the user asks which goals they have, or when a goal_id is
-    needed for another goal action.
+    Output:
+        - goals (list): One entry for each goal on the page.
+            - goal_id (str, UUID): ID of the goal.
+            - goal_name (str): Name of the goal.
+        - has_more (bool): True when more goals exist on the next page.
 
     Example:
         Input:
@@ -112,14 +118,23 @@ def get_goal_by_id(
         ..., description="ID of the goal, as returned by get_goals."
     ),
 ) -> GoalDetail:
-    """Get the details of one savings goal. Read-only.
+    """Details of one of a user's savings goals. Read-only. Fails if the goal does not exist
+    for this user.
 
-    Returns the goal's name, description, target amount, saved amount,
-    remaining amount, percentage complete, and whether it is reached.
-    Fails if the goal does not exist for this user.
+    Input:
+        - user_id (str, UUID, required): ID of the user.
+        - goal_id (str, UUID, required): ID of the goal.
 
-    Use when the user asks about a specific goal. Call get_goals first to
-    find its goal_id.
+    Output:
+        - goal_id (str, UUID): ID of the goal.
+        - goal_name (str): Name of the goal.
+        - goal_description (str): What the goal is for.
+        - goal_target_amount (float): Amount to be saved.
+        - goal_current_amount (float): Amount saved so far.
+        - goal_remaining_amount (float): Target minus saved; negative when above the
+          target.
+        - goal_percentage (float): Percentage of the target saved.
+        - is_goal_reached (bool): True when the goal is reached.
 
     Example:
         Input:
@@ -170,13 +185,18 @@ def create_goal(
         description="Amount to save; must be greater than 1. Stored as a whole number.",
     ),
 ) -> CreateGoalResponse:
-    """Create a new savings goal for a user.
+    """Creates a savings goal with nothing saved. Goal names are unique per user, ignoring
+    case and spaces.
 
-    The goal starts with nothing saved. Goal names are unique per user,
-    ignoring case and spaces; if the name already exists, nothing is
-    created and status is "Goal already exists" instead of "success".
+    Input:
+        - user_id (str, UUID, required): ID of the user.
+        - goal_name (str, required): Name of the goal, 1-100 characters.
+        - goal_description (str, required): What the goal is for, 1-255 characters.
+        - goal_target_amount (float, required): Amount to save, greater than 1. Stored
+          as a whole number.
 
-    Use only when the user asks to create a savings goal.
+    Output:
+        - status (str): "success", or "Goal already exists" when nothing was created.
 
     Example:
         Input:
@@ -210,12 +230,16 @@ def delete_goal(
         ..., description="ID of the goal to delete, as returned by get_goals."
     ),
 ) -> DeleteGoalResponse:
-    """Permanently delete one of a user's savings goals.
-
-    Removes the goal, including its saved total. This cannot be undone.
+    """Permanently deletes a savings goal, including its saved total. This cannot be undone.
     Fails if the goal does not exist for this user.
 
-    Use only when the user asks to delete a specific goal.
+    Input:
+        - user_id (str, UUID, required): ID of the user.
+        - goal_id (str, UUID, required): ID of the goal.
+
+    Output:
+        - status (str): "success" when the goal was deleted.
+        - goal_id (str, UUID): ID of the deleted goal.
 
     Example:
         Input:
@@ -268,16 +292,24 @@ def edit_goal(
         ),
     ),
 ) -> EditGoalResponse:
-    """Change the name, description, target, or saved amount of a user's goal.
+    """Changes the name, description, target or saved amount of a savings goal. Only the
+    fields provided are changed, and whether the goal is reached is recalculated. Fails
+    if the goal does not exist for this user.
 
-    Only the fields provided are changed. goal_current_amount overwrites
-    the saved total rather than adding to it. The goal is marked reached
-    or not reached based on the resulting amounts. Fails if the goal does
-    not exist for this user.
+    Input:
+        - user_id (str, UUID, required): ID of the user.
+        - goal_id (str, UUID, required): ID of the goal.
+        - goal_name (str, optional): New name, 1-100 characters. Omit to keep the
+          current one.
+        - goal_description (str, optional): New description, 1-255 characters. Omit to
+          keep the current one.
+        - goal_target_amount (float, optional): New target, greater than 1. Omit to keep
+          the current one.
+        - goal_current_amount (float, optional): New saved total, greater than 1.
+          Replaces the current amount; omit to keep it.
 
-    Use only when the user asks to change a goal's details or correct its
-    saved total. To record a new contribution, add_amount_to_goal adds to
-    the existing total instead.
+    Output:
+        - status (str): "success" when the goal was changed.
 
     Example:
         Input:
@@ -317,15 +349,18 @@ def add_amount_to_goal(
         description="Amount to add to the saved total; must be greater than 1. Stored as a whole number.",
     ),
 ) -> AddAmountToGoalResponse:
-    """Record a contribution toward one of a user's savings goals.
+    """Adds a contribution to the saved total of a savings goal; the total may go above the
+    target. Only the stored records are updated, no money is moved. Each call adds again.
+    Fails if the goal does not exist for this user.
 
-    Adds the amount to the goal's saved total and marks the goal reached
-    once the total meets the target. The total may go above the target.
-    This only updates the stored records; it does not move any money. Each
-    call adds again, so repeating it double-counts. Fails if the goal
-    does not exist for this user.
+    Input:
+        - user_id (str, UUID, required): ID of the user.
+        - goal_id (str, UUID, required): ID of the goal.
+        - amount_to_add (float, required): Amount to add, greater than 1. Stored as a
+          whole number.
 
-    Use only when the user asks to record money saved toward a goal.
+    Output:
+        - status (str): "success" when the amount was added.
 
     Example:
         Input:

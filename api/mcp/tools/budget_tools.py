@@ -25,16 +25,23 @@ def get_budget_overview(
         ..., description="Month to summarize, in 'YYYY-MM' format (e.g. '2026-05')."
     ),
 ) -> GetBudgetOverviewResponse:
-    """
-    Summarize all of a user's budgets for one month. Read-only.
+    """Summary of all of a user's budgets for one month. Read-only.
 
-    Returns the total allocated, total spent, remaining amount, percentage
-    spent, and how many budgets are near their limit (at least 90% spent)
-    or over it. Remaining amount and percentage are null when the user has
-    no budgets for that month.
+    Input:
+        - user_id (str, UUID, required): ID of the user.
+        - budget_month (str, required): Month to summarize, in 'YYYY-MM' format.
 
-    Use when the user asks how their budget is doing overall for a month.
-    Does not list individual budgets.
+    Output:
+        - budget_total_budget (float): Sum of all budget limits.
+        - budget_total_spent (float): Total amount spent.
+        - budget_near_limit_count (int): Budgets at 90% or more of their limit but not
+          over it.
+        - budget_over_limit_count (int): Budgets over their limit.
+        - budget_remaining_amount (float or null): Total limit minus total spent. Null
+          when the month has no budgets.
+        - budget_percentage_spent (float or null): Percentage of the total limit spent.
+          Null when the month has no budgets.
+        - budget_date (str): The month, in 'YYYY-MM' format.
 
     Example:
         Input:
@@ -81,14 +88,19 @@ def get_budgets(
         description="Number of budgets per page (1-100), default 10.",
     ),
 ) -> GetBudgetsResponse:
-    """List the budgets of a user for one month. Read-only.
+    """List of a user's budgets for one month, sorted by name. Read-only.
 
-    Returns only the ID and name of each budget, sorted by name. has_more
-    is true when more budgets exist on the next page. For amounts and
-    limit status, call get_budget_by_id with a returned budget_id.
+    Input:
+        - user_id (str, UUID, required): ID of the user.
+        - budget_month (str, required): Month to list, in 'YYYY-MM' format.
+        - page_number (int, optional): Page to return, 1 or more. Default 1.
+        - page_size (int, optional): Number of budgets per page, 1-100. Default 10.
 
-    Use when the user asks which budgets they have, or when a budget_id is
-    needed for another budget or transaction action.
+    Output:
+        - budgets (list): One entry for each budget on the page.
+            - budget_id (str, UUID): ID of the budget.
+            - budget_name (str): Name of the budget.
+        - has_more (bool): True when more budgets exist on the next page.
 
     Example:
         Input:
@@ -127,15 +139,24 @@ def get_budget_by_id(
         ..., description="ID of the budget, as returned by get_budgets."
     ),
 ) -> BudgetDetail:
-    """Get the details of one budget. Read-only.
-
-    Returns the budget's name, month, allocated amount, spent amount,
-    remaining amount (negative when overspent), percentage spent, and
-    near-limit / over-limit flags. Fails if the budget does not exist for
+    """Details of one of a user's budgets. Read-only. Fails if the budget does not exist for
     this user.
 
-    Use when the user asks about a specific budget. Call get_budgets first
-    to find its budget_id.
+    Input:
+        - user_id (str, UUID, required): ID of the user.
+        - budget_id (str, UUID, required): ID of the budget.
+
+    Output:
+        - budget_id (str, UUID): ID of the budget.
+        - budget_name (str): Name of the budget.
+        - budget_allocated_amount (float): Spending limit of the budget.
+        - budget_spent_amount (float): Amount spent so far.
+        - budget_allocated_month (str): Month of the budget, in 'YYYY-MM' format.
+        - budget_remaining_amount (float): Limit minus spent; negative when overspent.
+        - is_limit_reached (bool): True when at least 90% of the limit is spent.
+        - is_over_limit (bool): True when the budget is over its limit.
+        - budget_percentage_spent (float or null): Percentage of the limit spent. Null
+          when the limit is 0.
 
     Example:
         Input:
@@ -178,13 +199,18 @@ def edit_budget_limit(
         description="New spending limit; must be greater than 1. Stored as a whole number.",
     ),
 ) -> EditBudgetLimitResponse:
-    """Set a new spending limit on one of a user's existing budgets.
+    """Changes the spending limit of a budget and recalculates its near-limit and over-limit
+    flags. The amount already spent is not changed. Fails if the budget does not exist
+    for this user.
 
-    Replaces the budget's allocated amount and recalculates its
-    near-limit and over-limit flags. The amount already spent is not
-    changed. Fails if the budget does not exist for this user.
+    Input:
+        - user_id (str, UUID, required): ID of the user.
+        - budget_id (str, UUID, required): ID of the budget.
+        - new_budget_limit (float, required): New limit, greater than 1. Stored as a
+          whole number.
 
-    Use only when the user asks to change a budget's limit.
+    Output:
+        - message (str): Confirmation that the limit was updated.
 
     Example:
         Input:
@@ -216,12 +242,15 @@ def delete_budget(
         ..., description="ID of the budget to delete, as returned by get_budgets."
     ),
 ) -> DeleteBudgetResponse:
-    """Permanently delete one of a user's budgets.
+    """Permanently deletes a budget. This cannot be undone. Fails if the budget does not
+    exist for this user.
 
-    Removes the budget record. This cannot be undone. Fails if the budget
-    does not exist for this user.
+    Input:
+        - user_id (str, UUID, required): ID of the user.
+        - budget_id (str, UUID, required): ID of the budget.
 
-    Use only when the user asks to delete a specific budget.
+    Output:
+        - message (str): Confirmation that the budget was deleted.
 
     Example:
         Input:
@@ -258,13 +287,20 @@ def create_budget(
     ),
     description: str = Field(..., description="Short description of what the budget covers."),
 ) -> CreateBudgetResponse:
-    """Create a new monthly budget for a user.
+    """Creates a monthly budget with nothing spent. A user can have only one budget with a
+    given name per month; creating a duplicate fails.
 
-    The budget starts with nothing spent. A user can have only one budget
-    with a given name per month; creating a duplicate fails. Returns the
-    new budget_id.
+    Input:
+        - user_id (str, UUID, required): ID of the user.
+        - budget_limit (float, required): Spending limit, greater than 1. Stored as a
+          whole number.
+        - budget_name (str, required): Name of the budget.
+        - budget_month (str, required): Month of the budget, in 'YYYY-MM' format.
+        - description (str, required): What the budget covers.
 
-    Use only when the user asks to create a budget.
+    Output:
+        - message (str): Confirmation that the budget was created.
+        - budget_id (str, UUID): ID of the new budget.
 
     Example:
         Input:
