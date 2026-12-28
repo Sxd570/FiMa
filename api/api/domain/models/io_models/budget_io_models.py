@@ -5,19 +5,9 @@ from constants import LimitConstants
 from domain.models.io_models.field_types import NameText, DescriptionText, MonthText, WholeAmount
 
 
-class GetBudgetOverviewRequest(BaseModel):
-    month: str = Field(..., description="The month for which the budget overview is requested, formatted as 'YYYY-MM'.")
-
-
 class GetBudgetOverviewPayload(BaseModel):
     user_id: str = Field(..., description="User ID of the person requesting the budget overview")
     date: str = Field(..., description="The month for which the budget overview is requested, formatted as 'YYYY-MM'")
-
-
-class GetBudgetDetailsRequest(BaseModel):
-    month: str = Field(..., description="The month for which the budget details are requested, formatted as 'YYYY-MM'.")
-    page_number: Optional[int] = Field(None, ge=1, description="Page to return, default 1")
-    page_size: Optional[int] = Field(None, ge=1, description="Number of items per page, default 10")
 
 
 class GetBudgetOverviewResponse(BaseModel):
@@ -117,11 +107,6 @@ class EditBudgetDetailDBRequest(BaseModel):
     budget_id: str = Field(..., description="Unique identifier for the budget to be edited")
     new_budget_limit: float = Field(..., description="New budget limit to be set for the budget")
     user_id: str = Field(..., description="User ID of the person editing the budget")
-
-
-class DeleteBudgetDetailRequest(BaseModel):
-    user_id: str = Field(..., description="User ID of the person deleting the budget")
-    budget_id: str = Field(..., description="Unique identifier for the budget to be deleted")
 
 
 class DeleteBudgetDetailPayload(BaseModel):

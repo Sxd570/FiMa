@@ -5,13 +5,6 @@ from typing import Optional, List, Union, Any, Literal
 from constants import LimitConstants
 from domain.models.io_models.field_types import NameText, DateText, WholeAmount
 
-class GetTransactionRequest(BaseModel):
-    page_number: Optional[int] = Field(None, ge=1, description="Page to return, default 1")
-    page_size: Optional[int] = Field(None, ge=1, description="Number of items per page, default 10")
-    from_date: Optional[str] = Field(None, description="Filter transactions from this date (YYYY-MM-DD)")
-    to_date: Optional[str] = Field(None, description="Filter transactions up to this date (YYYY-MM-DD)")
-    budget_id: Optional[str] = Field(None, description="Filter transactions by budget ID")
-
 class GetTransactionPayload(BaseModel):
     user_id: str
     page_number: Optional[int] = Field(None, ge=1, description="Page to return, default 1")

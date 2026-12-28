@@ -46,6 +46,7 @@ async def get_goals_overview(
 
     try:
         goals = GoalsUseCase()
+
         goals_overview = goals.get_goals_overview(user_id)
 
         logger.debug("Response", {**log_context, "response": goals_overview})
@@ -73,12 +74,13 @@ async def get_goals(
     logger.info("Input received", log_context)
 
     try:
-        goals = GoalsUseCase()
         payload = GetGoalDetailsPayload(
             user_id=user_id,
             page_number=page_number,
             page_size=page_size
         )
+
+        goals = GoalsUseCase()
 
         goal_list = goals.get_goals(payload)
 

@@ -32,14 +32,6 @@ class EditGoalDetailDBRequest(BaseModel):
     goal_current_amount: Optional[float] = Field(None, description="Current amount towards the goal", ge=0.0)
 
 
-class UpdateGoalDetail(BaseModel):
-    goal_id: str = Field(..., description="Unique identifier for the goal")
-    goal_name: Optional[str] = Field(None, description="Name of the goal")
-    goal_description: Optional[str] = Field(None, description="Description of the goal")
-    goal_target_amount: Optional[float] = Field(None, description="Target amount for the goal")
-    goal_current_amount: Optional[float] = Field(None, description="Current amount towards the goal", ge=0.0)
-
-
 class DeleteGoalDetailPayload(BaseModel):
     goal_id: str = Field(..., description="Unique identifier for the goal to be deleted")
     user_id: Optional[str] = Field(

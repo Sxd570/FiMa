@@ -8,9 +8,7 @@ from domain.models.io_models.field_types import MONTH_PATTERN
 from shared.logger import Logger
 from domain.use_cases.budget import BudgetUseCase
 from domain.models.io_models.budget_io_models import (
-    GetBudgetOverviewRequest,
     GetBudgetOverviewPayload,
-    GetBudgetDetailsRequest,
     GetBudgetDetailsPayload,
     EditBudgetDetailRequest,
     EditBudgetDetailPayload,
@@ -83,14 +81,14 @@ async def get_budgets(
     logger.info("Input received", log_context)
 
     try:
-        budget = BudgetUseCase()
-
         payload = GetBudgetDetailsPayload(
             user_id=user_id,
             date=month,
             page_number=page_number,
             page_size=page_size
         )
+
+        budget = BudgetUseCase()
 
         budgets = budget.get_budgets(
             payload=payload
@@ -198,12 +196,12 @@ async def delete_budget(
     logger.info("Input received", log_context)
 
     try:
-        budget = BudgetUseCase()
-
         payload = DeleteBudgetDetailPayload(
             budget_id=str(budget_id),
             user_id=user_id
         )
+
+        budget = BudgetUseCase()
 
         deletion_status = budget.delete_budget(payload=payload)
 
@@ -247,6 +245,7 @@ async def create_budget(
         )
 
         budget = BudgetUseCase()
+
         creation_status = budget.create_budget(
             payload=payload
         )
