@@ -19,6 +19,9 @@ logger = Logger(__name__)
 
 
 class AuthUseCase:
+    def __init__(self):
+        self.auth_database = AuthDatabase()
+
     def login(self, payload: LoginPayload) -> LoginResponse:
         log_context = {
             "layer": "use_case",
@@ -36,8 +39,7 @@ class AuthUseCase:
                 user_email=user_email
             )
 
-            auth_database = AuthDatabase()
-            db_response = auth_database.login(
+            db_response = self.auth_database.login(
                 db_payload=db_payload
             )
 
@@ -83,8 +85,7 @@ class AuthUseCase:
                 password=encrypted_password
             )
 
-            auth_database = AuthDatabase()
-            db_response = auth_database.create_user(
+            db_response = self.auth_database.create_user(
                 db_payload=db_payload
             )
 

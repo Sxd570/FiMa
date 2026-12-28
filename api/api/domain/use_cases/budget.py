@@ -30,13 +30,7 @@ logger = Logger(__name__)
 
 class BudgetUseCase:
     def __init__(self):
-        self.budget_database = None
-        self.user_id = None
-        self.date = None
-        self.budget_total_budget = 0
-        self.budget_total_spent = 0
-        self.budget_near_limit_count = 0
-        self.budget_over_limit_count = 0
+        self.budget_database = BudgetDatabase()
 
     def get_budget_overview(self, payload: GetBudgetOverviewPayload) -> GetBudgetOverviewResponse:
         log_context = {
@@ -47,38 +41,34 @@ class BudgetUseCase:
         logger.debug("Input received", log_context)
 
         try:
-            self.budget_database = BudgetDatabase()
-            self.user_id = payload.user_id
-            self.date = payload.date
-
             db_request = GetBudgetOverviewDBRequest(
-                user_id=self.user_id,
-                date=self.date
+                user_id=payload.user_id,
+                date=payload.date
             )
 
             total_budget = self.budget_database.get_total_budget(db_request=db_request)
             has_budgets = total_budget is not None
-            self.budget_total_budget = total_budget if has_budgets else 0
-            self.budget_total_spent = self.budget_database.get_total_spent(db_request=db_request)
-            self.budget_near_limit_count = self.budget_database.get_near_limit_count(db_request=db_request)
-            self.budget_over_limit_count = self.budget_database.get_over_limit_count(db_request=db_request)
+            budget_total_budget = total_budget if has_budgets else 0
+            budget_total_spent = self.budget_database.get_total_spent(db_request=db_request)
+            budget_near_limit_count = self.budget_database.get_near_limit_count(db_request=db_request)
+            budget_over_limit_count = self.budget_database.get_over_limit_count(db_request=db_request)
 
             response = GetBudgetOverviewResponse(
-                budget_total_budget=float(self.budget_total_budget),
-                budget_total_spent=float(self.budget_total_spent),
-                budget_near_limit_count=int(self.budget_near_limit_count),
-                budget_over_limit_count=int(self.budget_over_limit_count),
+                budget_total_budget=float(budget_total_budget),
+                budget_total_spent=float(budget_total_spent),
+                budget_near_limit_count=int(budget_near_limit_count),
+                budget_over_limit_count=int(budget_over_limit_count),
                 budget_remaining_amount=(
-                    float(self.budget_total_budget) - float(self.budget_total_spent)
+                    float(budget_total_budget) - float(budget_total_spent)
                     if has_budgets
                     else None
                 ),
                 budget_percentage_spent=(
-                    (float(self.budget_total_spent) / float(self.budget_total_budget) * 100)
-                    if self.budget_total_budget and self.budget_total_budget != 0
+                    (float(budget_total_spent) / float(budget_total_budget) * 100)
+                    if budget_total_budget and budget_total_budget != 0
                     else None
                 ),
-                budget_date=self.date
+                budget_date=payload.date
             )
 
             logger.debug("Response", {**log_context, "response": response})
@@ -96,17 +86,13 @@ class BudgetUseCase:
         logger.debug("Input received", log_context)
 
         try:
-            self.budget_database = BudgetDatabase()
-            self.user_id = payload.user_id
-            self.date = payload.date
-
             page_number = payload.page_number if payload.page_number else 1
             page_size = payload.page_size if payload.page_size else 10
             offset = (page_number - 1) * page_size
 
             db_request = GetBudgetsDBRequest(
-                user_id=self.user_id,
-                date=self.date,
+                user_id=payload.user_id,
+                date=payload.date,
                 limit=page_size + 1,
                 offset=offset
             )
@@ -139,14 +125,9 @@ class BudgetUseCase:
         logger.debug("Input received", log_context)
 
         try:
-            self.budget_database = BudgetDatabase()
-
-            self.user_id = payload.user_id
-            self.budget_id = payload.budget_id
-
             db_request = GetBudgetDBRequest(
-                user_id=self.user_id,
-                budget_id=self.budget_id
+                user_id=payload.user_id,
+                budget_id=payload.budget_id
             )
 
             budget = self.budget_database.get_budget_by_id(
@@ -175,8 +156,6 @@ class BudgetUseCase:
         logger.debug("Input received", log_context)
 
         try:
-            self.budget_database = BudgetDatabase()
-
             db_request = EditBudgetDetailDBRequest(
                 budget_id=payload.budget_id,
                 new_budget_limit=payload.new_budget_limit,
@@ -204,8 +183,6 @@ class BudgetUseCase:
         logger.debug("Input received", log_context)
 
         try:
-            self.budget_database = BudgetDatabase()
-
             db_request = DeleteBudgetDetailDBRequest(
                 user_id=payload.user_id,
                 budget_id=payload.budget_id
@@ -232,8 +209,6 @@ class BudgetUseCase:
         logger.debug("Input received", log_context)
 
         try:
-            self.budget_database = BudgetDatabase()
-
             user_id = payload.user_id
             budget_name = payload.name
             budget_allocated_amount = payload.budget_limit_amount
