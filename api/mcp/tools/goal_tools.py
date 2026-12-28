@@ -182,7 +182,7 @@ def create_goal(
     goal_target_amount: float = Field(
         ...,
         gt=1,
-        description="Amount to save; must be greater than 1. Stored as a whole number.",
+        description="Amount to save; a whole number greater than 1. Decimals are rejected.",
     ),
 ) -> CreateGoalResponse:
     """Creates a savings goal with nothing saved. Goal names are unique per user, ignoring
@@ -192,8 +192,8 @@ def create_goal(
         - user_id (str, UUID, required): ID of the user.
         - goal_name (str, required): Name of the goal, 1-100 characters.
         - goal_description (str, required): What the goal is for, 1-255 characters.
-        - goal_target_amount (float, required): Amount to save, greater than 1. Stored
-          as a whole number.
+        - goal_target_amount (int, required): Amount to save, a whole number greater
+          than 1. Decimals are rejected.
 
     Output:
         - status (str): "success", or "Goal already exists" when nothing was created.
@@ -281,14 +281,14 @@ def edit_goal(
     goal_target_amount: Optional[float] = Field(
         None,
         gt=1,
-        description="New target amount; must be greater than 1. Omit to keep the current target.",
+        description="New target amount; a whole number greater than 1. Decimals are rejected. Omit to keep the current target.",
     ),
     goal_current_amount: Optional[float] = Field(
         None,
         gt=1,
         description=(
-            "New total saved amount; replaces the existing value and must be "
-            "greater than 1. Omit to keep the current amount."
+            "New total saved amount; replaces the existing value and must be a "
+            "whole number greater than 1. Decimals are rejected. Omit to keep the current amount."
         ),
     ),
 ) -> EditGoalResponse:
@@ -303,10 +303,10 @@ def edit_goal(
           current one.
         - goal_description (str, optional): New description, 1-255 characters. Omit to
           keep the current one.
-        - goal_target_amount (float, optional): New target, greater than 1. Omit to keep
-          the current one.
-        - goal_current_amount (float, optional): New saved total, greater than 1.
-          Replaces the current amount; omit to keep it.
+        - goal_target_amount (int, optional): New target, a whole number greater than 1;
+          decimals are rejected. Omit to keep the current one.
+        - goal_current_amount (int, optional): New saved total, a whole number greater
+          than 1; decimals are rejected. Replaces the current amount; omit to keep it.
 
     Output:
         - status (str): "success" when the goal was changed.
@@ -346,7 +346,7 @@ def add_amount_to_goal(
     amount_to_add: float = Field(
         ...,
         gt=1,
-        description="Amount to add to the saved total; must be greater than 1. Stored as a whole number.",
+        description="Amount to add to the saved total; a whole number greater than 1. Decimals are rejected.",
     ),
 ) -> AddAmountToGoalResponse:
     """Adds a contribution to the saved total of a savings goal; the total may go above the
@@ -356,8 +356,8 @@ def add_amount_to_goal(
     Input:
         - user_id (str, UUID, required): ID of the user.
         - goal_id (str, UUID, required): ID of the goal.
-        - amount_to_add (float, required): Amount to add, greater than 1. Stored as a
-          whole number.
+        - amount_to_add (int, required): Amount to add, a whole number greater than 1.
+          Decimals are rejected.
 
     Output:
         - status (str): "success" when the amount was added.

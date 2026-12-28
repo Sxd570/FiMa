@@ -196,7 +196,7 @@ def edit_budget_limit(
     new_budget_limit: float = Field(
         ...,
         gt=1,
-        description="New spending limit; must be greater than 1. Stored as a whole number.",
+        description="New spending limit; a whole number greater than 1. Decimals are rejected.",
     ),
 ) -> EditBudgetLimitResponse:
     """Changes the spending limit of a budget and recalculates its near-limit and over-limit
@@ -206,8 +206,8 @@ def edit_budget_limit(
     Input:
         - user_id (str, UUID, required): ID of the user.
         - budget_id (str, UUID, required): ID of the budget.
-        - new_budget_limit (float, required): New limit, greater than 1. Stored as a
-          whole number.
+        - new_budget_limit (int, required): New limit, a whole number greater than 1.
+          Decimals are rejected.
 
     Output:
         - message (str): Confirmation that the limit was updated.
@@ -279,7 +279,7 @@ def create_budget(
     budget_limit: float = Field(
         ...,
         gt=1,
-        description="Spending limit for the month; must be greater than 1. Stored as a whole number.",
+        description="Spending limit for the month; a whole number greater than 1. Decimals are rejected.",
     ),
     budget_name: str = Field(..., description="Name of the budget, e.g. 'Groceries'."),
     budget_month: str = Field(
@@ -292,8 +292,8 @@ def create_budget(
 
     Input:
         - user_id (str, UUID, required): ID of the user.
-        - budget_limit (float, required): Spending limit, greater than 1. Stored as a
-          whole number.
+        - budget_limit (int, required): Spending limit, a whole number greater than 1.
+          Decimals are rejected.
         - budget_name (str, required): Name of the budget.
         - budget_month (str, required): Month of the budget, in 'YYYY-MM' format.
         - description (str, required): What the budget covers.

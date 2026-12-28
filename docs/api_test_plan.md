@@ -48,7 +48,7 @@ Severity for FAIL/WARN: **critical** (outage, data corruption or cross-user acce
 |---|---|---|---|
 | B-C1 | `POST /budget` | With and without `description` | 200, `budget_id`, row stored |
 | B-C2 | | **[crash]** Same name and month twice, then a normal request | 409; server stays healthy |
-| B-C3 | | Same name other month; case and space variants in same month | New month OK; variants treated as duplicates |
+| B-C3 | | Same name other month; case and space variants in same month | New month OK; case variants are duplicates, spacing variants are not |
 | B-C4 | | Empty or blank name; 255 chars, 256 chars **[crash]**; unicode; SQL-like text | Blank rejected; >255 gives 4xx; text stored literally |
 | B-C5 | | Month `2026-13`, `2026-00`, `abc`, `2026-1`, empty, `2026-12-01` **[crash]** | 4xx |
 | B-C6 | | Limit 0, negative, decimal, numeric string, non-numeric, null, int max, int max + 1 **[crash]**, NaN **[crash]** | Negative, non-numeric and overflow give 4xx; decimals kept or rejected, not silently rounded |

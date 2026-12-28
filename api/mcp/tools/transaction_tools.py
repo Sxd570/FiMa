@@ -124,7 +124,7 @@ def create_transaction(
     transaction_amount: float = Field(
         ...,
         gt=1,
-        description="Transaction amount; must be greater than 1. Stored as a whole number.",
+        description="Transaction amount; a whole number greater than 1. Decimals are rejected.",
     ),
     transaction_date: str = Field(
         ...,
@@ -140,8 +140,8 @@ def create_transaction(
         - budget_id (str, UUID, required): ID of the budget.
         - transaction_type (str, required): "expense" or "income".
         - transaction_info (str, required): Description, 1-255 characters.
-        - transaction_amount (float, required): Amount, greater than 1. Stored as a
-          whole number.
+        - transaction_amount (int, required): Amount, a whole number greater than 1.
+          Decimals are rejected.
         - transaction_date (str, required): Date of the transaction, 'YYYY-MM-DD'.
 
     Output:
