@@ -138,14 +138,14 @@ class UpdateGoalDetailRequest(BaseModel):
     )
     goal_target_amount: Optional[WholeAmount] = Field(
         None,
-        description="New target amount, as a whole amount; leave out to keep the current one",
+        description="New target amount; leave out to keep the current one",
         examples=[90000],
         gt=0,
         le=LimitConstants.KEY_MAX_AMOUNT.value,
     )
     goal_current_amount: Optional[WholeAmount] = Field(
         None,
-        description="New saved amount, as a whole amount; leave out to keep the current one",
+        description="New saved amount; leave out to keep the current one",
         examples=[25000],
         ge=0,
         le=LimitConstants.KEY_MAX_AMOUNT.value,

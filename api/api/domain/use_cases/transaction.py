@@ -76,6 +76,7 @@ class TransactionUseCase:
                         transaction_info=transaction.transaction_info,
                         transaction_amount=float(transaction.transaction_amount),
                         transaction_date=transaction.transaction_date,
+                        budget_id=transaction.budget_id,
                         budget_name=transaction.budget_name
                     ) for transaction in transactions_to_return
                 ],

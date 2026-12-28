@@ -196,7 +196,7 @@ def edit_budget_limit(
     new_budget_limit: float = Field(
         ...,
         gt=1,
-        description="New spending limit; a whole number greater than 1. Decimals are rejected.",
+        description="New spending limit; must be greater than 1.",
     ),
 ) -> EditBudgetLimitResponse:
     """Changes the spending limit of a budget and recalculates its near-limit and over-limit
@@ -206,8 +206,7 @@ def edit_budget_limit(
     Input:
         - user_id (str, UUID, required): ID of the user.
         - budget_id (str, UUID, required): ID of the budget.
-        - new_budget_limit (int, required): New limit, a whole number greater than 1.
-          Decimals are rejected.
+        - new_budget_limit (float, required): New limit, greater than 1.
 
     Output:
         - message (str): Confirmation that the limit was updated.
@@ -243,7 +242,7 @@ def delete_budget(
     ),
 ) -> DeleteBudgetResponse:
     """Permanently deletes a budget. This cannot be undone. Fails if the budget does not
-    exist for this user.
+    exist for this user, or if any transaction is recorded in it.
 
     Input:
         - user_id (str, UUID, required): ID of the user.
@@ -279,24 +278,26 @@ def create_budget(
     budget_limit: float = Field(
         ...,
         gt=1,
-        description="Spending limit for the month; a whole number greater than 1. Decimals are rejected.",
+        description="Spending limit for the month; must be greater than 1.",
     ),
-    budget_name: str = Field(..., description="Name of the budget, e.g. 'Groceries'."),
+    budget_name: str = Field(..., description="Name of the budget, 1-255 characters, e.g. 'Groceries'."),
     budget_month: str = Field(
         ..., description="Month the budget applies to, in 'YYYY-MM' format."
     ),
-    description: str = Field(..., description="Short description of what the budget covers."),
+    description: str = Field(..., description="What the budget covers, up to 255 characters."),
 ) -> CreateBudgetResponse:
     """Creates a monthly budget with nothing spent. A user can have only one budget with a
-    given name per month; creating a duplicate fails.
+    given name per month, ignoring case and surrounding spaces; creating a duplicate
+    fails.
 
     Input:
         - user_id (str, UUID, required): ID of the user.
-        - budget_limit (int, required): Spending limit, a whole number greater than 1.
-          Decimals are rejected.
-        - budget_name (str, required): Name of the budget.
+        - budget_limit (float, required): Spending limit, greater than 1.
+        - budget_name (str, required): Name of the budget, 1-255 characters. Surrounding
+          spaces are removed.
         - budget_month (str, required): Month of the budget, in 'YYYY-MM' format.
-        - description (str, required): What the budget covers.
+        - description (str, required): What the budget covers, up to 255 characters; may
+          be empty. It is not returned by any tool.
 
     Output:
         - message (str): Confirmation that the budget was created.

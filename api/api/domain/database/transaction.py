@@ -69,6 +69,7 @@ class TransactionDatabase(TransactionInterface):
                     Transaction.transaction_info,
                     Transaction.transaction_amount,
                     Transaction.transaction_date,
+                    Transaction.budget_id,
                     Budget.budget_name
                 ).outerjoin(
                     Budget,
@@ -102,6 +103,7 @@ class TransactionDatabase(TransactionInterface):
                     transactions=[
                         TransactionDetail(
                             transaction_id=transaction_id,
+                            budget_id=budget_id,
                             budget_name=budget_name,
                             transaction_type=transaction_type,
                             transaction_info=transaction_info,
@@ -114,6 +116,7 @@ class TransactionDatabase(TransactionInterface):
                             transaction_info,
                             transaction_amount,
                             transaction_date,
+                            budget_id,
                             budget_name
                         ) in results
                     ]

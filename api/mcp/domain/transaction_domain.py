@@ -56,6 +56,7 @@ class TransactionDomain:
             transactions = [
                 TransactionItem(
                     transaction_id=item.get(TransactionConstants.KEY_TRANSACTION_ID.value),
+                    budget_id=item.get(TransactionConstants.KEY_BUDGET_ID.value),
                     budget_name=item.get(TransactionConstants.KEY_BUDGET_NAME.value),
                     transaction_type=item.get(TransactionConstants.KEY_TRANSACTION_TYPE.value),
                     transaction_info=item.get(TransactionConstants.KEY_TRANSACTION_INFO.value),

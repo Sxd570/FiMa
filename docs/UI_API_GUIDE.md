@@ -85,7 +85,7 @@ An **income or expense** entry. Logging an expense automatically increases the l
 | Edit transaction | `PUT /transaction/{transaction_id}` | n/a | **Not implemented** (returns 501) |
 | Delete transaction | `DELETE /transaction/{transaction_id}` | n/a | **Not implemented** (returns 501) |
 
-**List item returns:** `transaction_id`, `budget_name` (category), `transaction_type`, `transaction_info` (description), `transaction_amount`, `transaction_date`. The list is newest first and includes `has_more`.
+**List item returns:** `transaction_id`, `budget_id`, `budget_name` (category), `transaction_type`, `transaction_info` (description), `transaction_amount`, `transaction_date`. The list is newest first and includes `has_more`.
 
 **Create returns:** `{message, transaction_id}`.
 

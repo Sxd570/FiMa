@@ -10,7 +10,8 @@ class TransactionType(str, Enum):
 
 class TransactionItem(BaseModel):
     transaction_id: Optional[UUID] = Field(None, description="Unique identifier of the transaction.")
-    budget_name: Optional[str] = Field(None, description="Name of the budget associated with the transaction.")
+    budget_id: Optional[UUID] = Field(None, description="ID of the budget associated with the transaction; null for income recorded without a budget.")
+    budget_name: Optional[str] = Field(None, description="Name of the budget associated with the transaction; null for income recorded without a budget.")
     transaction_type: Optional[TransactionType] = Field(None, description="Type of the transaction (e.g., 'expense', 'income').")
     transaction_info: Optional[str] = Field(None, max_length=255, description="Additional information about the transaction.")
     transaction_amount: Optional[float] = Field(None, description="Amount of the transaction.")

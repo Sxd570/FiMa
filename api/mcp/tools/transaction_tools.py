@@ -44,7 +44,9 @@ def get_transactions(
     ),
 ) -> GetTransactionsResponse:
     """List of a user's expenses and income, newest first, optionally narrowed by date range
-    and budget. Only transactions linked to a budget are included. Read-only.
+    and budget. Income recorded without a budget is included unless filtering by budget.
+    The list is empty when from_date is after to_date or the budget does not exist for
+    this user. Read-only.
 
     Input:
         - user_id (str, UUID, required): ID of the user.
@@ -60,7 +62,10 @@ def get_transactions(
     Output:
         - transactions (list): One entry for each transaction on the page.
             - transaction_id (str, UUID): ID of the transaction.
-            - budget_name (str): Name of its budget.
+            - budget_id (str or null, UUID): ID of its budget. Null for income recorded
+              without a budget.
+            - budget_name (str or null): Name of its budget. Null for income recorded
+              without a budget.
             - transaction_type (str): "expense" or "income".
             - transaction_info (str): Description of the transaction.
             - transaction_amount (float): Amount.
@@ -80,6 +85,7 @@ def get_transactions(
                 "transactions": [
                     {
                         "transaction_id": "c3d4e5f6-7777-8888-9999-aaaabbbbcccc",
+                        "budget_id": "a1b2c3d4-1111-2222-3333-444455556666",
                         "budget_name": "Groceries",
                         "transaction_type": "expense",
                         "transaction_info": "Weekly groceries",
@@ -124,7 +130,7 @@ def create_transaction(
     transaction_amount: float = Field(
         ...,
         gt=1,
-        description="Transaction amount; a whole number greater than 1. Decimals are rejected.",
+        description="Transaction amount; must be greater than 1.",
     ),
     transaction_date: str = Field(
         ...,
@@ -132,16 +138,17 @@ def create_transaction(
     ),
 ) -> CreateTransactionResponse:
     """Records an expense or income in a budget. An expense also adds to the budget's spent
-    total and updates its limit flags; income does not change the budget. No payment is
-    made. Each call creates a new entry.
+    total and updates its limit flags; income does not change the budget. The date is not
+    checked against the budget's month: an expense counts towards the budget whatever its
+    date. No payment is made. Each call creates a new entry. Fails if the budget does not
+    exist for this user.
 
     Input:
         - user_id (str, UUID, required): ID of the user.
         - budget_id (str, UUID, required): ID of the budget.
         - transaction_type (str, required): "expense" or "income".
         - transaction_info (str, required): Description, 1-255 characters.
-        - transaction_amount (int, required): Amount, a whole number greater than 1.
-          Decimals are rejected.
+        - transaction_amount (float, required): Amount, greater than 1.
         - transaction_date (str, required): Date of the transaction, 'YYYY-MM-DD'.
 
     Output:

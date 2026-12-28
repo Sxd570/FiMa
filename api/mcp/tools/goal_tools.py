@@ -182,18 +182,18 @@ def create_goal(
     goal_target_amount: float = Field(
         ...,
         gt=1,
-        description="Amount to save; a whole number greater than 1. Decimals are rejected.",
+        description="Amount to save; must be greater than 1.",
     ),
 ) -> CreateGoalResponse:
     """Creates a savings goal with nothing saved. Goal names are unique per user, ignoring
-    case and spaces.
+    case and spaces. The name a goal was created with stays taken after it is renamed,
+    until the goal is deleted.
 
     Input:
         - user_id (str, UUID, required): ID of the user.
         - goal_name (str, required): Name of the goal, 1-100 characters.
         - goal_description (str, required): What the goal is for, 1-255 characters.
-        - goal_target_amount (int, required): Amount to save, a whole number greater
-          than 1. Decimals are rejected.
+        - goal_target_amount (float, required): Amount to save, greater than 1.
 
     Output:
         - status (str): "success", or "Goal already exists" when nothing was created.
@@ -281,20 +281,21 @@ def edit_goal(
     goal_target_amount: Optional[float] = Field(
         None,
         gt=1,
-        description="New target amount; a whole number greater than 1. Decimals are rejected. Omit to keep the current target.",
+        description="New target amount; must be greater than 1. Omit to keep the current target.",
     ),
     goal_current_amount: Optional[float] = Field(
         None,
         gt=1,
         description=(
-            "New total saved amount; replaces the existing value and must be a "
-            "whole number greater than 1. Decimals are rejected. Omit to keep the current amount."
+            "New total saved amount; replaces the existing value and must be "
+            "greater than 1. Omit to keep the current amount."
         ),
     ),
 ) -> EditGoalResponse:
     """Changes the name, description, target or saved amount of a savings goal. Only the
     fields provided are changed, and whether the goal is reached is recalculated. Fails
-    if the goal does not exist for this user.
+    if the goal does not exist for this user, or if another goal already has the new
+    name, ignoring case.
 
     Input:
         - user_id (str, UUID, required): ID of the user.
@@ -303,10 +304,8 @@ def edit_goal(
           current one.
         - goal_description (str, optional): New description, 1-255 characters. Omit to
           keep the current one.
-        - goal_target_amount (int, optional): New target, a whole number greater than 1;
-          decimals are rejected. Omit to keep the current one.
-        - goal_current_amount (int, optional): New saved total, a whole number greater
-          than 1; decimals are rejected. Replaces the current amount; omit to keep it.
+        - goal_target_amount (float, optional): New target, greater than 1. Omit to keep the current one.
+        - goal_current_amount (float, optional): New saved total, greater than 1. Replaces the current amount; omit to keep it.
 
     Output:
         - status (str): "success" when the goal was changed.
@@ -346,18 +345,18 @@ def add_amount_to_goal(
     amount_to_add: float = Field(
         ...,
         gt=1,
-        description="Amount to add to the saved total; a whole number greater than 1. Decimals are rejected.",
+        description="Amount to add to the saved total; must be greater than 1.",
     ),
 ) -> AddAmountToGoalResponse:
     """Adds a contribution to the saved total of a savings goal; the total may go above the
     target. Only the stored records are updated, no money is moved. Each call adds again.
-    Fails if the goal does not exist for this user.
+    Fails if the goal does not exist for this user, or if the saved total would exceed
+    the largest supported amount.
 
     Input:
         - user_id (str, UUID, required): ID of the user.
         - goal_id (str, UUID, required): ID of the goal.
-        - amount_to_add (int, required): Amount to add, a whole number greater than 1.
-          Decimals are rejected.
+        - amount_to_add (float, required): Amount to add, greater than 1.
 
     Output:
         - status (str): "success" when the amount was added.

@@ -22,6 +22,7 @@ class GetTransactionDBRequest(BaseModel):
 
 class TransactionDetail(BaseModel):
     transaction_id: str = Field(..., description="Unique identifier for the transaction")
+    budget_id: Optional[str] = Field(None, description="ID of the budget; empty for income without a budget")
     budget_name: Optional[str] = Field(None, description="Name of the category; empty for income without a budget")
     transaction_type: str = Field(..., description="ID of the transaction type")
     transaction_info: str = Field(..., description="Information about the transaction")
