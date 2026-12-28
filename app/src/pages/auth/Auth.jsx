@@ -7,7 +7,7 @@ import Segmented from "../../components/Segmented";
 import useSubmit from "../../hooks/useSubmit";
 import ui from "../../components/ui.module.css";
 import styles from "./Auth.module.css";
-import { loginService, signUpService } from "../../services/auth";
+import { forgotPasswordService, loginService, signUpService } from "../../services/auth";
 import { EMAIL_INPUT, NAME_INPUT, NEW_PASSWORD_INPUT, USER_NAME_MAX } from "../../utils/limits";
 import { getUserId, startSession } from "../../utils/session";
 
@@ -34,7 +34,7 @@ const COPY = {
 };
 
 /** `mode` is "login" or "signup". Signing up also logs the new user in. */
-function AuthForm({ mode }) {
+function AuthForm({ mode, onForgot }) {
   const navigate = useNavigate();
   const copy = COPY[mode];
   const signup = mode === "signup";
@@ -88,12 +88,81 @@ function AuthForm({ mode }) {
       <button type="submit" className={`${ui.button} ${styles.submit}`} disabled={busy}>
         {busy ? copy.busy : copy.submit}
       </button>
+
+      {!signup && (
+        <button type="button" className={styles.linkButton} onClick={onForgot}>
+          Forgot your password?
+        </button>
+      )}
+    </form>
+  );
+}
+
+/** Resets the password for an email, then points back to log in. */
+function ResetForm({ onBack }) {
+  const [done, setDone] = useState(false);
+
+  const { busy, error, submit } = useSubmit(
+    ({ email, password }) => forgotPasswordService(email, password),
+    () => setDone(true),
+    "Couldn’t reset your password. Please try again."
+  );
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!busy) submit(Object.fromEntries(new FormData(e.currentTarget)));
+  };
+
+  if (done) {
+    return (
+      <div className={styles.form}>
+        <div className={styles.heading}>
+          <h2>Password updated</h2>
+          <p>Log in with your new password.</p>
+        </div>
+        <button type="button" className={`${ui.button} ${styles.submit}`} onClick={onBack}>
+          Back to log in
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form className={styles.form} onSubmit={handleSubmit}>
+      <div className={styles.heading}>
+        <h2>Reset your password</h2>
+        <p>Enter your email and a new password.</p>
+      </div>
+
+      {error && <Alert>{error}</Alert>}
+
+      <div className={styles.fields}>
+        <Field label="Email" name="email" {...EMAIL_INPUT} autoComplete="email" placeholder="you@example.com" />
+        <Field
+          label="New password"
+          name="password"
+          type="password"
+          required
+          {...NEW_PASSWORD_INPUT}
+          autoComplete="new-password"
+          placeholder="••••••••"
+        />
+      </div>
+
+      <button type="submit" className={`${ui.button} ${styles.submit}`} disabled={busy}>
+        {busy ? "Resetting…" : "Reset password"}
+      </button>
+
+      <button type="button" className={styles.linkButton} onClick={onBack}>
+        Back to log in
+      </button>
     </form>
   );
 }
 
 export default function Auth() {
   const [tab, setTab] = useState("login");
+  const [resetting, setResetting] = useState(false);
 
   if (getUserId()) return <Navigate to="/overview" replace />;
 
@@ -109,8 +178,14 @@ export default function Auth() {
 
       <main className={styles.panel}>
         <div className={styles.form}>
-          <Segmented role="tablist" label="Account" options={TABS} value={tab} onChange={setTab} onPage />
-          <AuthForm key={tab} mode={tab} />
+          {resetting ? (
+            <ResetForm onBack={() => setResetting(false)} />
+          ) : (
+            <>
+              <Segmented role="tablist" label="Account" options={TABS} value={tab} onChange={setTab} onPage />
+              <AuthForm key={tab} mode={tab} onForgot={() => setResetting(true)} />
+            </>
+          )}
         </div>
       </main>
     </div>

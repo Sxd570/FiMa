@@ -11,7 +11,10 @@ from domain.models.io_models.auth_io_models import (
     LoginResponse,
     SignupPayload,
     SignupDBRequest,
-    SignupResponse
+    SignupResponse,
+    ForgotPasswordPayload,
+    ForgotPasswordDBRequest,
+    ForgotPasswordResponse
 )
 from domain.exceptions import UserAlreadyExistsException, UserNotFoundException, InvalidCredentialsException
 
@@ -95,4 +98,34 @@ class AuthUseCase:
             raise e
         except Exception as e:
             logger.error(f"Signup usecase failed: {str(e)}")
+            raise e
+
+    def forgot_password(self, payload: ForgotPasswordPayload) -> ForgotPasswordResponse:
+        log_context = {
+            "layer": "use_case",
+            "function": "forgot_password",
+            # The new password is left out of the logs on purpose.
+            "input": {"user_email": payload.user_email},
+        }
+        logger.debug("Input received", log_context)
+
+        try:
+            # Store only the hash, same as signup.
+            encrypted_password = encrypt_password(payload.password)
+
+            db_payload = ForgotPasswordDBRequest(
+                user_email=payload.user_email,
+                password=encrypted_password
+            )
+
+            db_response = self.auth_database.update_password(
+                db_payload=db_payload
+            )
+
+            logger.debug("Response", {**log_context, "response": db_response})
+            return db_response
+        except UserNotFoundException as e:
+            raise e
+        except Exception as e:
+            logger.error(f"Forgot password usecase failed: {str(e)}")
             raise e

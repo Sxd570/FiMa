@@ -33,3 +33,22 @@ export const signUpService = async (username, email, password) => {
     throw error;
   }
 };
+
+/**
+ * POST /forgot-password → { user_id }. 404 when no account uses the email.
+ * PoC: this resets the password for anyone who knows the email; ownership isn't verified.
+ */
+export const forgotPasswordService = async (email, password) => {
+  try {
+    const response = await client.post("/forgot-password", {
+      user_email: email,
+      password: password,
+    });
+    return response.data;
+  } catch (error) {
+    if (error.response?.status === 404) {
+      error.userMessage = "No account found with this email.";
+    }
+    throw error;
+  }
+};

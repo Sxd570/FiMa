@@ -65,3 +65,30 @@ class SignupDBRequest(BaseModel):
 
 class SignupResponse(BaseModel):
     user_id: str = Field(..., description="Unique identifier for the newly created user")
+
+
+class ForgotPasswordRequest(BaseModel):
+    user_email: str = Field(
+        ...,
+        description="Email of the account whose password is being reset",
+        examples=["jane@example.com"],
+    )
+    password: str = Field(
+        ...,
+        description="New password for the account, in plain text",
+        examples=["MyNewPassw0rd!"],
+    )
+
+
+class ForgotPasswordPayload(BaseModel):
+    user_email: str = Field(..., description="Email of the user")
+    password: str = Field(..., description="New plain-text password")
+
+
+class ForgotPasswordDBRequest(BaseModel):
+    user_email: str = Field(..., description="Email of the user")
+    password: str = Field(..., description="Encrypted password to store")
+
+
+class ForgotPasswordResponse(BaseModel):
+    user_id: str = Field(..., description="Id of the user whose password was reset")

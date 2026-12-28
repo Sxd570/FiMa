@@ -113,3 +113,46 @@ class AuthDatabase(AuthInterface):
         except Exception as e:
             logger.error(f"Error during login: {str(e)}")
             raise e
+
+    def update_password(self, db_payload: ForgotPasswordDBRequest) -> ForgotPasswordResponse:
+        log_context = {
+            "layer": "database",
+            "function": "update_password",
+            "input": {"user_email": db_payload.user_email},
+        }
+        logger.debug("Input received", log_context)
+
+        try:
+            user_email = db_payload.user_email
+            password = db_payload.password
+
+            filter_group = [
+                User.user_email == user_email,
+            ]
+
+            with self.mysql_db.get_session() as self.db_session:
+
+                user = self.db_session.query(
+                    User
+                ).filter(
+                    *filter_group
+                ).first()
+
+                if not user:
+                    logger.warning(f"Password reset failed for email: {user_email}")
+                    raise UserNotFoundException(detail="User not found")
+
+                user.user_password = password
+                self.db_session.commit()
+
+                response = ForgotPasswordResponse(
+                    user_id=user.user_id
+                )
+
+                logger.debug("Response", {**log_context, "response": response})
+                return response
+        except UserNotFoundException as e:
+            raise e
+        except Exception as e:
+            logger.error(f"Error during password reset: {str(e)}")
+            raise e

@@ -7,7 +7,10 @@ from domain.models.io_models.auth_io_models import (
     SignupRequest,
     SignupPayload,
     LoginResponse,
-    SignupResponse
+    SignupResponse,
+    ForgotPasswordRequest,
+    ForgotPasswordPayload,
+    ForgotPasswordResponse
 )
 from domain.exceptions import UserAlreadyExistsException, UserNotFoundException, InvalidCredentialsException
 
@@ -90,4 +93,39 @@ async def signup(request: SignupRequest) -> SignupResponse:
         raise e
     except Exception as e:
         logger.error(f"Signup failed: {str(e)}")
+        raise e
+
+
+@router.post(
+    "/forgot-password",
+    response_model=ForgotPasswordResponse,
+    description="Reset an account's password, identified by email. PoC: ownership of the email is not verified."
+)
+async def forgot_password(request: ForgotPasswordRequest) -> ForgotPasswordResponse:
+    log_context = {
+        "layer": "router",
+        "function": "forgot_password",
+        # The new password is left out of the logs on purpose.
+        "input": {"user_email": request.user_email},
+    }
+    logger.info("Input received", log_context)
+
+    try:
+        payload = ForgotPasswordPayload(
+            user_email=request.user_email,
+            password=request.password
+        )
+
+        auth = AuthUseCase()
+
+        response = auth.forgot_password(
+            payload=payload
+        )
+
+        logger.debug("Response", {**log_context, "response": response})
+        return response
+    except UserNotFoundException as e:
+        raise e
+    except Exception as e:
+        logger.error(f"Forgot password failed: {str(e)}")
         raise e

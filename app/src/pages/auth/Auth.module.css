@@ -95,3 +95,25 @@
   border-radius: 12px;
   font-size: 16px;
 }
+
+/* "Forgot your password?" / "Back to log in": a plain text action under the button. */
+.linkButton {
+  align-self: center;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.linkButton:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+
+.linkButton:focus-visible {
+  outline: 1px solid var(--accent-text);
+  outline-offset: 2px;
+  border-radius: 6px;
+}

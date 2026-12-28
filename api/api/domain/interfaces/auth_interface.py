@@ -14,3 +14,10 @@ class AuthInterface(ABC):
         Register a new user and return a response containing user details and token.
         """
         pass
+
+    @abstractmethod
+    def update_password(self, db_payload):
+        """
+        Replace a user's stored password, looked up by email, and return the user id.
+        """
+        pass
