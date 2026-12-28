@@ -1,75 +1,182 @@
-.summary {
-  margin: 0;
-  font-size: 14px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
 .filters {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   gap: 12px;
+  padding: 16px 20px;
 }
 
-.categorySelect {
-  width: auto;
-  min-width: 200px;
-  height: 46px;
-  border-color: var(--border);
-  border-radius: 10px;
+.filters > div {
+  flex: 1 1 160px;
 }
 
+.filters input,
+.filters select {
+  padding: 0 10px;
+  font-size: 14px;
+}
+
+/* As tall as its rows, up to the space left in the window; then the rows scroll. */
 .list {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 1;
+  min-height: 0;
   overflow: hidden;
 }
 
-.dayHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 24px;
-  background: var(--surface-hover);
-  border-bottom: 1px solid var(--border);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--muted);
+.scroll {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
 }
 
-.row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 24px;
+.scroll:focus-visible {
+  outline-offset: -2px;
+}
+
+.rows {
+  position: relative;
+  min-width: 760px;
+}
+
+.table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 44px;
+  padding: 0;
+  background: var(--surface-2);
+  /* A real border would scroll away from a sticky cell. */
+  box-shadow: inset 0 -1px var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.table td {
+  height: 56px;
+  padding: 0;
   border-bottom: 1px solid var(--divider);
 }
 
-.row:hover {
-  background: var(--surface-hover);
+.table tr:last-child td {
+  border-bottom: 0;
 }
 
-.rowText {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.table th:first-child,
+.table td:first-child {
+  width: 150px;
+  padding-left: 20px;
 }
 
-.note {
-  font-size: 14px;
-  font-weight: 500;
+.table th:nth-child(3) {
+  width: 170px;
+}
+
+.table th:nth-child(4) {
+  width: 120px;
+}
+
+.table th:last-child,
+.table td:last-child {
+  width: 160px;
+  padding-right: 20px;
+  text-align: right;
+}
+
+.date {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.table .info {
+  padding-right: 12px;
   overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.meta {
-  font-size: 13px;
+/* Long budget names are cut off before the next column. */
+.budget > span {
+  display: inline-block;
+  max-width: calc(100% - 12px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+.none {
   color: var(--muted);
 }
 
 .amount {
   font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.income {
+  color: var(--accent-text);
+}
+
+/* Rows stay in place while the next result loads. */
+.scroll[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.problem {
+  padding: 20px;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 48px 24px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.empty strong {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+  min-height: 48px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Add transaction dialog */
+.amountInput {
+  min-height: 52px;
+  padding: 0 14px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
 }

@@ -1,215 +1,191 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { Search } from "lucide-react";
-import styles from "./Transaction.module.css";
+import { useLayoutEffect, useRef, useState } from "react";
+import Chip from "../../components/Chip";
+import Field from "../../components/Field";
+import Icon from "../../components/Icon";
+import LoadError from "../../components/LoadError";
+import LoadMoreTrigger from "../../components/LoadMoreTrigger";
+import PageHeader from "../../components/PageHeader";
+import AddTransaction from "./AddTransaction";
+import useBudgets from "./useBudgets";
+import useTransactions from "./useTransactions";
 import ui from "../../components/ui.module.css";
-import MonthPicker from "../../components/MonthPicker";
-import { ErrorState, LoadingState } from "../../components/PageState";
-import CategoryIcon from "../../utils/CategoryIcon";
-import { useApp } from "../../store/appProvider";
-import { getTransactions } from "../../services/transaction";
-import { apiErrorMessage } from "../../utils/apiError";
-import { dayHeading, formatMoney, formatSigned, monthLabel, monthRange } from "../../utils/format";
+import styles from "./Transaction.module.css";
+import { formatMoney, fullDate, monthLabel, monthRange, shiftMonth, todayISO } from "../../utils/format";
 
-const TYPES = [
-  { value: "all", label: "All" },
-  { value: "expense", label: "Expenses" },
-  { value: "income", label: "Income" },
-];
-
-// Enough for a month of personal transactions; the API has no upper cap on limit.
-const MONTH_LIMIT = 1000;
+const NO_FILTERS = { from: "", to: "", budget: "", type: "" };
+const MAX_BUDGET_MONTHS = 12;
 
 /**
- * Every transaction in the selected month, newest first, grouped by day.
- * The header search box (?q=) and the type and category filters work on the
- * loaded month. Editing and deleting aren't offered: those API endpoints
- * aren't implemented yet.
+ * Months whose budgets the filter offers, newest first and joined with commas:
+ * the ones in the date range, up to a year back from its end.
  */
-export default function Transaction() {
-  const { user, month, setMonth, refreshKey } = useApp();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const query = (searchParams.get("q") || "").trim().toLowerCase();
-  const [type, setType] = useState("all");
-  const [category, setCategory] = useState("all");
-  const [state, setState] = useState({ status: "loading", items: [], error: "" });
-
-  const load = useCallback(async () => {
-    setState((s) => ({ ...s, status: s.items.length ? "refreshing" : "loading", error: "" }));
-    try {
-      const data = await getTransactions(user.userId, { ...monthRange(month), limit: MONTH_LIMIT });
-      setState({ status: "ready", items: data.transactions || [], error: "" });
-    } catch (err) {
-      setState({ status: "error", items: [], error: apiErrorMessage(err, "Couldn't load your transactions.") });
-    }
-  }, [user.userId, month]);
-
-  useEffect(() => {
-    load();
-  }, [load, refreshKey]);
-
-  const categories = useMemo(
-    () => [...new Set(state.items.map((t) => t.budget_name))].sort((a, b) => a.localeCompare(b)),
-    [state.items]
-  );
-
-  // A category from another month may not exist in this one.
-  const activeCategory = category !== "all" && !categories.includes(category) ? "all" : category;
-
-  const shown = useMemo(
-    () =>
-      state.items.filter(
-        (t) =>
-          (type === "all" || t.transaction_type === type) &&
-          (activeCategory === "all" || t.budget_name === activeCategory) &&
-          (!query ||
-            t.transaction_info.toLowerCase().includes(query) ||
-            t.budget_name.toLowerCase().includes(query))
-      ),
-    [state.items, type, activeCategory, query]
-  );
-
-  const groups = useMemo(() => {
-    const byDate = new Map();
-    shown.forEach((t) => {
-      if (!byDate.has(t.transaction_date)) byDate.set(t.transaction_date, []);
-      byDate.get(t.transaction_date).push(t);
-    });
-    return [...byDate.entries()]
-      .sort(([a], [b]) => (a < b ? 1 : -1))
-      .map(([date, rows]) => ({
-        date,
-        rows,
-        net: rows.reduce((sum, t) => sum + (t.transaction_type === "income" ? t.transaction_amount : -t.transaction_amount), 0),
-      }));
-  }, [shown]);
-
-  let spent = 0;
-  let received = 0;
-  shown.forEach((t) => {
-    if (t.transaction_type === "income") received += t.transaction_amount;
-    else spent += t.transaction_amount;
-  });
-
-  const filtered = type !== "all" || activeCategory !== "all" || !!query;
-  const clearFilters = () => {
-    setType("all");
-    setCategory("all");
-    setSearchParams({}, { replace: true });
-  };
-
-  let body;
-  if (state.status === "loading") {
-    body = <LoadingState label="Loading transactions…" />;
-  } else if (state.status === "error") {
-    body = <ErrorState message={state.error} onRetry={load} />;
-  } else if (state.items.length === 0) {
-    body = (
-      <div className={ui.state}>
-        <span className={ui.stateTitle}>No transactions in {monthLabel(month)}</span>
-        <span className={ui.stateText}>Use Add transaction to record one, or pick another month.</span>
-      </div>
-    );
-  } else if (groups.length === 0) {
-    body = (
-      <div className={ui.state}>
-        <span className={ui.stateIcon}>
-          <Search size={22} aria-hidden="true" />
-        </span>
-        <span className={ui.stateTitle}>No transactions found</span>
-        <span className={ui.stateText}>Try a different search or clear the filters.</span>
-        <button type="button" className={ui.btnSecondary} onClick={clearFilters}>
-          Clear filters
-        </button>
-      </div>
-    );
-  } else {
-    body = groups.map((group) => (
-      <div key={group.date}>
-        <div className={styles.dayHeader}>
-          <span>{dayHeading(group.date)}</span>
-          <span className="tabular">{formatSigned(group.net, group.net >= 0)}</span>
-        </div>
-        {group.rows.map((t) => {
-          const isIncome = t.transaction_type === "income";
-          return (
-            <div key={t.transaction_id} className={styles.row}>
-              <span className={ui.categoryIcon}>
-                <CategoryIcon name={t.budget_name} />
-              </span>
-              <div className={styles.rowText}>
-                <span className={styles.note}>{t.transaction_info}</span>
-                <span className={styles.meta}>{t.budget_name}</span>
-              </div>
-              <span className={`${isIncome ? ui.amountIncome : ui.amountExpense} ${styles.amount}`}>
-                {formatSigned(t.transaction_amount, isIncome)}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    ));
+function budgetMonths({ from, to }) {
+  const first = from.slice(0, 7);
+  let month = (to || (from > todayISO() ? from : todayISO())).slice(0, 7);
+  const months = [month];
+  while (first && month > first && months.length < MAX_BUDGET_MONTHS) {
+    month = shiftMonth(month, -1);
+    months.push(month);
   }
+  return months.join(",");
+}
+
+function Row({ transaction: t }) {
+  const income = t.transaction_type === "income";
 
   return (
-    <div className={ui.page}>
-      <div className={ui.pageHeader}>
-        <div className={ui.pageHeading}>
-          <h1 className={ui.pageTitle}>Transactions</h1>
-          <p className={ui.pageSubtitle}>Every rupee in and out, newest first.</p>
-        </div>
-        {state.status !== "loading" && state.status !== "error" && (
-          <p className={styles.summary}>
-            {shown.length} {shown.length === 1 ? "transaction" : "transactions"} · {formatMoney(spent)} spent ·{" "}
-            {formatMoney(received)} received
-          </p>
-        )}
+    <tr>
+      <td className={styles.date}>{fullDate(t.transaction_date)}</td>
+      <td className={styles.info} title={t.transaction_info}>
+        {t.transaction_info}
+      </td>
+      <td className={styles.budget} title={t.budget_name ?? undefined}>
+        {t.budget_name ? <Chip>{t.budget_name}</Chip> : <span className={styles.none}>—</span>}
+      </td>
+      <td>
+        <Chip tone={income ? "ok" : "neutral"}>{income ? "Income" : "Expense"}</Chip>
+      </td>
+      <td className={income ? `${styles.amount} ${styles.income}` : styles.amount}>
+        {income && "+"}
+        {formatMoney(t.transaction_amount)}
+      </td>
+    </tr>
+  );
+}
+
+/** Scrolls inside the card, under a fixed heading row. `children` goes after the last row. */
+function Table({ transactions, page, reloading, children }) {
+  const scrollRef = useRef(null);
+
+  // A new first page is a new list, so start it from the top.
+  useLayoutEffect(() => {
+    if (page === 1) scrollRef.current.scrollTop = 0;
+  }, [transactions, page]);
+
+  return (
+    <div
+      ref={scrollRef}
+      role="region"
+      aria-label="Transaction list"
+      tabIndex={0}
+      aria-busy={reloading}
+      className={styles.scroll}
+    >
+      <div className={styles.rows}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Description</th>
+              <th scope="col">Budget</th>
+              <th scope="col">Type</th>
+              <th scope="col">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {transactions.map((t) => (
+              <Row key={t.transaction_id} transaction={t} />
+            ))}
+          </tbody>
+        </table>
+        {children}
       </div>
+    </div>
+  );
+}
 
-      <section aria-label="Filters" className={styles.filters}>
-        <div role="group" aria-label="Type" className={ui.segmentedOnSurface}>
-          {TYPES.map((t) => (
-            <button
-              key={t.value}
-              type="button"
-              aria-pressed={type === t.value}
-              className={type === t.value ? ui.segmentActive : ui.segment}
-              onClick={() => setType(t.value)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+function Empty({ loading }) {
+  return (
+    <div className={styles.empty}>
+      {loading ? (
+        <span>Loading transactions…</span>
+      ) : (
+        <>
+          <strong>No transactions found</strong>
+          <span>Try a wider date range, or clear the filters.</span>
+        </>
+      )}
+    </div>
+  );
+}
 
-        <label htmlFor="cat-filter" className="visually-hidden">
-          Category
-        </label>
-        <select
-          id="cat-filter"
-          className={`${ui.select} ${styles.categorySelect}`}
-          value={activeCategory}
-          onChange={(e) => setCategory(e.target.value)}
-        >
-          <option value="all">All categories</option>
-          {categories.map((c) => (
-            <option key={c} value={c}>
-              {c}
+export default function Transaction() {
+  const [filters, setFilters] = useState(() => ({ ...NO_FILTERS, ...monthRange(todayISO().slice(0, 7)) }));
+  const [adding, setAdding] = useState(false);
+
+  const { transactions, page, hasMore, loading, loadingMore, error, loadMore, retry, reload } = useTransactions(filters);
+  const months = budgetMonths(filters);
+  const { budgets, failed: budgetsFailed } = useBudgets(months);
+  const count = transactions.length;
+
+  const filterProps = (name) => ({
+    value: filters[name],
+    onChange: (e) => {
+      const next = { ...filters, [name]: e.target.value };
+      // The chosen budget may not be offered for the new dates.
+      if (budgetMonths(next) !== months) next.budget = "";
+      setFilters(next);
+    },
+  });
+
+  const handleAdded = () => {
+    setAdding(false);
+    reload();
+  };
+
+  return (
+    <>
+      <PageHeader title="Transactions" subtitle="Every rupee in and out, newest first.">
+        <button type="button" className={`${ui.button} ${ui.buttonLarge}`} onClick={() => setAdding(true)}>
+          <Icon name="plus" strokeWidth={2.2} />
+          Add transaction
+        </button>
+      </PageHeader>
+
+      <div role="group" aria-label="Filters" className={`${ui.card} ${styles.filters}`}>
+        <Field label="From" type="date" max={filters.to || undefined} {...filterProps("from")} />
+        <Field label="To" type="date" min={filters.from || undefined} {...filterProps("to")} />
+        <Field label="Budget" {...filterProps("budget")}>
+          <option value="">{budgetsFailed ? "Couldn’t load budgets" : "All budgets"}</option>
+          {budgets.map((b) => (
+            <option key={b.budget_id} value={b.budget_id}>
+              {months.includes(",") ? `${b.budget_name} · ${monthLabel(b.month)}` : b.budget_name}
             </option>
           ))}
-        </select>
+        </Field>
+        <Field label="Type" {...filterProps("type")}>
+          <option value="">All types</option>
+          <option value="income">Income</option>
+          <option value="expense">Expense</option>
+        </Field>
+        <button type="button" className={ui.buttonGhost} onClick={() => setFilters(NO_FILTERS)}>
+          Clear
+        </button>
+      </div>
 
-        <MonthPicker month={month} onChange={setMonth} />
-
-        {filtered && (
-          <button type="button" className={ui.btnGhost} onClick={clearFilters}>
-            Clear filters
-          </button>
+      <section aria-label="Transactions" className={`${ui.card} ${styles.list}`}>
+        {count > 0 && (
+          <Table transactions={transactions} page={page} reloading={loading && !loadingMore}>
+            {hasMore && !loading && !error && <LoadMoreTrigger onReach={loadMore} />}
+          </Table>
+        )}
+        {count === 0 && !error && <Empty loading={loading} />}
+        {error && (
+          <div className={styles.problem}>
+            <LoadError message={error} onRetry={retry} />
+          </div>
+        )}
+        {count > 0 && !error && (
+          <div className={styles.footer}>
+            <span aria-live="polite">
+              Showing {count} {count === 1 ? "transaction" : "transactions"}
+            </span>
+            {loadingMore && <span>Loading more…</span>}
+          </div>
         )}
       </section>
 
-      <section aria-label="Transaction list" className={`${ui.card} ${styles.list}`}>
-        {body}
-      </section>
-    </div>
+      {adding && <AddTransaction onClose={() => setAdding(false)} onAdded={handleAdded} />}
+    </>
   );
 }

@@ -1,137 +1,215 @@
 .summary {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px 48px;
+  padding: 24px 28px;
+  border-radius: 16px;
+  background: var(--accent-deep);
+  color: var(--on-accent);
 }
 
-.stat {
+.summaryLabel {
+  font-size: 14px;
+  color: var(--on-accent-deep-muted);
+}
+
+.saved {
+  flex: 2 1 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.savedAmount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 15px;
+  color: var(--on-accent-deep-muted);
+}
+
+.savedAmount strong {
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--on-accent);
+}
+
+.counts {
+  flex: 1 1 200px;
+  display: flex;
+  gap: 40px;
+}
+
+.counts > div {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.statDivided {
-  padding-left: 24px;
-  border-left: 1px solid var(--border);
-}
-
-.statLabel {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--muted);
-}
-
-.statValue {
+.counts strong {
+  font-family: var(--font-display);
   font-size: 28px;
   font-weight: 600;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
 }
 
+/* ---------- Tabs ---------- */
+
+.tabs {
+  align-self: flex-start;
+}
+
+.tabs > button {
+  min-width: 120px;
+}
+
+.count {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--subtle-2);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+[aria-selected="true"] > .count {
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
+}
+
+/* ---------- Goal cards ---------- */
+
+/* At most three columns, so the cards fill wide screens. */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(300px, (100% - 32px) / 3), 1fr));
   gap: 16px;
 }
 
-.goalCard {
+.goal {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
+  padding: 20px;
 }
 
-.cardTop {
+.goalTop {
   display: flex;
-  align-items: flex-start;
-  gap: 14px;
+  align-items: center;
+  gap: 16px;
 }
 
-.cardTitleWrap {
-  flex: 1 1 auto;
+.menu {
+  align-self: flex-start;
+}
+
+.ring {
+  position: relative;
+  flex: none;
+  width: 76px;
+  height: 76px;
+}
+
+.ring span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.ringTrack,
+.ringFill {
+  fill: none;
+  stroke: var(--track);
+  stroke-width: 8;
+}
+
+.ringFill {
+  stroke: var(--accent);
+  stroke-linecap: round;
+}
+
+.goalText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  overflow-wrap: anywhere;
 }
 
-.cardTitle {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 600;
-}
-
-.cardSub {
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.cardProgress {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.cardAmounts {
+.goalName {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
 }
 
-.cardSaved {
-  font-size: 24px;
+.goalName h3 {
+  font-size: 16px;
   font-weight: 600;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
 }
 
-.cardOf {
+.goalText p {
   font-size: 14px;
+  line-height: 1.4;
   color: var(--muted);
-  font-variant-numeric: tabular-nums;
 }
 
-.cardFooter {
-  margin-top: auto;
+.amounts {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding-top: 16px;
+  gap: 4px 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.amounts strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.remaining {
+  color: var(--text-3);
+}
+
+.addRow {
+  display: flex;
+  margin-top: auto;
+  padding-top: 10px;
   border-top: 1px solid var(--divider);
 }
 
-.cardActions {
-  display: flex;
-  gap: 8px;
+.addButton {
+  padding: 0 14px;
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
 }
 
-.hint {
-  font-size: 13px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.quick {
+.addForm {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-end;
   gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--divider);
 }
 
-.optional {
-  font-weight: 400;
-  color: var(--muted);
+.addForm > div {
+  flex: 1;
 }
 
-@media (max-width: 560px) {
-  .grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.addForm > [role="alert"] {
+  flex: 1 0 100%;
+}
 
-  .statDivided {
-    padding-left: 0;
-    border-left: 0;
-  }
+.addForm button {
+  padding: 0 14px;
 }

@@ -6,6 +6,8 @@
  * isn't useful to a person, so those fall back to `fallback`.
  */
 export function apiErrorMessage(error, fallback = "Something went wrong. Please try again.") {
+  // Set by a service when the API reports a problem without an error status.
+  if (error?.userMessage) return error.userMessage;
   if (!error?.response) {
     return "Can't reach the server. Check that the API is running and try again.";
   }

@@ -1,162 +1,152 @@
 .summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 32px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 20px 32px;
+  padding: 20px 24px;
 }
 
-.summaryMain {
-  flex: 2 1 360px;
+.summary > div {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 6px;
 }
 
-.summaryLabel {
+.summary > div > span {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.summary strong {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.summary small {
+  font-family: var(--font);
   font-size: 14px;
   font-weight: 500;
   color: var(--muted);
 }
 
-.summaryValueRow {
+.summary .positive {
+  color: var(--accent-text);
+}
+
+.summary .negative {
+  color: var(--danger-text);
+}
+
+.alerts {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
+  gap: 6px;
 }
 
-.summaryValue {
-  font-size: 36px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
-
-.negative {
-  color: var(--danger);
-}
-
-.summaryOf {
-  font-size: 15px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.summaryStats {
-  flex: 1 1 360px;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.stat {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-left: 16px;
-  border-left: 1px solid var(--border);
-}
-
-.statLabel {
+.alerts > * {
   font-size: 13px;
-  color: var(--muted);
 }
 
-.statValue {
-  font-size: 20px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 16px;
-}
-
-.budgetCard {
+.listHeader {
   display: flex;
-  flex-direction: column;
-  gap: 20px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.cardTop {
+.sort {
   display: flex;
-  align-items: flex-start;
-  gap: 14px;
-}
-
-.cardTitleWrap {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.cardTitle {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 600;
-}
-
-.cardSub {
-  font-size: 13px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.cardProgress {
-  display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 10px;
 }
 
-.cardAmounts {
+.sort label {
+  flex: none;
+  font-size: 14px;
+  color: var(--text-3);
+}
+
+.sort select {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* At most three columns, so the cards fill wide screens. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(290px, (100% - 32px) / 3), 1fr));
+  gap: 16px;
+}
+
+.budget {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+}
+
+.budgetTop {
+  display: flex;
+  align-items: center;
   gap: 8px;
 }
 
-.cardSpent {
-  font-size: 24px;
+.budgetTop h3 {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 16px;
   font-weight: 600;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
 }
 
-.cardPct {
+.spent {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   font-size: 14px;
   color: var(--muted);
-  font-variant-numeric: tabular-nums;
 }
 
-.cardFooter {
+.spent strong {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.budgetBottom {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding-top: 16px;
-  border-top: 1px solid var(--divider);
+  gap: 8px;
+  font-size: 14px;
 }
 
-.overText {
-  font-size: 13px;
+.remaining {
+  color: var(--text-3);
+}
+
+.remaining[data-state="warn"] {
   font-weight: 600;
-  color: var(--danger);
-  font-variant-numeric: tabular-nums;
+  color: var(--warn-text);
 }
 
-.leftText {
-  font-size: 13px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
+.remaining[data-state="over"] {
+  font-weight: 600;
+  color: var(--danger-text);
 }
 
-@media (max-width: 560px) {
-  .grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.percent {
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+/* Edit limit dialog */
+.limitInput {
+  min-height: 48px;
+  padding: 0 14px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
 }

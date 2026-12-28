@@ -1,43 +1,50 @@
 import client from "./client";
 
-/** GET /goals/overview/{user_id} → { total_goals_count, total_goals_completed, total_amount_saved, total_goal_amount } */
-export const getGoalsOverview = async (userId) => {
-  const response = await client.get(`/goals/overview/${userId}`);
+/** GET /goal/overview → { total_goals_count, total_goals_completed, total_amount_saved, total_goal_amount } */
+export const getGoalsOverview = async ({ signal } = {}) => {
+  const response = await client.get("/goal/overview", { signal });
   return response.data;
 };
 
-/**
- * GET /goals/{user_id}?limit&offset
- * → { goal_details: [{ goal_id, goal_name, goal_description, goal_target_amount, goal_current_amount,
- *     goal_remaining_amount, goal_percentage, is_goal_reached }], has_more }
- */
-export const getGoals = async (userId, limit = 100, offset = 0) => {
-  const response = await client.get(`/goals/${userId}`, { params: { limit, offset } });
-  return response.data;
-};
-
-/**
- * POST /goals/{user_id} → { status }
- * status is "success", or "Goal already exists" (still a 200) when the user has a goal with
- * the same name, ignoring case and spaces. The goal starts with nothing saved.
- */
-export const createGoal = async (userId, { goal_name, goal_description, goal_target_amount }) => {
-  const response = await client.post(`/goals/${userId}`, {
-    goal_name,
-    // The API marks this optional, but its database layer requires a string.
-    goal_description: goal_description || "",
-    goal_target_amount,
+/** GET /goal?page_number&page_size → { goals: [{ goal_id, goal_name }], has_more } */
+export const getGoals = async ({ pageNumber = 1, pageSize = 1000, signal } = {}) => {
+  const response = await client.get("/goal", {
+    params: { page_number: pageNumber, page_size: pageSize },
+    signal,
   });
   return response.data;
 };
 
-/** PUT /goals/{user_id} → { status }. Only the fields sent are changed; reached is recalculated. */
+/**
+ * GET /goal/{goal_id}
+ * → { goal_id, goal_name, goal_description, goal_target_amount, goal_current_amount,
+ *     goal_remaining_amount, goal_percentage, is_goal_reached }
+ */
+export const getGoal = async (goalId, { signal } = {}) => {
+  const response = await client.get(`/goal/${goalId}`, { signal });
+  return response.data;
+};
+
+/**
+ * POST /goal → { status }. The goal starts with nothing saved.
+ * A name that is taken still answers 200, with the status "Goal already exists", so that becomes an error here.
+ */
+export const createGoal = async ({ goal_name, goal_description, goal_target_amount }) => {
+  const response = await client.post("/goal", { goal_name, goal_description, goal_target_amount });
+  if (response.data.status !== "success") {
+    const error = new Error(response.data.status);
+    error.userMessage = "This name is already taken by a goal, or was used by one you renamed. Choose another.";
+    throw error;
+  }
+  return response.data;
+};
+
+/** PUT /goal/{goal_id} → { status }. Only the fields sent are changed. 409 if another goal has the name. */
 export const editGoal = async (
-  userId,
-  { goal_id, goal_name, goal_description, goal_target_amount, goal_current_amount }
+  goalId,
+  { goal_name, goal_description, goal_target_amount, goal_current_amount }
 ) => {
-  const response = await client.put(`/goals/${userId}`, {
-    goal_id,
+  const response = await client.put(`/goal/${goalId}`, {
     goal_name,
     goal_description,
     goal_target_amount,
@@ -46,17 +53,14 @@ export const editGoal = async (
   return response.data;
 };
 
-/** DELETE /goals/{user_id} with body { goal_id } → { status, goal_id } */
-export const deleteGoal = async (userId, goalId) => {
-  const response = await client.delete(`/goals/${userId}`, { data: { goal_id: goalId } });
+/** PATCH /goal/{goal_id} → { status }. Adds to what is already saved. */
+export const addMoneyToGoal = async (goalId, amount) => {
+  const response = await client.patch(`/goal/${goalId}`, { amount_to_add: amount });
   return response.data;
 };
 
-/** PATCH /goals/{user_id} with { goal_id, amount_to_add } → { status }. amount_to_add must be a whole number. */
-export const addAmountToGoal = async (userId, goalId, amount) => {
-  const response = await client.patch(`/goals/${userId}`, {
-    goal_id: goalId,
-    amount_to_add: Math.round(amount),
-  });
+/** DELETE /goal/{goal_id} → { status, goal_id } */
+export const deleteGoal = async (goalId) => {
+  const response = await client.delete(`/goal/${goalId}`);
   return response.data;
 };

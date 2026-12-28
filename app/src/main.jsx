@@ -4,10 +4,5 @@ import "./styles/global.css";
 // tweaks to a shared class (same specificity) come later and win.
 import "./components/ui.module.css";
 import App from "./App.jsx";
-import { AppProvider } from "./store/appProvider";
 
-createRoot(document.getElementById("root")).render(
-  <AppProvider>
-    <App />
-  </AppProvider>
-);
+createRoot(document.getElementById("root")).render(<App />);

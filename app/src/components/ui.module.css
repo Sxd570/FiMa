@@ -1,17 +1,10 @@
-/* ─── Page header ─────────────────────────────────────── */
-.page {
-  max-width: 1200px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
+/* ---------- Page ---------- */
 
 .pageHeader {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  align-items: flex-end;
   gap: 16px;
 }
 
@@ -22,14 +15,13 @@
 }
 
 .pageTitle {
-  margin: 0;
-  font-size: 30px;
+  font-family: var(--font-display);
+  font-size: 32px;
   font-weight: 600;
   letter-spacing: -0.02em;
 }
 
 .pageSubtitle {
-  margin: 0;
   font-size: 15px;
   color: var(--muted);
 }
@@ -41,560 +33,572 @@
   gap: 12px;
 }
 
-/* ─── Cards ───────────────────────────────────────────── */
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-}
-
-.cardPadded {
-  composes: card;
-  padding: 24px;
-}
-
-.sectionHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
+  border-radius: 14px;
 }
 
 .sectionTitle {
-  margin: 0;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
 }
 
-.link {
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-  color: var(--primary-hover);
+/*
+ * The part of a page that scrolls while everything above it stays put. It runs to
+ * the bottom of the window, with its scrollbar in the page's right margin.
+ */
+@media (min-height: 641px) {
+  .scrollArea {
+    flex: 1 1 0;
+    align-content: start;
+    min-height: 0;
+    margin: 0 -24px -48px 0;
+    padding: 0 14px 48px 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+  }
 }
 
-.link:hover {
-  color: #1A3A91;
+/* Reaches above the end of the list, so the next page loads before the end is in view. */
+.loadMoreTrigger {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 300px;
+  max-height: 100%;
+  pointer-events: none;
 }
 
-/* ─── Buttons ─────────────────────────────────────────── */
-.btn {
-  height: 44px;
-  padding: 0 16px;
-  border-radius: var(--radius-sm);
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
+/* ---------- Buttons ---------- */
+
+.button,
+.buttonSecondary,
+.buttonDanger,
+.buttonGhost {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
   white-space: nowrap;
-  text-decoration: none;
+  transition: filter 0.12s, background-color 0.12s;
 }
 
-.btn:disabled {
-  cursor: not-allowed;
+.button {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.buttonDanger {
+  background: var(--danger);
+  color: var(--on-accent);
+}
+
+.button:disabled,
+.buttonDanger:disabled,
+.buttonSecondary:disabled {
+  cursor: default;
   opacity: 0.6;
 }
 
-.btnPrimary {
-  composes: btn;
-  border: 0;
-  background: var(--primary);
-  color: #FFFFFF;
+.button:hover,
+.buttonDanger:hover {
+  filter: brightness(1.1);
 }
 
-.btnPrimary:hover:not(:disabled) {
-  background: var(--primary-hover);
-  color: #FFFFFF;
-}
-
-.btnSecondary {
-  composes: btn;
+.buttonSecondary {
+  padding: 0 16px;
   border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--text-2);
 }
 
-.btnSecondary:hover:not(:disabled) {
-  background: var(--surface-hover);
+.buttonSecondary:hover {
+  background: var(--subtle);
 }
 
-.btnSmall {
-  height: 40px;
+.buttonGhost {
   padding: 0 14px;
-}
-
-.btnGhost {
-  composes: btn;
-  border: 0;
   background: transparent;
-  color: var(--primary-hover);
+  color: var(--accent-text);
 }
 
-.btnGhost:hover:not(:disabled) {
-  background: var(--primary-soft);
+.buttonGhost:hover {
+  background: var(--accent-soft);
 }
 
-.btnDanger {
-  composes: btn;
-  border: 0;
-  background: transparent;
-  color: var(--danger);
-  padding: 0 14px;
+/* The main action in a page header. */
+.buttonLarge {
+  border-radius: 12px;
+  font-size: 15px;
 }
 
-.btnDanger:hover:not(:disabled) {
-  background: var(--danger-soft);
-}
-
-.iconButton {
-  flex: 0 0 40px;
-  width: 40px;
-  height: 40px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.iconButton:hover:not(:disabled) {
-  background: var(--track);
-  color: var(--text);
-}
-
-.iconButton:disabled {
-  cursor: not-allowed;
-  opacity: 0.4;
-}
+/* ---------- Chips and bars ---------- */
 
 .chip {
-  min-height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--text-2);
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--subtle);
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
-.chip:hover {
-  border-color: var(--primary);
-  color: var(--primary-hover);
+.chip[data-tone="ok"] {
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
 }
 
-.chipSelected {
-  composes: chip;
-  border-color: var(--primary);
-  background: var(--primary-soft);
-  color: var(--primary-hover);
+.chip[data-tone="warn"] {
+  background: var(--warn-soft);
+  color: var(--warn-soft-text);
+}
+
+.chip[data-tone="over"] {
+  background: var(--danger-soft);
+  color: var(--danger-soft-text);
+}
+
+.bar {
+  --fill: var(--accent);
+  height: 8px;
+  border-radius: 4px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.barThin {
+  height: 6px;
+}
+
+.bar[data-tone="warn"] {
+  --fill: var(--warn);
+}
+
+.bar[data-tone="over"] {
+  --fill: var(--danger);
+}
+
+/* On the deep accent panel. */
+.bar[data-tone="light"] {
+  --fill: var(--on-accent);
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.barFill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--fill);
+}
+
+/* ---------- Month picker ---------- */
+
+.monthPicker {
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.monthPicker button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--text-3);
+}
+
+.monthPicker button:hover {
+  background: var(--subtle);
+}
+
+.monthPicker span {
+  min-width: 128px;
+  text-align: center;
+  font-size: 15px;
   font-weight: 600;
 }
 
-/* Two or three mutually exclusive options (Expense/Income, All/Expenses/Income). */
+/* ---------- Segmented control ---------- */
+
 .segmented {
-  display: inline-grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  display: flex;
   gap: 4px;
   padding: 4px;
-  background: var(--track);
-  border-radius: 10px;
+  border-radius: 12px;
+  background: var(--subtle);
 }
 
-.segmentedOnSurface {
-  composes: segmented;
-  background: var(--surface);
-  border: 1px solid var(--border);
+.segmentedOnPage {
+  background: var(--tabbar);
 }
 
 .segment {
-  height: 36px;
-  padding: 0 14px;
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 9px;
   background: transparent;
-  color: var(--muted);
+  color: var(--text-3);
   font-size: 14px;
   font-weight: 500;
-  cursor: pointer;
+  white-space: nowrap;
 }
 
 .segment:hover {
   color: var(--text);
 }
 
-.segmentActive {
-  composes: segment;
+.segmentOn {
   background: var(--surface);
+  box-shadow: var(--shadow-raised);
   color: var(--text);
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.1);
 }
 
-.segmentedOnSurface .segmentActive {
-  background: var(--primary-soft);
-  color: var(--primary-hover);
-  box-shadow: none;
+.segmentedOnPage .segment {
+  font-size: 15px;
 }
 
-/* ─── Form fields ─────────────────────────────────────── */
+.segmentedSmall {
+  gap: 2px;
+  padding: 3px;
+  border-radius: 11px;
+}
+
+.segmentedSmall .segment {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+/* ---------- Form ---------- */
+
 .form {
   display: flex;
   flex-direction: column;
+  gap: 16px;
+}
+
+.fieldRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.fieldRow > * {
+  flex: 1 1 150px;
 }
 
 .field {
   display: flex;
   flex-direction: column;
   gap: 6px;
-}
-
-.fieldRow {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  min-width: 0;
 }
 
 .label {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.optional {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.hint {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
 }
 
 .input {
   width: 100%;
-  height: 44px;
+  min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  font-size: 15px;
+  border-radius: 10px;
+  background: var(--surface);
   color: var(--text);
-  background: var(--surface);
+  font-size: 15px;
 }
 
-.input:disabled {
-  background: var(--surface-hover);
+.input::placeholder {
   color: var(--muted);
 }
 
-.inputInvalid {
-  composes: input;
-  border-color: var(--danger-border);
-}
-
-.select {
-  composes: input;
-  font-size: 14px;
-}
-
-.moneyField {
+/* Password input with a show/hide button at its end. */
+.inputWrap {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 56px;
-  padding: 0 16px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
 }
 
-.moneyField:focus-within {
-  outline: 2px solid var(--primary);
-  outline-offset: -1px;
+.inputWrap .input {
+  flex: 1;
+  padding-right: 46px;
 }
 
-.moneySymbol {
-  font-size: 24px;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.moneyInput {
-  flex: 1 1 auto;
-  min-width: 0;
+.revealButton {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
   height: 100%;
   border: 0;
+  border-radius: 0 10px 10px 0;
   background: transparent;
-  font-size: 24px;
-  font-weight: 600;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-
-.moneyInput:focus {
-  outline: none;
-}
-
-.hint {
-  margin: 0;
-  font-size: 13px;
   color: var(--muted);
 }
 
-.fieldError {
-  margin: 0;
-  font-size: 13px;
-  color: var(--danger);
+.revealButton:hover {
+  color: var(--text);
 }
 
-.formError {
-  margin: 0;
+.revealButton:focus-visible {
+  outline: 1px solid var(--accent-text);
+  outline-offset: -2px;
+}
+
+.input:focus {
+  border-color: var(--accent-text);
+  outline: 1px solid var(--accent-text);
+  outline-offset: 0;
+}
+
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--danger-soft);
+  color: var(--danger-soft-text);
   font-size: 14px;
-  color: var(--danger);
+  line-height: 1.45;
 }
 
-/* ─── Dialog ──────────────────────────────────────────── */
+.loadError {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 40px 24px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.notice strong {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* ---------- Dialog ---------- */
+
 .overlay {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: rgba(16, 24, 40, 0.5);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: 24px;
+  background: rgba(17, 24, 39, 0.45);
 }
 
 .dialog {
-  width: 480px;
-  max-width: 100%;
-  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-height: calc(100vh - 48px);
+  padding: 24px;
   overflow-y: auto;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: 16px;
   box-shadow: var(--shadow-dialog);
-  display: flex;
-  flex-direction: column;
-  color: var(--text);
+}
+
+.dialog:focus {
+  outline: none;
 }
 
 .dialogHeader {
   display: flex;
+  align-items: flex-start;
   justify-content: space-between;
-  align-items: center;
   gap: 12px;
-  padding: 24px 24px 0;
+}
+
+.dialogHeading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .dialogTitle {
-  margin: 0;
-  font-size: 18px;
+  font-family: var(--font-display);
+  font-size: 22px;
   font-weight: 600;
 }
 
-.dialogBody {
-  padding: 20px 24px 24px;
+.dialogSubtitle {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.dialogClose {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px -8px -8px 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.dialogClose:hover {
+  background: var(--subtle);
+}
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.dangerBadge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+.confirmBody {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 6px;
 }
 
-.dialogFooter {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px 24px;
-  border-top: 1px solid var(--border);
+.confirmTitle {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
 }
 
-.dialogFooterEnd {
-  margin-left: auto;
-  display: flex;
-  gap: 12px;
-}
-
-/* ─── Toast ───────────────────────────────────────────── */
-.toast {
-  position: fixed;
-  right: 24px;
-  bottom: 24px;
-  z-index: 60;
-  min-height: 44px;
-  padding: 10px 16px;
-  border-radius: 10px;
-  background: var(--text);
-  color: #FFFFFF;
+.confirmText {
   font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-3);
+}
+
+/* ---------- Menu ---------- */
+
+.menuRoot {
+  position: relative;
+  flex: none;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 200px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-menu);
+}
+
+.menuItem {
   display: flex;
   align-items: center;
   gap: 10px;
-  box-shadow: 0 12px 24px -4px rgba(16, 24, 40, 0.2);
-}
-
-/* ─── Status badges ───────────────────────────────────── */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.badgeOver {
-  composes: badge;
-  background: var(--danger-soft);
-  color: var(--danger);
-}
-
-.badgeNear {
-  composes: badge;
-  background: var(--warning-soft);
-  color: var(--warning);
-}
-
-.badgeOk {
-  composes: badge;
-  background: var(--success-soft);
-  color: var(--success);
-}
-
-/* ─── Progress ────────────────────────────────────────── */
-.track {
-  height: 8px;
-  border-radius: 999px;
-  background: var(--track);
-  overflow: hidden;
-}
-
-.trackLarge {
-  composes: track;
-  height: 10px;
-}
-
-.bar {
-  height: 100%;
-  border-radius: 999px;
-}
-
-/* ─── Month switcher ──────────────────────────────────── */
-.monthPicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 46px;
-  padding: 0 4px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-}
-
-.monthLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 150px;
-  justify-content: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
   font-size: 14px;
   font-weight: 500;
-  color: var(--text-2);
+  text-align: left;
 }
 
-/* ─── Loading, empty and error states ─────────────────── */
-.state {
-  padding: 56px 24px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  text-align: center;
+.menuItem:hover {
+  background: var(--subtle);
 }
 
-.stateDashed {
-  composes: state;
-  background: var(--surface);
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius);
-  padding: 48px 24px;
+.menuItemDanger {
+  color: var(--danger-text);
 }
 
-.stateIcon {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  background: var(--track);
-  color: var(--muted);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* The three-dot button in the corner of a card. */
+.cardMenu {
+  margin: -10px -12px -10px 0;
 }
 
-.stateTitle {
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.stateText {
-  max-width: 420px;
-  font-size: 14px;
-  color: var(--muted);
-}
-
-.inlineEmpty {
-  margin: 0;
-  font-size: 14px;
-  color: var(--muted);
-}
-
-/* ─── Shared bits ─────────────────────────────────────── */
-.categoryIcon {
-  flex: 0 0 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: var(--track);
-  color: var(--text-2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.categoryIconLarge {
-  flex: 0 0 44px;
+.cardMenuButton {
+  display: grid;
+  place-items: center;
+  width: 44px;
   height: 44px;
-  border-radius: 12px;
-  background: var(--primary-soft);
-  color: var(--primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-3);
 }
 
-.amountIncome {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--success);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.amountExpense {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-@media (max-width: 560px) {
-  .fieldRow {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .pageTitle {
-    font-size: 26px;
-  }
+.cardMenuButton:hover,
+.cardMenuButton[aria-expanded="true"] {
+  background: var(--subtle);
 }

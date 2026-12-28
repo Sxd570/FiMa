@@ -1,26 +1,29 @@
 import client from "./client";
 
 /**
- * GET /transactions/{user_id}?limit&offset&from_date&to_date&budget_id
- * → { transactions: [{ transaction_id, budget_name, transaction_type, transaction_info,
+ * GET /transaction?page_number&page_size&from_date&to_date&budget_id&transaction_type
+ * → { transactions: [{ transaction_id, budget_id, budget_name, transaction_type, transaction_info,
  *     transaction_amount, transaction_date }], has_more }
- * Newest first. Dates are inclusive "YYYY-MM-DD". Only transactions linked to a budget are returned.
+ * Newest first. Dates are inclusive "YYYY-MM-DD". Income can have no budget (null id and name).
  */
-export const getTransactions = async (userId, params) => {
-  const response = await client.get(`/transactions/${userId}`, { params });
+export const getTransactions = async (params, { signal } = {}) => {
+  const response = await client.get("/transaction", { params, signal });
   return response.data;
 };
 
 /**
- * POST /transactions/{user_id} → { message, transaction_id }
- * An expense adds its amount to the budget's spent total; income doesn't change the budget.
+ * POST /transaction → { message, transaction_id }
+ * An expense needs a budget_id and adds its amount to that budget's spent total.
  * (The API's update and delete transaction endpoints aren't implemented yet.)
  */
-export const createTransaction = async (
-  userId,
-  { budget_id, transaction_type, transaction_info, transaction_amount, transaction_date }
-) => {
-  const response = await client.post(`/transactions/${userId}`, {
+export const createTransaction = async ({
+  budget_id,
+  transaction_type,
+  transaction_info,
+  transaction_amount,
+  transaction_date,
+}) => {
+  const response = await client.post("/transaction", {
     budget_id,
     transaction_type,
     transaction_info,

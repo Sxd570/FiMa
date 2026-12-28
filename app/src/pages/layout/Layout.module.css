@@ -1,0 +1,105 @@
+/* The app fills the window: the header and navigation stay put and .main scrolls. */
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  flex: none;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 64px;
+  padding: 0 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.profileButton {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
+}
+
+.profileButton[aria-expanded="true"] {
+  box-shadow: 0 0 0 3px var(--ring);
+}
+
+.body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.nav {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 220px;
+  padding: 24px 16px;
+  overflow-y: auto;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--text-3);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.link:hover {
+  background: var(--subtle);
+}
+
+.linkActive,
+.linkActive:hover {
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
+  font-weight: 600;
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  padding: 32px 40px 48px;
+  overflow-y: auto;
+}
+
+/* Only a page's own scroll area gives up height (see .scrollArea in ui.module.css). */
+:where(.main) > * {
+  flex-shrink: 0;
+}
+
+/* In a very short window the fixed parts leave no room for a scroll area, so the whole page scrolls. */
+@media (max-height: 640px) {
+  .shell {
+    height: auto;
+    min-height: 100vh;
+  }
+
+  .main {
+    overflow-y: visible;
+  }
+}

@@ -1,205 +1,118 @@
 import { useState } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
-import { Wallet } from "lucide-react";
-import styles from "./Auth.module.css";
+import { Navigate, useNavigate } from "react-router-dom";
+import Alert from "../../components/Alert";
+import Field from "../../components/Field";
+import Logo from "../../components/Logo";
+import Segmented from "../../components/Segmented";
+import useSubmit from "../../hooks/useSubmit";
 import ui from "../../components/ui.module.css";
+import styles from "./Auth.module.css";
 import { loginService, signUpService } from "../../services/auth";
-import { knownName, rememberName, useApp } from "../../store/appProvider";
-import { apiErrorMessage } from "../../utils/apiError";
-import { nameFromEmail } from "../../utils/format";
+import { EMAIL_INPUT, NAME_INPUT, NEW_PASSWORD_INPUT, USER_NAME_MAX } from "../../utils/limits";
+import { getUserId, startSession } from "../../utils/session";
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MIN_PASSWORD = 8;
+const TABS = [
+  { value: "login", label: "Log in" },
+  { value: "signup", label: "Sign up" },
+];
 
-/** Log in, or create an account. Both store the user_id the API returns. */
-export default function Auth() {
-  const { user, login } = useApp();
+const COPY = {
+  login: {
+    heading: "Welcome back",
+    subheading: "Log in to see this month’s budgets.",
+    submit: "Log in",
+    busy: "Logging in…",
+    fallback: "Couldn’t log you in. Please try again.",
+  },
+  signup: {
+    heading: "Create your account",
+    subheading: "It takes less than a minute.",
+    submit: "Create account",
+    busy: "Creating account…",
+    fallback: "Couldn’t create your account. Try a different name, or try again later.",
+  },
+};
+
+/** `mode` is "login" or "signup". Signing up also logs the new user in. */
+function AuthForm({ mode }) {
   const navigate = useNavigate();
-  const location = useLocation();
-  const [mode, setMode] = useState("login");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [remember, setRemember] = useState(true);
-  const [tried, setTried] = useState(false);
-  const [error, setError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const copy = COPY[mode];
+  const signup = mode === "signup";
 
-  if (user) {
-    return <Navigate to="/overview" replace />;
-  }
+  const { busy, error, submit } = useSubmit(
+    async ({ name, email, password }) => {
+      const user = signup ? await signUpService(name.trim(), email, password) : await loginService(email, password);
+      startSession(user.user_id);
+    },
+    () => navigate("/overview", { replace: true }),
+    copy.fallback
+  );
 
-  const isSignup = mode === "signup";
-  const trimmedEmail = email.trim();
-  const nameInvalid = tried && isSignup && !name.trim();
-  const emailInvalid = tried && !EMAIL_RE.test(trimmedEmail);
-  const passwordInvalid = tried && (isSignup ? password.length < MIN_PASSWORD : password.length === 0);
-
-  const switchMode = () => {
-    setMode(isSignup ? "login" : "signup");
-    setTried(false);
-    setError("");
-  };
-
-  const submit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    setTried(true);
-    setError("");
-    const valid =
-      EMAIL_RE.test(trimmedEmail) &&
-      (isSignup ? password.length >= MIN_PASSWORD && name.trim() : password.length > 0);
-    if (!valid) return;
-
-    setSubmitting(true);
-    try {
-      let userId;
-      let displayName;
-      if (isSignup) {
-        displayName = name.trim();
-        ({ user_id: userId } = await signUpService(displayName, trimmedEmail, password));
-        rememberName(trimmedEmail, displayName);
-      } else {
-        ({ user_id: userId } = await loginService(trimmedEmail, password));
-        displayName = knownName(trimmedEmail) || nameFromEmail(trimmedEmail);
-      }
-      login({ userId, email: trimmedEmail, name: displayName }, remember);
-      navigate(location.state?.from?.pathname || "/overview", { replace: true });
-    } catch (err) {
-      const status = err?.response?.status;
-      if (!isSignup && status === 401) {
-        setError("That email and password don't match. Check them and try again.");
-      } else if (isSignup && status === 409) {
-        setError("An account with this email already exists. Log in instead.");
-      } else {
-        setError(apiErrorMessage(err, isSignup ? "Couldn't create your account. Please try again." : "Couldn't log you in. Please try again."));
-      }
-      setSubmitting(false);
-    }
+    if (!busy) submit(Object.fromEntries(new FormData(e.currentTarget)));
   };
 
   return (
-    <div className={styles.page}>
-      <div className={styles.brand}>
-        <span className={styles.brandMark}>
-          <Wallet size={22} aria-hidden="true" />
-        </span>
-        <span className={styles.brandName}>FiMa</span>
+    <form className={styles.form} onSubmit={handleSubmit}>
+      <div className={styles.heading}>
+        <h2>{copy.heading}</h2>
+        <p>{copy.subheading}</p>
       </div>
 
-      <main className={styles.card}>
-        <form className={styles.form} onSubmit={submit} noValidate aria-labelledby="auth-title">
-          <div className={styles.heading}>
-            <h1 id="auth-title" className={styles.title}>
-              {isSignup ? "Create your account" : "Log in to your account"}
-            </h1>
-            <p className={styles.subtitle}>
-              {isSignup ? "Track spending, budgets and goals in one place." : "Welcome back. Enter your details to continue."}
-            </p>
-          </div>
+      {error && <Alert>{error}</Alert>}
 
-          {isSignup && (
-            <div className={ui.field}>
-              <label htmlFor="name" className={ui.label}>
-                Name
-              </label>
-              <input
-                id="name"
-                type="text"
-                autoComplete="name"
-                placeholder="Your name"
-                className={nameInvalid ? ui.inputInvalid : ui.input}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                aria-invalid={nameInvalid}
-                aria-describedby={nameInvalid ? "name-err" : undefined}
-              />
-              {nameInvalid && (
-                <span id="name-err" className={ui.fieldError}>
-                  Enter your name.
-                </span>
-              )}
-            </div>
-          )}
+      <div className={styles.fields}>
+        {signup && (
+          <Field
+            label="Name"
+            name="name"
+            {...NAME_INPUT}
+            maxLength={USER_NAME_MAX}
+            autoComplete="name"
+            placeholder="Your name"
+          />
+        )}
+        <Field label="Email" name="email" {...EMAIL_INPUT} autoComplete="email" placeholder="you@example.com" />
+        <Field
+          label="Password"
+          name="password"
+          type="password"
+          required
+          {...(signup && NEW_PASSWORD_INPUT)}
+          autoComplete={signup ? "new-password" : "current-password"}
+          placeholder="••••••••"
+        />
+      </div>
 
-          <div className={ui.field}>
-            <label htmlFor="email" className={ui.label}>
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              className={emailInvalid ? ui.inputInvalid : ui.input}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              aria-invalid={emailInvalid}
-              aria-describedby={emailInvalid ? "email-err" : undefined}
-            />
-            {emailInvalid && (
-              <span id="email-err" className={ui.fieldError}>
-                Enter a valid email address, like name@example.com.
-              </span>
-            )}
-          </div>
+      <button type="submit" className={`${ui.button} ${styles.submit}`} disabled={busy}>
+        {busy ? copy.busy : copy.submit}
+      </button>
+    </form>
+  );
+}
 
-          <div className={ui.field}>
-            <label htmlFor="password" className={ui.label}>
-              Password
-            </label>
-            <div className={styles.passwordWrap}>
-              <input
-                id="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete={isSignup ? "new-password" : "current-password"}
-                placeholder={isSignup ? `At least ${MIN_PASSWORD} characters` : "Enter your password"}
-                className={`${passwordInvalid ? ui.inputInvalid : ui.input} ${styles.passwordInput}`}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                aria-invalid={passwordInvalid}
-                aria-describedby={passwordInvalid ? "pw-err" : undefined}
-              />
-              <button
-                type="button"
-                className={styles.showButton}
-                onClick={() => setShowPassword((s) => !s)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                aria-pressed={showPassword}
-              >
-                {showPassword ? "Hide" : "Show"}
-              </button>
-            </div>
-            {passwordInvalid && (
-              <span id="pw-err" className={ui.fieldError}>
-                {isSignup ? `Use at least ${MIN_PASSWORD} characters.` : "Enter your password."}
-              </span>
-            )}
-          </div>
+export default function Auth() {
+  const [tab, setTab] = useState("login");
 
-          <label className={styles.remember}>
-            <input type="checkbox" checked={remember} onChange={() => setRemember((r) => !r)} />
-            Keep me logged in on this device
-          </label>
+  if (getUserId()) return <Navigate to="/overview" replace />;
 
-          {error && (
-            <p role="alert" className={ui.formError}>
-              {error}
-            </p>
-          )}
+  return (
+    <div className={styles.page}>
+      <section className={styles.intro}>
+        <Logo onDeep />
+        <div className={styles.pitch}>
+          <h1>Know where every rupee goes.</h1>
+          <p>Set monthly budgets, log what you spend, and watch your savings goals fill up.</p>
+        </div>
+      </section>
 
-          <button type="submit" className={`${ui.btnPrimary} ${styles.submit}`} disabled={submitting}>
-            {submitting ? (isSignup ? "Creating account…" : "Logging in…") : isSignup ? "Create account" : "Log in"}
-          </button>
-        </form>
+      <main className={styles.panel}>
+        <div className={styles.form}>
+          <Segmented role="tablist" label="Account" options={TABS} value={tab} onChange={setTab} onPage />
+          <AuthForm key={tab} mode={tab} />
+        </div>
       </main>
-
-      <p className={styles.switch}>
-        {isSignup ? "Already have an account?" : "Don't have an account?"}{" "}
-        <button type="button" className={styles.switchButton} onClick={switchMode}>
-          {isSignup ? "Log in" : "Sign up"}
-        </button>
-      </p>
     </div>
   );
 }
