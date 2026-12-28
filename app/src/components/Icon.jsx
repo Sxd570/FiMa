@@ -64,6 +64,8 @@ const PATHS = {
   plus: <path d="M12 5v14M5 12h14" />,
   previous: <path d="M15 18l-6-6 6-6" />,
   next: <path d="M9 18l6-6-6-6" />,
+  plug: <path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0zM12 17v5" />,
+  guide: <path d="M12 6v15M12 6c-2-2-5-2-9-2v14c4 0 7 0 9 3 2-3 5-3 9-3V4c-4 0-7 0-9 2z" />,
   eye: (
     <>
       <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />

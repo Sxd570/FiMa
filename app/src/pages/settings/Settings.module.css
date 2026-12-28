@@ -1,13 +1,60 @@
-.section {
+/* A fixed height, so the dialog keeps its size when the section changes. */
+.layout {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding-top: 20px;
+  height: min(590px, calc(100vh - 160px));
+  margin: 0 -24px -24px;
   border-top: 1px solid var(--divider);
 }
 
-.section + .section {
-  margin-top: 4px;
+.nav {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 210px;
+  padding: 16px 12px;
+  border-right: 1px solid var(--divider);
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.navItem:hover {
+  background: var(--subtle);
+}
+
+.navItem[aria-current],
+.navItem[aria-current]:hover {
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
+  font-weight: 600;
+}
+
+.section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px 24px 24px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.section > * {
+  flex-shrink: 0;
 }
 
 .heading {
@@ -56,18 +103,12 @@
   font: 400 13px/1.55 var(--font-mono);
 }
 
-.appsTitle {
-  margin-top: 8px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
 .steps {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 20px;
-  border: 1.5px dashed var(--border-strong);
+  gap: 10px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface-2);
 }
@@ -77,8 +118,44 @@
   font-weight: 600;
 }
 
-.steps span {
+.stepsList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+.stepsList li {
   font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-3);
+}
+
+.steps code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: 400 12px/1.5 var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.stepsNote {
+  font-size: 12px;
   line-height: 1.5;
   color: var(--muted);
+}
+
+.stepsBlock {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: 400 12px/1.55 var(--font-mono);
+  white-space: pre;
+  overflow-x: auto;
 }
