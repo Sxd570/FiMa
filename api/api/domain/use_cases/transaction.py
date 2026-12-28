@@ -38,7 +38,7 @@ class TransactionUseCase:
         logger.debug("Input received", log_context)
 
         try:
-            self.user_id = payload.user_id
+            user_id = payload.user_id
 
             filters = {}
             if payload.from_date:
@@ -55,7 +55,7 @@ class TransactionUseCase:
             offset = (page_number - 1) * page_size
 
             db_request = GetTransactionDBRequest(
-                user_id=self.user_id,
+                user_id=user_id,
                 filters=filters,
                 limit=page_size + 1,
                 offset=offset
