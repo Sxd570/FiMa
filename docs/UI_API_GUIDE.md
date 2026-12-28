@@ -1,6 +1,18 @@
 # FiMa: API Guide for UI Design
 
-Audience: UI designers. This describes what data each domain returns, what it means, and which operations are supported. (Penny AI chat is intentionally excluded for now.)
+Audience: UI designers and developers building the FiMa web app.
+
+## What we are building
+
+FiMa is a minimalist, manual-first personal finance tracker. People record every income and expense themselves, to stay intentional about their money. There are no bank connections or automatic imports.
+
+The app lets a user:
+
+- **Set monthly budgets** for spending categories they name themselves, and see which are close to or over their limit.
+- **Record transactions** (income and expenses); each expense counts against a budget.
+- **Track savings goals** with a target and the amount saved so far.
+
+This guide describes what data each domain returns, what it means, and which operations are supported.
 
 **Base URL:** `http://localhost:8000/api/v1`
 
@@ -80,7 +92,7 @@ An **income or expense** entry. Logging an expense automatically increases the l
 
 | Operation | Endpoint | Input | Status |
 |---|---|---|---|
-| List transactions | `GET /transaction` | optional `page_number`, `page_size`, `from_date`, `to_date`, `budget_id` | Supported |
+| List transactions | `GET /transaction` | optional `page_number`, `page_size`, `from_date`, `to_date`, `budget_id`, `transaction_type` (`expense` or `income`) | Supported |
 | Create transaction | `POST /transaction` | `transaction_type` (`expense` or `income`), `transaction_info`, `transaction_amount`, `transaction_date`, `budget_id` | Supported |
 | Edit transaction | `PUT /transaction/{transaction_id}` | n/a | **Not implemented** (returns 501) |
 | Delete transaction | `DELETE /transaction/{transaction_id}` | n/a | **Not implemented** (returns 501) |

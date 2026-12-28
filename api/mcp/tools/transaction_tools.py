@@ -42,9 +42,13 @@ def get_transactions(
         None,
         description="Only include transactions in this budget. Omit for all budgets.",
     ),
+    transaction_type: Optional[TransactionType] = Field(
+        None,
+        description="Only include 'expense' or 'income' transactions. Omit for both.",
+    ),
 ) -> GetTransactionsResponse:
-    """List of a user's expenses and income, newest first, optionally narrowed by date range
-    and budget. Income recorded without a budget is included unless filtering by budget.
+    """List of a user's expenses and income, newest first, optionally narrowed by date range,
+    budget and type. Income recorded without a budget is included unless filtering by budget.
     The list is empty when from_date is after to_date or the budget does not exist for
     this user. Read-only.
 
@@ -58,6 +62,7 @@ def get_transactions(
           upper bound.
         - budget_id (str, UUID, optional): Include only this budget's transactions. Omit
           for all budgets.
+        - transaction_type (str, optional): "expense" or "income". Omit for both.
 
     Output:
         - transactions (list): One entry for each transaction on the page.
@@ -78,6 +83,7 @@ def get_transactions(
                 "user_id": "4f1c2a8e-1234-4abc-9def-0123456789ab",
                 "from_date": "2026-05-01",
                 "to_date": "2026-05-31",
+                "transaction_type": "expense",
                 "page_size": 1
             }
         Output:
@@ -104,6 +110,7 @@ def get_transactions(
             from_date=from_date,
             to_date=to_date,
             budget_id=budget_id,
+            transaction_type=transaction_type,
         )
         return response
     except Exception as e:

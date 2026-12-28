@@ -1,7 +1,7 @@
 from uuid import UUID
 from fastapi import APIRouter, Body, Query, Depends, Path
 from api_definitions.dependencies import get_user_id
-from constants import LimitConstants
+from constants import LimitConstants, TransactionType
 from domain.models.io_models.field_types import DateText
 from shared.logger import Logger
 from typing import Optional
@@ -30,12 +30,13 @@ def get_transactions(
     page_size: Optional[int] = Query(10, ge=1, le=LimitConstants.KEY_MAX_PAGE_SIZE.value, description="Number of items per page, default 10", examples=[10]),
     from_date: Optional[DateText] = Query(None, description="Filter from date (YYYY-MM-DD)", examples=["2026-12-01"]),
     to_date: Optional[DateText] = Query(None, description="Filter to date (YYYY-MM-DD)", examples=["2026-12-31"]),
-    budget_id: Optional[UUID] = Query(None, description="Filter by budget ID", examples=["d2b2bb41-aa4f-5e9b-bd87-a4a4edf6b25d"])
+    budget_id: Optional[UUID] = Query(None, description="Filter by budget ID", examples=["d2b2bb41-aa4f-5e9b-bd87-a4a4edf6b25d"]),
+    transaction_type: Optional[TransactionType] = Query(None, description="Filter by type of transaction: 'income' or 'expense'", examples=["expense"])
 ) -> GetTransactionResponse:
     log_context = {
         "layer": "router",
         "function": "get_transactions",
-        "input": {"user_id": user_id, "page_number": page_number, "page_size": page_size, "from_date": from_date, "to_date": to_date, "budget_id": budget_id},
+        "input": {"user_id": user_id, "page_number": page_number, "page_size": page_size, "from_date": from_date, "to_date": to_date, "budget_id": budget_id, "transaction_type": transaction_type},
     }
     logger.info("Input received", log_context)
 
@@ -47,6 +48,7 @@ def get_transactions(
             from_date=from_date,
             to_date=to_date,
             budget_id=str(budget_id) if budget_id else None,
+            transaction_type=transaction_type.value if transaction_type else None,
         )
 
         transaction = TransactionUseCase()
@@ -82,7 +84,7 @@ def create_transaction(
 
     try:
         budget_id = str(request.budget_id) if request.budget_id else None
-        transaction_type = request.transaction_type
+        transaction_type = request.transaction_type.value
         transaction_info = request.transaction_info
         transaction_amount = request.transaction_amount
         transaction_date = request.transaction_date

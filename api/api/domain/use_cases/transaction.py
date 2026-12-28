@@ -1,4 +1,5 @@
 from shared.logger import Logger
+from constants import TransactionType
 from shared.Utility.generate_id import generate_transaction_id
 from domain.database.transaction import TransactionDatabase
 from domain.database.budget import BudgetDatabase
@@ -49,6 +50,9 @@ class TransactionUseCase:
 
             if payload.budget_id:
                 filters["budget_id"] = payload.budget_id
+
+            if payload.transaction_type:
+                filters["transaction_type"] = payload.transaction_type
 
             page_number = payload.page_number if payload.page_number else 1
             page_size = payload.page_size if payload.page_size else 10
@@ -137,7 +141,7 @@ class TransactionUseCase:
                 )
 
             # Only expenses count against the budget
-            if transaction_type == 'expense':
+            if transaction_type == TransactionType.EXPENSE.value:
                 budget_db_request = UpdateAmountInBudgetDBRequest(
                     user_id=user_id,
                     budget_id=budget_id,

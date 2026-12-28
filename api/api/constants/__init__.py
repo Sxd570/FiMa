@@ -31,6 +31,11 @@ class GoalConstants(Enum):
     KEY_GOAL_COMPLETED = "is_goal_completed"
 
 
+class TransactionType(str, Enum):
+    INCOME = "income"
+    EXPENSE = "expense"
+
+
 class LimitConstants(Enum):
     KEY_MAX_AMOUNT = 2147483647
     KEY_MAX_TEXT_LENGTH = 255

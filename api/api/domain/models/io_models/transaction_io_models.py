@@ -1,8 +1,8 @@
 from enum import Enum
 from uuid import UUID
 from pydantic import BaseModel, Field, model_validator
-from typing import Optional, List, Union, Any, Literal
-from constants import LimitConstants
+from typing import Optional, List, Union, Any
+from constants import LimitConstants, TransactionType
 from domain.models.io_models.field_types import NameText, DateText, WholeAmount
 
 class GetTransactionPayload(BaseModel):
@@ -12,6 +12,7 @@ class GetTransactionPayload(BaseModel):
     from_date: Optional[str] = Field(None, description="Filter transactions from this date (YYYY-MM-DD)")
     to_date: Optional[str] = Field(None, description="Filter transactions up to this date (YYYY-MM-DD)")
     budget_id: Optional[str] = Field(None, description="Filter transactions by budget ID")
+    transaction_type: Optional[str] = Field(None, description="Filter transactions by type")
 
 class GetTransactionDBRequest(BaseModel):
     user_id: str
@@ -45,7 +46,7 @@ class CreateTransactionRequest(BaseModel):
         description="ID of the budget this transaction belongs to; required for an expense",
         examples=["d2b2bb41-aa4f-5e9b-bd87-a4a4edf6b25d"],
     )
-    transaction_type: Literal["income", "expense"] = Field(
+    transaction_type: TransactionType = Field(
         ...,
         description="Type of transaction: 'income' or 'expense'",
         examples=["expense"],
@@ -70,7 +71,7 @@ class CreateTransactionRequest(BaseModel):
 
     @model_validator(mode="after")
     def expense_needs_budget(self):
-        if self.transaction_type == "expense" and not self.budget_id:
+        if self.transaction_type == TransactionType.EXPENSE and not self.budget_id:
             raise ValueError("budget_id is required for an expense")
         return self
     

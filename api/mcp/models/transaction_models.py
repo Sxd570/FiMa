@@ -34,3 +34,4 @@ class GetTransactionsRequest(BaseModel):
     from_date: Optional[str] = Field(None, description="Filter from date (YYYY-MM-DD)")
     to_date: Optional[str] = Field(None, description="Filter to date (YYYY-MM-DD)")
     budget_id: Optional[UUID] = Field(None, description="Filter by budget ID")
+    transaction_type: Optional[TransactionType] = Field(None, description="Filter by type of transaction")

@@ -28,6 +28,7 @@ class TransactionDomain:
         from_date: Optional[str] = None,
         to_date: Optional[str] = None,
         budget_id: Optional[UUID] = None,
+        transaction_type: Optional[TransactionType] = None,
     ) -> GetTransactionsResponse:
         try:
             endpoint = "/transaction"
@@ -43,6 +44,8 @@ class TransactionDomain:
                 params[TransactionConstants.KEY_TO_DATE.value] = to_date
             if budget_id is not None:
                 params[TransactionConstants.KEY_BUDGET_ID.value] = str(budget_id)
+            if transaction_type is not None:
+                params[TransactionConstants.KEY_TRANSACTION_TYPE.value] = transaction_type.value
 
             api_request = APIRequest(
                 http_method=APIConstants.KEY_GET_METHOD.value,
