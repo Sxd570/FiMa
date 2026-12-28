@@ -1,7 +1,9 @@
 from shared.logger import Logger
+from sqlalchemy import and_
 from domain.interfaces.transaction_interface import TransactionInterface
 from domain.models.tables.transaction import Transaction
 from domain.models.tables.budget import Budget
+from domain.models.tables.user import User
 from shared.Utility.db_base import MySQLDatabase
 from domain.models.io_models.transaction_io_models import (
     TransactionDetail,
@@ -10,7 +12,7 @@ from domain.models.io_models.transaction_io_models import (
     CreateTransactionDBRequest,
     CreateTransactionResponse
 )
-from domain.exceptions import TransactionNotFoundException
+from domain.exceptions import TransactionNotFoundException, UserNotFoundException
 
 logger = Logger(__name__)
 
@@ -49,72 +51,76 @@ class TransactionDatabase(TransactionInterface):
         logger.debug("Input received", log_context)
 
         try:
-            self.db_session = self.mysql_db.get_session()
+            with self.mysql_db.get_session() as self.db_session:
 
-            self.user_id = db_request.user_id
+                self.user_id = db_request.user_id
 
-            filter_group = [
-                Transaction.user_id == self.user_id,
-            ]
+                filter_group = [
+                    Transaction.user_id == self.user_id,
+                ]
 
-            if db_request.filters:
-                filters = self.format_filters(db_request.filters)
-                filter_group.extend(filters)
+                if db_request.filters:
+                    filters = self.format_filters(db_request.filters)
+                    filter_group.extend(filters)
 
-            query = self.db_session.query(
-                Transaction.transaction_id,
-                Transaction.transaction_type,
-                Transaction.transaction_info,
-                Transaction.transaction_amount,
-                Transaction.transaction_date,
-                Budget.budget_name
-            ).join(
-                Budget, Transaction.budget_id == Budget.budget_id
-            ).filter(
-                *filter_group
-            ).order_by(
-                Transaction.transaction_date.desc()
-            )
+                query = self.db_session.query(
+                    Transaction.transaction_id,
+                    Transaction.transaction_type,
+                    Transaction.transaction_info,
+                    Transaction.transaction_amount,
+                    Transaction.transaction_date,
+                    Budget.budget_name
+                ).outerjoin(
+                    Budget,
+                    and_(
+                        Transaction.budget_id == Budget.budget_id,
+                        Transaction.user_id == Budget.user_id
+                    )
+                ).filter(
+                    *filter_group
+                ).order_by(
+                    Transaction.transaction_date.desc()
+                )
 
-            if db_request.limit:
-                query = query.limit(db_request.limit)
+                if db_request.limit:
+                    query = query.limit(db_request.limit)
 
-            if db_request.offset:
-                query = query.offset(db_request.offset)
+                if db_request.offset:
+                    query = query.offset(db_request.offset)
 
-            results = query.all()
+                results = query.all()
 
-            if not results:
+                if not results:
+                    response = GetTransactionDBResponse(
+                        transactions=[]
+                    )
+
+                    logger.debug("Response", {**log_context, "response": response})
+                    return response
+
                 response = GetTransactionDBResponse(
-                    transactions=[]
+                    transactions=[
+                        TransactionDetail(
+                            transaction_id=transaction_id,
+                            budget_name=budget_name,
+                            transaction_type=transaction_type,
+                            transaction_info=transaction_info,
+                            transaction_amount=transaction_amount,
+                            transaction_date=transaction_date
+                        )
+                        for (
+                            transaction_id,
+                            transaction_type,
+                            transaction_info,
+                            transaction_amount,
+                            transaction_date,
+                            budget_name
+                        ) in results
+                    ]
                 )
 
                 logger.debug("Response", {**log_context, "response": response})
                 return response
-
-            response = GetTransactionDBResponse(
-                transactions=[
-                    TransactionDetail(
-                        transaction_id=transaction_id,
-                        budget_name=budget_name,
-                        transaction_type=transaction_type,
-                        transaction_info=transaction_info,
-                        transaction_amount=transaction_amount,
-                        transaction_date=transaction_date
-                    )
-                    for (
-                        transaction_id,
-                        transaction_type,
-                        transaction_info,
-                        transaction_amount,
-                        transaction_date,
-                        budget_name
-                    ) in results
-                ]
-            )
-
-            logger.debug("Response", {**log_context, "response": response})
-            return response
         except Exception as e:
             logger.error(f"Error fetching transactions: {e}")
             raise e
@@ -128,39 +134,49 @@ class TransactionDatabase(TransactionInterface):
         logger.debug("Input received", log_context)
 
         try:
-            self.db_session = self.mysql_db.get_session()
+            with self.mysql_db.get_session() as self.db_session:
 
-            user_id = db_request.user_id
-            transaction_id = db_request.transaction_id
-            budget_id = db_request.budget_id
-            transaction_type = db_request.transaction_type
-            transaction_info = db_request.transaction_info
-            transaction_amount = db_request.transaction_amount
-            transaction_date = db_request.transaction_date
+                user_id = db_request.user_id
+                transaction_id = db_request.transaction_id
+                budget_id = db_request.budget_id
+                transaction_type = db_request.transaction_type
+                transaction_info = db_request.transaction_info
+                transaction_amount = db_request.transaction_amount
+                transaction_date = db_request.transaction_date
 
-            new_transaction = Transaction(
-                user_id=user_id,
-                transaction_id=transaction_id,
-                budget_id=budget_id,
-                transaction_type=transaction_type,
-                transaction_info=transaction_info,
-                transaction_amount=transaction_amount,
-                transaction_date=transaction_date
-            )
+                # A budget was already checked against the user; without one, check the user here
+                if not budget_id:
+                    user = self.db_session.query(
+                        User.user_id
+                    ).filter(
+                        User.user_id == user_id
+                    ).first()
 
-            self.db_session.add(new_transaction)
-            self.db_session.commit()
+                    if not user:
+                        raise UserNotFoundException(detail="User not found.")
 
-            response = CreateTransactionResponse(
-                message="Transaction created successfully",
-                transaction_id=transaction_id
-            )
+                new_transaction = Transaction(
+                    user_id=user_id,
+                    transaction_id=transaction_id,
+                    budget_id=budget_id,
+                    transaction_type=transaction_type,
+                    transaction_info=transaction_info,
+                    transaction_amount=transaction_amount,
+                    transaction_date=transaction_date
+                )
 
-            logger.debug("Response", {**log_context, "response": response})
-            return response
-        except TransactionNotFoundException as e:
+                self.db_session.add(new_transaction)
+                self.db_session.commit()
+
+                response = CreateTransactionResponse(
+                    message="Transaction created successfully",
+                    transaction_id=transaction_id
+                )
+
+                logger.debug("Response", {**log_context, "response": response})
+                return response
+        except (TransactionNotFoundException, UserNotFoundException) as e:
             raise e
         except Exception as e:
             logger.error(f"Error creating transaction: {e}")
-            self.db_session.rollback()
             raise e

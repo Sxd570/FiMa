@@ -35,17 +35,18 @@ class MySQLDatabase:
                 pool_size=self.config["pool_size"],
                 max_overflow=self.config["max_overflow"],
                 pool_timeout=self.config["pool_timeout"],
+                pool_pre_ping=True,
                 **debug_params
             )
 
             self.Session = sessionmaker(bind=self.engine)
-            self._session = None
         except Exception as e:
             logger.error(f"Error initializing SQLDatabase: {e}")
             raise e
 
     def get_session(self):
-        """Return the single DB session (creates if not already created)."""
-        if self._session is None:
-            self._session = self.Session()
-        return self._session
+        """
+        Return a new DB session. Use it in a `with` block: closing the session
+        rolls back anything that was not committed.
+        """
+        return self.Session()

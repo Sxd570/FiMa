@@ -39,40 +39,39 @@ class AuthDatabase(AuthInterface):
                 User.user_email == user_email
             ]
 
-            self.db_session = self.mysql_db.get_session()
+            with self.mysql_db.get_session() as self.db_session:
 
-            # Check if user already exists
-            existing_user = self.db_session.query(
-                User
-            ).filter(
-                *filter_group
-            ).first()
+                # Check if user already exists
+                existing_user = self.db_session.query(
+                    User
+                ).filter(
+                    *filter_group
+                ).first()
 
-            if existing_user:
-                logger.warning(f"User with ID {user_id} or email {user_email} already exists.")
-                raise UserAlreadyExistsException(detail="User already exists")
+                if existing_user:
+                    logger.warning(f"User with ID {user_id} or email {user_email} already exists.")
+                    raise UserAlreadyExistsException(detail="User already exists")
 
-            new_user = User(
-                user_id=user_id,
-                user_name=user_name,
-                user_email=user_email,
-                user_password=password
-            )
+                new_user = User(
+                    user_id=user_id,
+                    user_name=user_name,
+                    user_email=user_email,
+                    user_password=password
+                )
 
-            self.db_session.add(new_user)
-            self.db_session.commit()
+                self.db_session.add(new_user)
+                self.db_session.commit()
 
-            response = SignupResponse(
-                user_id=user_id
-            )
+                response = SignupResponse(
+                    user_id=user_id
+                )
 
-            logger.debug("Response", {**log_context, "response": response})
-            return response
+                logger.debug("Response", {**log_context, "response": response})
+                return response
         except UserAlreadyExistsException as e:
             raise e
         except Exception as e:
             logger.error(f"Error creating user: {str(e)}")
-            self.db_session.rollback()
             raise e
 
     def login(self, db_payload: LoginDBRequest):
@@ -90,25 +89,25 @@ class AuthDatabase(AuthInterface):
                 User.user_email == user_email,
             ]
 
-            self.db_session = self.mysql_db.get_session()
+            with self.mysql_db.get_session() as self.db_session:
 
-            user = self.db_session.query(
-                User
-            ).filter(
-                *filter_group
-            ).first()
+                user = self.db_session.query(
+                    User
+                ).filter(
+                    *filter_group
+                ).first()
 
-            if not user:
-                logger.warning(f"Login failed for email: {user_email}")
-                raise UserNotFoundException(detail="User not found")
+                if not user:
+                    logger.warning(f"Login failed for email: {user_email}")
+                    raise UserNotFoundException(detail="User not found")
 
-            response = LoginDBResponse(
-                user_id=user.user_id,
-                user_password=user.user_password
-            )
+                response = LoginDBResponse(
+                    user_id=user.user_id,
+                    user_password=user.user_password
+                )
 
-            logger.debug("Response", {**log_context, "response": response})
-            return response
+                logger.debug("Response", {**log_context, "response": response})
+                return response
         except UserNotFoundException as e:
             raise e
         except Exception as e:

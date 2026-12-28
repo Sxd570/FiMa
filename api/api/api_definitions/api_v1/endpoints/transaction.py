@@ -1,6 +1,8 @@
 from uuid import UUID
 from fastapi import APIRouter, Body, Query, Depends, Path
 from api_definitions.dependencies import get_user_id
+from constants import LimitConstants
+from domain.models.io_models.field_types import DateText
 from shared.logger import Logger
 from typing import Optional
 from domain.use_cases.transaction import TransactionUseCase
@@ -11,7 +13,7 @@ from domain.models.io_models.transaction_io_models import (
     GetTransactionResponse,
     CreateTransactionResponse
 )
-from domain.exceptions import TransactionNotFoundException
+from domain.exceptions import TransactionNotFoundException, OperationNotImplementedException
 
 router = APIRouter()
 logger = Logger(__name__)
@@ -24,10 +26,10 @@ logger = Logger(__name__)
 )
 def get_transactions(
     user_id: str = Depends(get_user_id),
-    page_number: Optional[int] = Query(1, ge=1, description="Page to return, default 1", examples=[1]),
-    page_size: Optional[int] = Query(10, ge=1, description="Number of items per page, default 10", examples=[10]),
-    from_date: Optional[str] = Query(None, description="Filter from date (YYYY-MM-DD)", examples=["2026-12-01"]),
-    to_date: Optional[str] = Query(None, description="Filter to date (YYYY-MM-DD)", examples=["2026-12-31"]),
+    page_number: Optional[int] = Query(1, ge=1, le=LimitConstants.KEY_MAX_PAGE_NUMBER.value, description="Page to return, default 1", examples=[1]),
+    page_size: Optional[int] = Query(10, ge=1, le=LimitConstants.KEY_MAX_PAGE_SIZE.value, description="Number of items per page, default 10", examples=[10]),
+    from_date: Optional[DateText] = Query(None, description="Filter from date (YYYY-MM-DD)", examples=["2026-12-01"]),
+    to_date: Optional[DateText] = Query(None, description="Filter to date (YYYY-MM-DD)", examples=["2026-12-31"]),
     budget_id: Optional[UUID] = Query(None, description="Filter by budget ID", examples=["d2b2bb41-aa4f-5e9b-bd87-a4a4edf6b25d"])
 ) -> GetTransactionResponse:
     log_context = {
@@ -79,7 +81,7 @@ def create_transaction(
     logger.info("Input received", log_context)
 
     try:
-        budget_id = request.budget_id
+        budget_id = str(request.budget_id) if request.budget_id else None
         transaction_type = request.transaction_type
         transaction_info = request.transaction_info
         transaction_amount = request.transaction_amount
@@ -124,11 +126,7 @@ def update_transaction(
     }
     logger.info("Input received", log_context)
 
-    try:
-        logger.debug("Response", {**log_context, "response": None})
-    except Exception as e:
-        logger.error(f"Error updating transaction for user {user_id}: {e}")
-        raise e
+    raise OperationNotImplementedException(detail="Updating a transaction is not implemented yet.")
 
 
 @router.delete(
@@ -146,8 +144,4 @@ def delete_transaction(
     }
     logger.info("Input received", log_context)
 
-    try:
-        logger.debug("Response", {**log_context, "response": None})
-    except Exception as e:
-        logger.error(f"Error deleting transaction for user {user_id}: {e}")
-        raise e
+    raise OperationNotImplementedException(detail="Deleting a transaction is not implemented yet.")

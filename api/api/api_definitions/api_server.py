@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 from uuid import uuid4
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from api_definitions.api_v1.api_router import api_router
@@ -54,9 +55,25 @@ async def global_exception_handler(request: Request, exc: Exception):
     logger.error(f"User: {user_id} | Path: {request.url.path} | Unhandled Exception: {exc}")
     return JSONResponse(
         status_code=500,
-        content={"error_message": f"{str(exc)}"},
-        # Unhandled errors skip the middleware's response, so set the header here
-        headers={CORRELATION_ID_HEADER: correlation_id.get()},
+        # The error text can hold SQL and its values, so it is logged and not returned
+        content={"error_message": "Internal server error"},
+        # Unhandled errors skip the middlewares' responses, so set their headers here
+        headers={
+            CORRELATION_ID_HEADER: correlation_id.get(),
+            "Access-Control-Allow-Origin": request.headers.get("origin", "*"),
+        },
+    )
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, exc: RequestValidationError):
+    # The rejected input is left out: it can hold values that cannot be written as JSON
+    errors = [
+        {"type": error["type"], "loc": error["loc"], "msg": error["msg"]}
+        for error in exc.errors()
+    ]
+    return JSONResponse(
+        status_code=422,
+        content={"detail": errors},
     )
 
 @app.exception_handler(ValueError)

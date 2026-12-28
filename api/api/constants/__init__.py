@@ -29,3 +29,10 @@ class GoalConstants(Enum):
     KEY_GOAL_TARGET_AMOUNT = "goal_target_amount"
     KEY_GOAL_CURRENT_AMOUNT = "goal_current_amount"
     KEY_GOAL_COMPLETED = "is_goal_completed"
+
+
+class LimitConstants(Enum):
+    KEY_MAX_AMOUNT = 2147483647
+    KEY_MAX_TEXT_LENGTH = 255
+    KEY_MAX_PAGE_NUMBER = 1000000000
+    KEY_MAX_PAGE_SIZE = 1000

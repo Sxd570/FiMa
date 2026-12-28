@@ -26,3 +26,10 @@ class Budget(Base):
         self.budget_allocated_month = budget_allocated_month  
         self.is_budget_limit_reached = is_budget_limit_reached
         self.is_budget_over_limit = is_budget_over_limit
+
+    def refresh_limit_flags(self):
+        """Set both limit flags from the current amounts: reached at 90%, over only above the limit."""
+        spent = self.budget_spent_amount
+        allocated = self.budget_allocated_amount
+        self.is_budget_limit_reached = allocated > 0 and spent * 10 >= allocated * 9
+        self.is_budget_over_limit = spent > allocated

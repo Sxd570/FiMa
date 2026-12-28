@@ -17,7 +17,14 @@ from domain.models.io_models.budget_io_models import (
     CreateBudgetResponse
 )
 from domain.models.tables.budget import Budget
-from domain.exceptions import BudgetNotFoundException
+from domain.models.tables.transaction import Transaction
+from domain.models.tables.user import User
+from domain.exceptions import (
+    BudgetNotFoundException,
+    BudgetAlreadyExistsException,
+    BudgetHasTransactionsException,
+    UserNotFoundException
+)
 from shared.Utility.db_base import MySQLDatabase
 logger = Logger(__name__)
 
@@ -40,31 +47,28 @@ class BudgetDatabase(BudgetInterface):
         logger.debug("Input received", log_context)
 
         try:
-            self.db_session = self.mysql_db.get_session()
+            with self.mysql_db.get_session() as self.db_session:
 
-            self.user_id = db_request.user_id
-            self.date = db_request.date
+                self.user_id = db_request.user_id
+                self.date = db_request.date
 
-            filter_group = [
-                Budget.user_id == self.user_id,
-                Budget.budget_allocated_month == self.date
-            ]
+                filter_group = [
+                    Budget.user_id == self.user_id,
+                    Budget.budget_allocated_month == self.date
+                ]
 
-            self.total_budget = self.db_session.query(
-                func.sum(
-                    Budget.budget_allocated_amount
-                )
-            ).filter(
-                *filter_group
-            ).scalar()
+                self.total_budget = self.db_session.query(
+                    func.sum(
+                        Budget.budget_allocated_amount
+                    )
+                ).filter(
+                    *filter_group
+                ).scalar()
 
-            if self.total_budget is None:
-                self.total_budget = 0
+                response = self.total_budget
 
-            response = self.total_budget
-
-            logger.debug("Response", {**log_context, "response": response})
-            return response
+                logger.debug("Response", {**log_context, "response": response})
+                return response
         except Exception as e:
             logger.error(f"Error in get_total_budget: {e}")
             raise e
@@ -78,31 +82,31 @@ class BudgetDatabase(BudgetInterface):
         logger.debug("Input received", log_context)
 
         try:
-            self.db_session = self.mysql_db.get_session()
+            with self.mysql_db.get_session() as self.db_session:
 
-            self.user_id = db_request.user_id
-            self.date = db_request.date
+                self.user_id = db_request.user_id
+                self.date = db_request.date
 
-            filter_group = [
-                Budget.user_id == self.user_id,
-                Budget.budget_allocated_month == self.date
-            ]
+                filter_group = [
+                    Budget.user_id == self.user_id,
+                    Budget.budget_allocated_month == self.date
+                ]
 
-            self.total_fund_allocated = self.db_session.query(
-                func.sum(
-                    Budget.budget_spent_amount
-                )
-            ).filter(
-                *filter_group
-            ).scalar()
+                self.total_fund_allocated = self.db_session.query(
+                    func.sum(
+                        Budget.budget_spent_amount
+                    )
+                ).filter(
+                    *filter_group
+                ).scalar()
 
-            if self.total_fund_allocated is None:
-                self.total_fund_allocated = 0
+                if self.total_fund_allocated is None:
+                    self.total_fund_allocated = 0
 
-            response = self.total_fund_allocated
+                response = self.total_fund_allocated
 
-            logger.debug("Response", {**log_context, "response": response})
-            return response
+                logger.debug("Response", {**log_context, "response": response})
+                return response
         except Exception as e:
             logger.error(f"Error in get_total_spent: {e}")
             raise e
@@ -116,29 +120,29 @@ class BudgetDatabase(BudgetInterface):
         logger.debug("Input received", log_context)
 
         try:
-            self.db_session = self.mysql_db.get_session()
+            with self.mysql_db.get_session() as self.db_session:
 
-            self.user_id = db_request.user_id
-            self.date = db_request.date
+                self.user_id = db_request.user_id
+                self.date = db_request.date
 
-            filter_group = [
-                Budget.user_id == self.user_id,
-                Budget.budget_allocated_month == self.date,
-                Budget.is_budget_limit_reached == True,
-                Budget.is_budget_over_limit == False
-            ]
+                filter_group = [
+                    Budget.user_id == self.user_id,
+                    Budget.budget_allocated_month == self.date,
+                    Budget.is_budget_limit_reached == True,
+                    Budget.is_budget_over_limit == False
+                ]
 
-            near_limit_count = self.db_session.query(
-                func.count(Budget.budget_id)
-                ).filter(
-                    *filter_group
-                ).scalar()
+                near_limit_count = self.db_session.query(
+                    func.count(Budget.budget_id)
+                    ).filter(
+                        *filter_group
+                    ).scalar()
 
-            if not near_limit_count:
-                near_limit_count = 0
+                if not near_limit_count:
+                    near_limit_count = 0
 
-            logger.debug("Response", {**log_context, "response": near_limit_count})
-            return near_limit_count
+                logger.debug("Response", {**log_context, "response": near_limit_count})
+                return near_limit_count
         except Exception as e:
             logger.error(f"Error in get_near_limit_count: {e}")
             raise e
@@ -152,28 +156,28 @@ class BudgetDatabase(BudgetInterface):
         logger.debug("Input received", log_context)
 
         try:
-            self.db_session = self.mysql_db.get_session()
+            with self.mysql_db.get_session() as self.db_session:
 
-            self.user_id = db_request.user_id
-            self.date = db_request.date
+                self.user_id = db_request.user_id
+                self.date = db_request.date
 
-            filter_group = [
-                Budget.user_id == self.user_id,
-                Budget.budget_allocated_month == self.date,
-                Budget.is_budget_over_limit == True
-            ]
+                filter_group = [
+                    Budget.user_id == self.user_id,
+                    Budget.budget_allocated_month == self.date,
+                    Budget.is_budget_over_limit == True
+                ]
 
-            over_limit_count = self.db_session.query(
-                func.count(Budget.budget_id)
-                ).filter(
-                    *filter_group
-                ).scalar()
+                over_limit_count = self.db_session.query(
+                    func.count(Budget.budget_id)
+                    ).filter(
+                        *filter_group
+                    ).scalar()
 
-            if over_limit_count is None:
-                over_limit_count = 0
+                if over_limit_count is None:
+                    over_limit_count = 0
 
-            logger.debug("Response", {**log_context, "response": over_limit_count})
-            return over_limit_count
+                logger.debug("Response", {**log_context, "response": over_limit_count})
+                return over_limit_count
         except Exception as e:
             logger.error(f"Error in get_over_limit_count: {e}")
             raise e
@@ -187,48 +191,48 @@ class BudgetDatabase(BudgetInterface):
         logger.debug("Input received", log_context)
 
         try:
-            self.db_session = self.mysql_db.get_session()
+            with self.mysql_db.get_session() as self.db_session:
 
-            self.user_id = db_request.user_id
-            self.date = db_request.date
+                self.user_id = db_request.user_id
+                self.date = db_request.date
 
-            filter_group = [
-                Budget.user_id == self.user_id,
-                Budget.budget_allocated_month == self.date
-            ]
-
-            query = self.db_session.query(
-                Budget.budget_id,
-                Budget.budget_name
-            ).filter(
-                *filter_group
-            ).order_by(
-                Budget.budget_name,
-                Budget.budget_id
-            )
-
-            if db_request.limit:
-                query = query.limit(db_request.limit)
-
-            if db_request.offset:
-                query = query.offset(db_request.offset)
-
-            db_response = query.all()
-
-            response = GetBudgetsDBResponse(
-                budgets=[
-                    BudgetSummary(
-                        budget_id=budget_id,
-                        budget_name=budget_name
-                    ) for (
-                        budget_id,
-                        budget_name
-                    ) in db_response
+                filter_group = [
+                    Budget.user_id == self.user_id,
+                    Budget.budget_allocated_month == self.date
                 ]
-            )
 
-            logger.debug("Response", {**log_context, "response": response})
-            return response
+                query = self.db_session.query(
+                    Budget.budget_id,
+                    Budget.budget_name
+                ).filter(
+                    *filter_group
+                ).order_by(
+                    Budget.budget_name,
+                    Budget.budget_id
+                )
+
+                if db_request.limit:
+                    query = query.limit(db_request.limit)
+
+                if db_request.offset:
+                    query = query.offset(db_request.offset)
+
+                db_response = query.all()
+
+                response = GetBudgetsDBResponse(
+                    budgets=[
+                        BudgetSummary(
+                            budget_id=budget_id,
+                            budget_name=budget_name
+                        ) for (
+                            budget_id,
+                            budget_name
+                        ) in db_response
+                    ]
+                )
+
+                logger.debug("Response", {**log_context, "response": response})
+                return response
         except Exception as e:
             logger.error(f"Error in get_budgets: {e}")
             raise e
@@ -242,37 +246,37 @@ class BudgetDatabase(BudgetInterface):
         logger.debug("Input received", log_context)
 
         try:
-            self.db_session = self.mysql_db.get_session()
+            with self.mysql_db.get_session() as self.db_session:
 
-            self.user_id = db_request.user_id
-            self.budget_id = db_request.budget_id
+                self.user_id = db_request.user_id
+                self.budget_id = db_request.budget_id
 
-            filter_group = [
-                Budget.budget_id == self.budget_id,
-                Budget.user_id == self.user_id
-            ]
+                filter_group = [
+                    Budget.budget_id == self.budget_id,
+                    Budget.user_id == self.user_id
+                ]
 
-            budget = self.db_session.query(
-                Budget
-            ).filter(
-                *filter_group
-            ).first()
+                budget = self.db_session.query(
+                    Budget
+                ).filter(
+                    *filter_group
+                ).first()
 
-            if not budget:
-                raise BudgetNotFoundException(detail="Budget not found.")
+                if not budget:
+                    raise BudgetNotFoundException(detail="Budget not found.")
 
-            response = BudgetDetail(
-                budget_id=budget.budget_id,
-                budget_name=budget.budget_name,
-                budget_allocated_amount=budget.budget_allocated_amount,
-                budget_spent_amount=budget.budget_spent_amount,
-                budget_allocated_month=budget.budget_allocated_month,
-                is_limit_reached=budget.is_budget_limit_reached,
-                is_over_limit=budget.is_budget_over_limit
-            )
+                response = BudgetDetail(
+                    budget_id=budget.budget_id,
+                    budget_name=budget.budget_name,
+                    budget_allocated_amount=budget.budget_allocated_amount,
+                    budget_spent_amount=budget.budget_spent_amount,
+                    budget_allocated_month=budget.budget_allocated_month,
+                    is_limit_reached=budget.is_budget_limit_reached,
+                    is_over_limit=budget.is_budget_over_limit
+                )
 
-            logger.debug("Response", {**log_context, "response": response})
-            return response
+                logger.debug("Response", {**log_context, "response": response})
+                return response
         except BudgetNotFoundException as e:
             raise e
         except Exception as e:
@@ -288,43 +292,38 @@ class BudgetDatabase(BudgetInterface):
         logger.debug("Input received", log_context)
 
         try:
-            self.db_session = self.mysql_db.get_session()
+            with self.mysql_db.get_session() as self.db_session:
 
-            self.user_id = db_request.user_id
-            self.budget_id = db_request.budget_id
-            self.new_budget_limit = db_request.new_budget_limit
+                self.user_id = db_request.user_id
+                self.budget_id = db_request.budget_id
+                self.new_budget_limit = db_request.new_budget_limit
 
-            filter_group = [
-                Budget.budget_id == self.budget_id,
-                Budget.user_id == self.user_id
-            ]
+                filter_group = [
+                    Budget.budget_id == self.budget_id,
+                    Budget.user_id == self.user_id
+                ]
 
-            budget_detail = self.db_session.query(
-                Budget
-            ).filter(
-                *filter_group
-            ).first()
+                budget_detail = self.db_session.query(
+                    Budget
+                ).filter(
+                    *filter_group
+                ).with_for_update().first()
 
-            if not budget_detail:
-                raise BudgetNotFoundException(detail="Budget not found to edit.")
+                if not budget_detail:
+                    raise BudgetNotFoundException(detail="Budget not found to edit.")
 
-            budget_detail.budget_allocated_amount = self.new_budget_limit
+                budget_detail.budget_allocated_amount = self.new_budget_limit
 
-            # Update is_budget_limit_reached (90%) and is_budget_over_limit (spent >= limit)
-            spent = budget_detail.budget_spent_amount
-            limit = self.new_budget_limit
+                budget_detail.refresh_limit_flags()
 
-            budget_detail.is_budget_limit_reached = spent >= (0.9 * limit)
-            budget_detail.is_budget_over_limit = spent >= limit
+                self.db_session.commit()
 
-            self.db_session.commit()
+                response = EditBudgetResponse(
+                    message="Budget limit updated successfully.",
+                )
 
-            response = EditBudgetResponse(
-                message="Budget limit updated successfully.",
-            )
-
-            logger.debug("Response", {**log_context, "response": response})
-            return response
+                logger.debug("Response", {**log_context, "response": response})
+                return response
         except Exception as e:
             logger.error(f"Error in edit_budget_limit: {e}")
             raise e
@@ -338,34 +337,45 @@ class BudgetDatabase(BudgetInterface):
         logger.debug("Input received", log_context)
 
         try:
-            self.db_session = self.mysql_db.get_session()
+            with self.mysql_db.get_session() as self.db_session:
 
-            self.user_id = db_request.user_id
-            self.budget_id = db_request.budget_id
+                self.user_id = db_request.user_id
+                self.budget_id = db_request.budget_id
 
-            filter_group = [
-                Budget.budget_id == self.budget_id,
-                Budget.user_id == self.user_id
-            ]
+                filter_group = [
+                    Budget.budget_id == self.budget_id,
+                    Budget.user_id == self.user_id
+                ]
 
-            budget_detail = self.db_session.query(
-                Budget
+                budget_detail = self.db_session.query(
+                    Budget
+                    ).filter(
+                        *filter_group
+                    ).with_for_update().first()
+
+                if not budget_detail:
+                    raise BudgetNotFoundException(detail="Budget not found to delete.")
+
+                linked_transaction = self.db_session.query(
+                    Transaction.transaction_id
                 ).filter(
-                    *filter_group
+                    Transaction.budget_id == self.budget_id
                 ).first()
 
-            if not budget_detail:
-                raise BudgetNotFoundException(detail="Budget not found to delete.")
+                if linked_transaction:
+                    raise BudgetHasTransactionsException(detail="Budget cannot be deleted because there are transaction entries related to this budget.")
 
-            self.db_session.delete(budget_detail)
-            self.db_session.commit()
+                self.db_session.delete(budget_detail)
+                self.db_session.commit()
 
-            response = DeleteBudgetResponse(
-                message="Budget deleted successfully.",
-            )
+                response = DeleteBudgetResponse(
+                    message="Budget deleted successfully.",
+                )
 
-            logger.debug("Response", {**log_context, "response": response})
-            return response
+                logger.debug("Response", {**log_context, "response": response})
+                return response
+        except (BudgetNotFoundException, BudgetHasTransactionsException) as e:
+            raise e
         except Exception as e:
             logger.error(f"Error in delete_budget: {e}")
             raise e
@@ -379,37 +389,64 @@ class BudgetDatabase(BudgetInterface):
         logger.debug("Input received", log_context)
 
         try:
-            self.db_session = self.mysql_db.get_session()
+            with self.mysql_db.get_session() as self.db_session:
 
-            user_id = db_request.user_id
-            budget_id = db_request.budget_id
-            budget_name = db_request.budget_name
-            budget_allocated_amount = db_request.budget_allocated_amount
-            budget_allocated_month = db_request.budget_allocated_month
-            budget_description = db_request.budget_description
+                user_id = db_request.user_id
+                budget_id = db_request.budget_id
+                budget_name = db_request.budget_name
+                budget_allocated_amount = db_request.budget_allocated_amount
+                budget_allocated_month = db_request.budget_allocated_month
+                budget_description = db_request.budget_description
 
-            new_budget = Budget(
-                user_id=user_id,
-                budget_id=budget_id,
-                budget_name=budget_name,
-                budget_description=budget_description,
-                budget_allocated_amount=budget_allocated_amount,
-                budget_allocated_month=budget_allocated_month,
-                budget_spent_amount=0,
-                is_budget_limit_reached=False,
-                is_budget_over_limit=False
-            )
+                # Locking the user row stops two requests from creating the same budget at once
+                user = self.db_session.query(
+                    User
+                ).filter(
+                    User.user_id == user_id
+                ).with_for_update().first()
 
-            self.db_session.add(new_budget)
-            self.db_session.commit()
+                if not user:
+                    raise UserNotFoundException(detail="User not found.")
 
-            response = CreateBudgetResponse(
-                message="Budget created successfully.",
-                budget_id=budget_id
-            )
+                filter_group = [
+                    Budget.user_id == user_id,
+                    Budget.budget_allocated_month == budget_allocated_month,
+                    Budget.budget_name == budget_name
+                ]
 
-            logger.debug("Response", {**log_context, "response": response})
-            return response
+                existing_budget = self.db_session.query(
+                    Budget.budget_id
+                ).filter(
+                    *filter_group
+                ).first()
+
+                if existing_budget:
+                    raise BudgetAlreadyExistsException(detail="A budget with this name already exists for this month.")
+
+                new_budget = Budget(
+                    user_id=user_id,
+                    budget_id=budget_id,
+                    budget_name=budget_name,
+                    budget_description=budget_description,
+                    budget_allocated_amount=budget_allocated_amount,
+                    budget_allocated_month=budget_allocated_month,
+                    budget_spent_amount=0,
+                    is_budget_limit_reached=False,
+                    is_budget_over_limit=False
+                )
+
+                self.db_session.add(new_budget)
+                self.db_session.commit()
+
+                response = CreateBudgetResponse(
+                    message="Budget created successfully.",
+                    budget_id=budget_id
+                )
+
+                logger.debug("Response", {**log_context, "response": response})
+                return response
+        except (BudgetAlreadyExistsException, UserNotFoundException) as e:
+            raise e
         except Exception as e:
             logger.error(f"Error in create_budget: {e}")
             raise e
@@ -423,49 +460,42 @@ class BudgetDatabase(BudgetInterface):
         logger.debug("Input received", log_context)
 
         try:
-            self.db_session = self.mysql_db.get_session()
+            with self.mysql_db.get_session() as self.db_session:
 
-            user_id = db_request.user_id
-            budget_id = db_request.budget_id
-            amount_to_add = db_request.amount_to_add
+                user_id = db_request.user_id
+                budget_id = db_request.budget_id
+                amount_to_add = db_request.amount_to_add
 
-            filter_group = [
-                Budget.budget_id == budget_id,
-                Budget.user_id == user_id
-            ]
+                filter_group = [
+                    Budget.budget_id == budget_id,
+                    Budget.user_id == user_id
+                ]
 
-            budget_detail = self.db_session.query(
-                Budget
-            ).filter(
-                *filter_group
-            ).first()
+                # The row stays locked until the commit, so parallel expenses queue up
+                budget_detail = self.db_session.query(
+                    Budget
+                ).filter(
+                    *filter_group
+                ).with_for_update().first()
 
-            if not budget_detail:
-                raise BudgetNotFoundException(detail="Budget not found to update.")
+                if not budget_detail:
+                    raise BudgetNotFoundException(detail="Budget not found.")
 
-            # Add the new amount to spent amount
-            budget_detail.budget_spent_amount += amount_to_add
+                # Add the new amount to spent amount
+                budget_detail.budget_spent_amount += amount_to_add
 
-            # Check if budget limit is reached (>= 90%) or over limit
-            if budget_detail.budget_allocated_amount > 0 and budget_detail.budget_spent_amount >= 0.9 * budget_detail.budget_allocated_amount:
-                budget_detail.is_budget_limit_reached = True
-            else:
-                budget_detail.is_budget_limit_reached = False
+                budget_detail.refresh_limit_flags()
 
-            if budget_detail.budget_spent_amount > budget_detail.budget_allocated_amount:
-                budget_detail.is_budget_over_limit = True
-            else:
-                budget_detail.is_budget_over_limit = False
+                self.db_session.commit()
 
-            # Commit changes
-            self.db_session.commit()
+                response = {
+                    "message": "Budget amount updated successfully.",
+                }
 
-            response = {
-                "message": "Budget amount updated successfully.",
-            }
-
-            logger.debug("Response", {**log_context, "response": response})
-            return response
+                logger.debug("Response", {**log_context, "response": response})
+                return response
+        except BudgetNotFoundException as e:
+            raise e
         except Exception as e:
             logger.error(f"Error in update amount in budget function: {e}")
             raise e

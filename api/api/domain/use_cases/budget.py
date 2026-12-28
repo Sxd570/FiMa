@@ -56,7 +56,9 @@ class BudgetUseCase:
                 date=self.date
             )
 
-            self.budget_total_budget = self.budget_database.get_total_budget(db_request=db_request)
+            total_budget = self.budget_database.get_total_budget(db_request=db_request)
+            has_budgets = total_budget is not None
+            self.budget_total_budget = total_budget if has_budgets else 0
             self.budget_total_spent = self.budget_database.get_total_spent(db_request=db_request)
             self.budget_near_limit_count = self.budget_database.get_near_limit_count(db_request=db_request)
             self.budget_over_limit_count = self.budget_database.get_over_limit_count(db_request=db_request)
@@ -68,7 +70,7 @@ class BudgetUseCase:
                 budget_over_limit_count=int(self.budget_over_limit_count),
                 budget_remaining_amount=(
                     float(self.budget_total_budget) - float(self.budget_total_spent)
-                    if self.budget_total_budget
+                    if has_budgets
                     else None
                 ),
                 budget_percentage_spent=(

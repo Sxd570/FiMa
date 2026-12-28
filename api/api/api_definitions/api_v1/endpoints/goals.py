@@ -2,6 +2,7 @@ from uuid import UUID
 from typing import Optional
 from fastapi import APIRouter, Body, Query, Depends, Path
 from api_definitions.dependencies import get_user_id
+from constants import LimitConstants
 from shared.logger import Logger
 from domain.use_cases.goals import GoalsUseCase
 from domain.models.io_models.goals_io_models import (
@@ -61,8 +62,8 @@ async def get_goals_overview(
 )
 async def get_goals(
     user_id: str = Depends(get_user_id),
-    page_number: Optional[int] = Query(1, ge=1, description="Page to return, default 1", examples=[1]),
-    page_size: Optional[int] = Query(10, ge=1, description="Number of items per page, default 10", examples=[10])
+    page_number: Optional[int] = Query(1, ge=1, le=LimitConstants.KEY_MAX_PAGE_NUMBER.value, description="Page to return, default 1", examples=[1]),
+    page_size: Optional[int] = Query(10, ge=1, le=LimitConstants.KEY_MAX_PAGE_SIZE.value, description="Number of items per page, default 10", examples=[10])
 ) -> GetGoalListResponse:
     log_context = {
         "layer": "router",

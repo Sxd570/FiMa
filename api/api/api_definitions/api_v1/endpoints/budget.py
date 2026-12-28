@@ -2,6 +2,8 @@ from uuid import UUID
 from typing import Optional
 from fastapi import APIRouter, Body, Path, Query, Depends
 from api_definitions.dependencies import get_user_id
+from constants import LimitConstants
+from domain.models.io_models.field_types import MONTH_PATTERN
 
 from shared.logger import Logger
 from domain.use_cases.budget import BudgetUseCase
@@ -36,7 +38,7 @@ router = APIRouter()
 )
 async def get_budget_overview(
     user_id: str = Depends(get_user_id),
-    month: str = Query(..., description="Month to report on, in YYYY-MM format", examples=["2026-12"])
+    month: str = Query(..., pattern=MONTH_PATTERN, description="Month to report on, in YYYY-MM format", examples=["2026-12"])
 ) -> GetBudgetOverviewResponse:
     log_context = {
         "layer": "router",
@@ -69,9 +71,9 @@ async def get_budget_overview(
 )
 async def get_budgets(
     user_id: str = Depends(get_user_id),
-    month: str = Query(..., description="Month to report on, in YYYY-MM format", examples=["2026-12"]),
-    page_number: Optional[int] = Query(1, ge=1, description="Page to return, default 1", examples=[1]),
-    page_size: Optional[int] = Query(10, ge=1, description="Number of items per page, default 10", examples=[10])
+    month: str = Query(..., pattern=MONTH_PATTERN, description="Month to report on, in YYYY-MM format", examples=["2026-12"]),
+    page_number: Optional[int] = Query(1, ge=1, le=LimitConstants.KEY_MAX_PAGE_NUMBER.value, description="Page to return, default 1", examples=[1]),
+    page_size: Optional[int] = Query(10, ge=1, le=LimitConstants.KEY_MAX_PAGE_SIZE.value, description="Number of items per page, default 10", examples=[10])
 ) -> GetBudgetListResponse:
     log_context = {
         "layer": "router",

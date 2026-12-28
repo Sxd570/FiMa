@@ -7,16 +7,20 @@ Audience: UI designers. This describes what data each domain returns, what it me
 ## Conventions
 
 - Identity: there is no token. Login/signup return a `user_id`, which goes in the `X-User-ID` header of every other call.
-- Amounts are numbers. Months are `YYYY-MM`. Dates are `YYYY-MM-DD`.
-- Lists accept `page_number` (starts at 1) and `page_size` (default 10) and return `has_more` (use for "Load more" / infinite scroll).
+- Amounts are whole numbers up to 2147483647; fractions are rejected. Months are `YYYY-MM`. Dates are real `YYYY-MM-DD` dates.
+- Names and transaction descriptions are 1-255 characters, with surrounding spaces removed and no line breaks or control characters.
+- Lists accept `page_number` (starts at 1) and `page_size` (default 10, maximum 1000) and return `has_more` (use for "Load more" / infinite scroll).
 - Errors come in two shapes: `{"detail": "..."}` and `{"error_message": "..."}`. Show a generic message for either. Validation errors (422) return a list under `detail`.
 
 | Status | Meaning |
 |---|---|
-| 400 | Bad input |
+| 400 | Bad input, or a goal's saved total would exceed the largest supported amount |
 | 401 | Wrong password |
 | 404 | User, budget, goal or transaction not found |
-| 409 | Email already registered |
+| 409 | Already exists (email, budget, goal name), or the budget has transactions |
+| 422 | A field is missing or invalid |
+| 500 | Server error; the body carries no detail (look up the `X-Correlation-ID` in the logs) |
+| 501 | Operation not implemented |
 
 ---
 
@@ -55,7 +59,7 @@ A budget is a **spending category with a monthly limit** (for example "Food, 500
 | `budget_total_budget` | Sum of all limits |
 | `budget_total_spent` | Sum spent |
 | `budget_remaining_amount` | Total minus spent (`null` if no budgets) |
-| `budget_percentage_spent` | % of total used (`null` if no budgets) |
+| `budget_percentage_spent` | % of total used (`null` if no budgets or all limits are 0) |
 | `budget_near_limit_count` | Budgets at 90% or more but not over |
 | `budget_over_limit_count` | Budgets over their limit |
 | `budget_date` | The month |
@@ -63,6 +67,8 @@ A budget is a **spending category with a monthly limit** (for example "Food, 500
 **List returns** `{budgets: [{budget_id, budget_name}], has_more}`.
 
 **Get one budget returns:** `budget_id`, `budget_name`, `budget_allocated_amount`, `budget_spent_amount`, `budget_remaining_amount`, `budget_percentage_spent`, `budget_allocated_month`, `is_limit_reached` (90% or more: warning), `is_over_limit` (danger).
+
+Names are unique per month, ignoring case (409). A budget that has transactions cannot be deleted (409).
 
 Design three visual states per budget: **normal**, **warning**, **over**. Budget and goal lists are sorted by name. Create returns `{message, budget_id}`; edit and delete return `{message}`.
 
@@ -76,15 +82,16 @@ An **income or expense** entry. Logging an expense automatically increases the l
 |---|---|---|---|
 | List transactions | `GET /transaction` | optional `page_number`, `page_size`, `from_date`, `to_date`, `budget_id` | Supported |
 | Create transaction | `POST /transaction` | `transaction_type` (`expense` or `income`), `transaction_info`, `transaction_amount`, `transaction_date`, `budget_id` | Supported |
-| Edit transaction | `PUT /transaction/{transaction_id}` | n/a | **Not implemented** (placeholder, does nothing) |
-| Delete transaction | `DELETE /transaction/{transaction_id}` | n/a | **Not implemented** (placeholder, does nothing) |
+| Edit transaction | `PUT /transaction/{transaction_id}` | n/a | **Not implemented** (returns 501) |
+| Delete transaction | `DELETE /transaction/{transaction_id}` | n/a | **Not implemented** (returns 501) |
 
 **List item returns:** `transaction_id`, `budget_name` (category), `transaction_type`, `transaction_info` (description), `transaction_amount`, `transaction_date`. The list is newest first and includes `has_more`.
 
 **Create returns:** `{message, transaction_id}`.
 
 Things to know:
-- Pick a budget for every transaction. An **expense needs a budget**. Transactions with no budget (including income) don't show up in the list.
+- An **expense needs a budget** (422 without one). Income may have none; it is listed with `budget_name: null`.
+- `budget_id` must be one of the user's own budgets (404 otherwise).
 - Don't design edit or delete for transactions yet.
 
 ---
@@ -112,7 +119,9 @@ A **savings goal** with a target and a running saved amount (for example "Laptop
 
 Things to know:
 - Creating a goal with the same name (ignoring case and spaces) returns `{"status": "Goal already exists"}` with a 200. Show a "already exists" message.
-- Edits ignore empty or zero values, so a field can't be cleared or set to 0 through edit.
+- Renaming a goal to another goal's name returns 409.
+- A goal's ID is made from its first name, so after a rename that first name stays taken until the goal is deleted.
+- Edit changes only the fields sent. The saved amount can be set to 0 and the description to empty. The target must be above 0.
 - Goal write operations return `{status: "success"}` (delete also returns `goal_id`).
 
 ---
@@ -129,5 +138,5 @@ Things to know:
 ## Known issues to design around
 
 - No real authentication yet. Don't design for token expiry or "session expired" flows.
-- Transactions with no budget are hidden from the list.
+- A budget with transactions cannot be deleted, and transactions cannot be deleted yet.
 - Transaction edit and delete don't work yet.

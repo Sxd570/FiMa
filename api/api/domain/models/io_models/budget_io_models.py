@@ -1,6 +1,8 @@
 from enum import Enum
 from pydantic import BaseModel, Field
 from typing import Optional, List
+from constants import LimitConstants
+from domain.models.io_models.field_types import NameText, DescriptionText, MonthText, WholeAmount
 
 
 class GetBudgetOverviewRequest(BaseModel):
@@ -96,10 +98,12 @@ class GetBudgetOverviewDBRequest(BaseModel):
 
 
 class EditBudgetDetailRequest(BaseModel):
-    new_budget_limit: float = Field(
+    new_budget_limit: WholeAmount = Field(
         ...,
         description="New limit for the budget, as a whole amount",
         examples=[15000],
+        ge=0,
+        le=LimitConstants.KEY_MAX_AMOUNT.value,
     )
 
 
@@ -131,22 +135,24 @@ class DeleteBudgetDetailDBRequest(BaseModel):
 
 
 class CreateBudgetRequest(BaseModel):
-    budget_month: str = Field(
+    budget_month: MonthText = Field(
         ...,
         description="Month the budget applies to, in YYYY-MM format",
         examples=["2026-12"],
     )
-    budget_limit: float = Field(
+    budget_limit: WholeAmount = Field(
         ...,
         description="Spending limit for that month, as a whole amount",
         examples=[10000],
+        ge=0,
+        le=LimitConstants.KEY_MAX_AMOUNT.value,
     )
-    budget_name: str = Field(
+    budget_name: NameText = Field(
         ...,
         description="Name of the budget category",
         examples=["Groceries"],
     )
-    description: Optional[str] = Field(
+    description: Optional[DescriptionText] = Field(
         None,
         description="Optional note about the budget",
         examples=["Monthly food and household supplies"],

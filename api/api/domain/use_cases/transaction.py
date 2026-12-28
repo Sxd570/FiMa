@@ -2,6 +2,10 @@ from shared.logger import Logger
 from shared.Utility.generate_id import generate_transaction_id
 from domain.database.transaction import TransactionDatabase
 from domain.database.budget import BudgetDatabase
+from domain.models.io_models.budget_io_models import (
+    UpdateAmountInBudgetDBRequest,
+    GetBudgetDBRequest
+)
 from domain.models.io_models.transaction_io_models import (
     GetTransactionPayload,
     GetTransactionDBRequest,
@@ -11,9 +15,10 @@ from domain.models.io_models.transaction_io_models import (
     CreateTransactionDBRequest,
     CreateTransactionResponse
 )
-from domain.exceptions import TransactionNotFoundException
-from domain.models.io_models.budget_io_models import (
-    UpdateAmountInBudgetDBRequest
+from domain.exceptions import (
+    TransactionNotFoundException,
+    BudgetNotFoundException,
+    UserNotFoundException
 )
 
 logger = Logger(__name__)
@@ -22,6 +27,7 @@ logger = Logger(__name__)
 class TransactionUseCase:
     def __init__(self):
         self.transaction_database = TransactionDatabase()
+        self.budget_database = BudgetDatabase()
 
     def get_transactions(self, payload: GetTransactionPayload) -> GetTransactionResponse:
         log_context = {
@@ -118,29 +124,36 @@ class TransactionUseCase:
                 transaction_date=transaction_date
             )
 
-            create_transaction_response = self.transaction_database.create_transaction(
-                db_request=db_request
-            )
+            # Checked first, so a budget that is not the user's stops the request before anything is saved
+            if budget_id:
+                budget_db_request = GetBudgetDBRequest(
+                    user_id=user_id,
+                    budget_id=budget_id
+                )
 
+                self.budget_database.get_budget_by_id(
+                    db_request=budget_db_request
+                )
+
+            # Only expenses count against the budget
             if transaction_type == 'expense':
-                db_request = UpdateAmountInBudgetDBRequest(
+                budget_db_request = UpdateAmountInBudgetDBRequest(
                     user_id=user_id,
                     budget_id=budget_id,
                     amount_to_add=transaction_amount
                 )
 
-                budget_database = BudgetDatabase()
-
-                budget_database.update_amount_in_budget(
-                    db_request=db_request
+                self.budget_database.update_amount_in_budget(
+                    db_request=budget_db_request
                 )
-            else:
-                # For Income use case
-                pass
+
+            create_transaction_response = self.transaction_database.create_transaction(
+                db_request=db_request
+            )
 
             logger.debug("Response", {**log_context, "response": create_transaction_response})
             return create_transaction_response
-        except TransactionNotFoundException as e:
+        except (TransactionNotFoundException, BudgetNotFoundException, UserNotFoundException) as e:
             raise e
         except Exception as e:
             logger.error(f"Error in create_transaction use case: {e}")
