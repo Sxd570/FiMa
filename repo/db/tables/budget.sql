@@ -3,7 +3,6 @@ CREATE TABLE `budget` (
     `budget_id` VARCHAR(36) PRIMARY KEY,
     `budget_name` VARCHAR(255) NOT NULL,
     `budget_description` VARCHAR(255),
-    `transaction_type` VARCHAR(36) NOT NULL,
     `budget_allocated_amount` INT NOT NULL,
     `budget_spent_amount` INT NOT NULL DEFAULT 0,
     `budget_allocated_month` VARCHAR(7) NOT NULL,
