@@ -5,7 +5,7 @@ import Icon from "../../components/Icon";
 import LoadError from "../../components/LoadError";
 import LoadMoreTrigger from "../../components/LoadMoreTrigger";
 import PageHeader from "../../components/PageHeader";
-import AddTransaction from "./AddTransaction";
+import { AddTransaction, DeleteTransaction, EditTransaction } from "./TransactionDialogs";
 import useBudgets from "./useBudgets";
 import useTransactions from "./useTransactions";
 import ui from "../../components/ui.module.css";
@@ -30,7 +30,7 @@ function budgetMonths({ from, to }) {
   return months.join(",");
 }
 
-function Row({ transaction: t }) {
+function Row({ transaction: t, onEdit, onDelete }) {
   const income = t.transaction_type === "income";
 
   return (
@@ -49,12 +49,34 @@ function Row({ transaction: t }) {
         {income && "+"}
         {formatMoney(t.transaction_amount)}
       </td>
+      <td>
+        <div className={styles.actions}>
+          <button
+            type="button"
+            title="Edit"
+            aria-label={`Edit ${t.transaction_info}`}
+            className={ui.cardMenuButton}
+            onClick={() => onEdit(t)}
+          >
+            <Icon name="edit" size={16} />
+          </button>
+          <button
+            type="button"
+            title="Delete"
+            aria-label={`Delete ${t.transaction_info}`}
+            className={ui.cardMenuButton}
+            onClick={() => onDelete(t)}
+          >
+            <Icon name="trash" size={16} />
+          </button>
+        </div>
+      </td>
     </tr>
   );
 }
 
 /** Scrolls inside the card, under a fixed heading row. `children` goes after the last row. */
-function Table({ transactions, page, reloading, children }) {
+function Table({ transactions, page, reloading, onEdit, onDelete, children }) {
   const scrollRef = useRef(null);
 
   // A new first page is a new list, so start it from the top.
@@ -80,11 +102,12 @@ function Table({ transactions, page, reloading, children }) {
               <th scope="col">Budget</th>
               <th scope="col">Type</th>
               <th scope="col">Amount</th>
+              <th scope="col" aria-label="Actions" />
             </tr>
           </thead>
           <tbody>
             {transactions.map((t) => (
-              <Row key={t.transaction_id} transaction={t} />
+              <Row key={t.transaction_id} transaction={t} onEdit={onEdit} onDelete={onDelete} />
             ))}
           </tbody>
         </table>
@@ -111,7 +134,8 @@ function Empty({ loading }) {
 
 export default function Transaction() {
   const [filters, setFilters] = useState(() => ({ ...NO_FILTERS, ...monthRange(todayISO().slice(0, 7)) }));
-  const [adding, setAdding] = useState(false);
+  // { type: "new" | "edit" | "delete", transaction }
+  const [dialog, setDialog] = useState(null);
 
   const { transactions, page, hasMore, loading, loadingMore, error, loadMore, retry, reload } = useTransactions(filters);
   const months = budgetMonths(filters);
@@ -128,15 +152,17 @@ export default function Transaction() {
     },
   });
 
-  const handleAdded = () => {
-    setAdding(false);
+  const closeDialog = () => setDialog(null);
+  const handleSaved = () => {
+    closeDialog();
     reload();
   };
+  const dialogProps = { onClose: closeDialog, onSaved: handleSaved };
 
   return (
     <>
       <PageHeader title="Transactions" subtitle="Every rupee in and out, newest first.">
-        <button type="button" className={`${ui.button} ${ui.buttonLarge}`} onClick={() => setAdding(true)}>
+        <button type="button" className={`${ui.button} ${ui.buttonLarge}`} onClick={() => setDialog({ type: "new" })}>
           <Icon name="plus" strokeWidth={2.2} />
           Add transaction
         </button>
@@ -165,7 +191,13 @@ export default function Transaction() {
 
       <section aria-label="Transactions" className={`${ui.card} ${styles.list}`}>
         {count > 0 && (
-          <Table transactions={transactions} page={page} reloading={loading && !loadingMore}>
+          <Table
+            transactions={transactions}
+            page={page}
+            reloading={loading && !loadingMore}
+            onEdit={(transaction) => setDialog({ type: "edit", transaction })}
+            onDelete={(transaction) => setDialog({ type: "delete", transaction })}
+          >
             {hasMore && !loading && !error && <LoadMoreTrigger onReach={loadMore} />}
           </Table>
         )}
@@ -185,7 +217,9 @@ export default function Transaction() {
         )}
       </section>
 
-      {adding && <AddTransaction onClose={() => setAdding(false)} onAdded={handleAdded} />}
+      {dialog?.type === "new" && <AddTransaction {...dialogProps} />}
+      {dialog?.type === "edit" && <EditTransaction transaction={dialog.transaction} {...dialogProps} />}
+      {dialog?.type === "delete" && <DeleteTransaction transaction={dialog.transaction} {...dialogProps} />}
     </>
   );
 }

@@ -10,6 +10,8 @@ from models.transaction_models import (
     TransactionType,
     GetTransactionsResponse,
     CreateTransactionResponse,
+    EditTransactionResponse,
+    DeleteTransactionResponse,
 )
 from utils.logger import Logger
 
@@ -199,6 +201,132 @@ def create_transaction(
         raise
 
 
+def edit_transaction(
+    user_id: UUID = Field(..., description="ID of the user who owns the transaction."),
+    transaction_id: UUID = Field(
+        ..., description="ID of the transaction to edit, as returned by get_transactions."
+    ),
+    budget_id: Optional[UUID] = Field(
+        None,
+        description="ID of the new budget, as returned by get_budgets. Omit to keep the current one.",
+    ),
+    transaction_type: Optional[TransactionType] = Field(
+        None,
+        description="New type, 'expense' or 'income'. Omit to keep the current one.",
+    ),
+    transaction_info: Optional[str] = Field(
+        None,
+        min_length=1,
+        max_length=255,
+        description="New description, 1-255 characters. Omit to keep the current one.",
+    ),
+    transaction_amount: Optional[int] = Field(
+        None,
+        ge=1,
+        description="New amount, a whole number of 1 or more. Omit to keep the current one.",
+    ),
+    transaction_date: Optional[str] = Field(
+        None,
+        pattern=DATE_PATTERN,
+        description="New date, 'YYYY-MM-DD'. Omit to keep the current one.",
+    ),
+) -> EditTransactionResponse:
+    """Changes the budget, type, description, amount or date of a transaction. Only the
+    fields provided are changed. The spent totals and limit flags of the budgets involved
+    are updated to match: an expense counts towards its budget, income does not. A
+    transaction can be moved to another budget but not taken out of one. Fails if the
+    transaction or the budget does not exist for this user, if an expense would have no
+    budget, or if another request changed the transaction at the same moment.
+
+    Input:
+        - user_id (str, UUID, required): ID of the user.
+        - transaction_id (str, UUID, required): ID of the transaction.
+        - budget_id (str, UUID, optional): ID of the new budget. Omit to keep the current
+          one.
+        - transaction_type (str, optional): "expense" or "income". Omit to keep the
+          current one.
+        - transaction_info (str, optional): New description, 1-255 characters. Omit to
+          keep the current one.
+        - transaction_amount (int, optional): New amount, a whole number of 1 or more.
+          Omit to keep the current one.
+        - transaction_date (str, optional): New date, 'YYYY-MM-DD'. Omit to keep the
+          current one.
+
+    Output:
+        - transaction_id (str, UUID): ID of the edited transaction.
+        - message (str): Confirmation that the transaction was updated.
+
+    Example:
+        Input:
+            {
+                "user_id": "4f1c2a8e-1234-4abc-9def-0123456789ab",
+                "transaction_id": "c3d4e5f6-7777-8888-9999-aaaabbbbcccc",
+                "transaction_amount": 95
+            }
+        Output:
+            {
+                "transaction_id": "c3d4e5f6-7777-8888-9999-aaaabbbbcccc",
+                "message": "Transaction updated successfully"
+            }
+    """
+    try:
+        response = _transaction_domain.edit_transaction(
+            user_id=user_id,
+            transaction_id=transaction_id,
+            budget_id=budget_id,
+            transaction_type=transaction_type,
+            transaction_info=transaction_info,
+            transaction_amount=transaction_amount,
+            transaction_date=transaction_date,
+        )
+        return response
+    except Exception as e:
+        logger.error(f"Error in tool edit_transaction: {str(e)}")
+        raise
+
+
+def delete_transaction(
+    user_id: UUID = Field(..., description="ID of the user who owns the transaction."),
+    transaction_id: UUID = Field(
+        ..., description="ID of the transaction to delete, as returned by get_transactions."
+    ),
+) -> DeleteTransactionResponse:
+    """Permanently deletes a transaction. This cannot be undone. An expense is taken off its
+    budget's spent total and the budget's limit flags are updated; deleting income does not
+    change the budget. Fails if the transaction does not exist for this user, or if another
+    request changed it at the same moment.
+
+    Input:
+        - user_id (str, UUID, required): ID of the user.
+        - transaction_id (str, UUID, required): ID of the transaction.
+
+    Output:
+        - transaction_id (str, UUID): ID of the deleted transaction.
+        - message (str): Confirmation that the transaction was deleted.
+
+    Example:
+        Input:
+            {
+                "user_id": "4f1c2a8e-1234-4abc-9def-0123456789ab",
+                "transaction_id": "c3d4e5f6-7777-8888-9999-aaaabbbbcccc"
+            }
+        Output:
+            {
+                "transaction_id": "c3d4e5f6-7777-8888-9999-aaaabbbbcccc",
+                "message": "Transaction deleted successfully"
+            }
+    """
+    try:
+        response = _transaction_domain.delete_transaction(
+            user_id=user_id,
+            transaction_id=transaction_id,
+        )
+        return response
+    except Exception as e:
+        logger.error(f"Error in tool delete_transaction: {str(e)}")
+        raise
+
+
 def register_transaction_tools(mcp: FastMCP) -> None:
     """
     Register transaction tools on a FastMCP instance.
@@ -222,6 +350,28 @@ def register_transaction_tools(mcp: FastMCP) -> None:
             readOnlyHint=False,
             destructiveHint=False,
             idempotentHint=False,
+            openWorldHint=False,
+        ),
+    )
+    mcp.tool(
+        edit_transaction,
+        title="Edit Transaction",
+        annotations=ToolAnnotations(
+            title="Edit Transaction",
+            readOnlyHint=False,
+            destructiveHint=False,
+            idempotentHint=True,
+            openWorldHint=False,
+        ),
+    )
+    mcp.tool(
+        delete_transaction,
+        title="Delete Transaction",
+        annotations=ToolAnnotations(
+            title="Delete Transaction",
+            readOnlyHint=False,
+            destructiveHint=True,
+            idempotentHint=True,
             openWorldHint=False,
         ),
     )

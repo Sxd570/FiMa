@@ -93,7 +93,7 @@ Based on reading the backend code (main API, AI agent, MCP server) on 2026-12-28
 - Goal money is separate from transactions and budgets. No money moves.
 
 ### Edit and delete
-- **Transaction edit or delete:** in the API only; there are no MCP tools for it yet.
+- **Transaction edit or delete:** the budget's spent amount and flags follow. Income never counts as spent.
 - **Budget limit edit:** flags are recalculated, spent is unchanged.
 - **Budget delete:** only when no transaction uses it, including income.
 - **Goal delete:** removes the goal and its saved amount for good.
@@ -140,12 +140,11 @@ Based on reading the backend code (main API, AI agent, MCP server) on 2026-12-28
 - Patterns such as large entries or repeated spending. The model works these out itself from the raw list, so figures are not guaranteed.
 
 ### What it can change
-- The analyst **can also write**: create budgets, goals and transactions, change limits and goals, add money, delete budgets and goals.
+- The analyst **can also write**: create budgets, goals and transactions, change limits, goals and transactions, add money, delete budgets, goals and transactions.
 - The only guards are instructions in the prompts. No code enforces read-only or confirmation.
 
 ### What it cannot do
 - **Remember earlier messages.** Each message starts fresh, so follow-ups like "and last month?" have no context.
-- Edit or delete transactions.
 - Draw charts or build screens.
 - Save the conversation.
 
@@ -161,7 +160,7 @@ Based on reading the backend code (main API, AI agent, MCP server) on 2026-12-28
 | `get_goal_by_id` | One goal's progress |
 | `get_transactions` | Transaction list with date, budget and type filters |
 
-### MCP tools: write (8)
+### MCP tools: write (10)
 
 | Tool | Purpose |
 |---|---|
@@ -173,6 +172,8 @@ Based on reading the backend code (main API, AI agent, MCP server) on 2026-12-28
 | `add_amount_to_goal` | Add a contribution |
 | `delete_goal` | Delete a goal |
 | `create_transaction` | Record an expense under a budget, or income with or without one |
+| `edit_transaction` | Change budget, type, description, amount or date |
+| `delete_transaction` | Delete a transaction |
 
 ### Where MCP differs from the API
 - List tools return at most 100 per page (API: 1000).
@@ -192,7 +193,6 @@ Based on reading the backend code (main API, AI agent, MCP server) on 2026-12-28
 - Transactions on the same date have no fixed order, so paging may repeat or skip rows.
 
 ### Partly built
-- Transaction edit and delete: in the API, but not in the MCP tools or the app.
 - Chat history: can be listed and read, but **nothing ever saves it**.
 - Two extra AI tools (code runner, screen generator) exist but are not connected.
 

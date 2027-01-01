@@ -14,7 +14,6 @@ export const getTransactions = async (params, { signal } = {}) => {
 /**
  * POST /transaction → { message, transaction_id }
  * An expense needs a budget_id and adds its amount to that budget's spent total.
- * (The API's update and delete transaction endpoints aren't implemented yet.)
  */
 export const createTransaction = async ({
   budget_id,
@@ -30,5 +29,30 @@ export const createTransaction = async ({
     transaction_amount,
     transaction_date,
   });
+  return response.data;
+};
+
+/**
+ * PUT /transaction/{transaction_id} → { message, transaction_id }
+ * Only the fields sent are changed, and the budgets' spent totals follow.
+ * 409 if another request changed the transaction at the same moment.
+ */
+export const editTransaction = async (
+  transactionId,
+  { budget_id, transaction_type, transaction_info, transaction_amount, transaction_date }
+) => {
+  const response = await client.put(`/transaction/${transactionId}`, {
+    budget_id,
+    transaction_type,
+    transaction_info,
+    transaction_amount,
+    transaction_date,
+  });
+  return response.data;
+};
+
+/** DELETE /transaction/{transaction_id} → { message, transaction_id }. An expense is taken off its budget. */
+export const deleteTransaction = async (transactionId) => {
+  const response = await client.delete(`/transaction/${transactionId}`);
   return response.data;
 };

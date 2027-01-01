@@ -28,6 +28,16 @@ class CreateTransactionResponse(BaseModel):
     message: Optional[str] = Field(None, description="Message indicating success or failure of the transaction creation.")
 
 
+class EditTransactionResponse(BaseModel):
+    transaction_id: Optional[UUID] = Field(None, description="Unique identifier of the edited transaction.")
+    message: Optional[str] = Field(None, description="Confirmation message indicating the transaction has been updated.")
+
+
+class DeleteTransactionResponse(BaseModel):
+    transaction_id: Optional[UUID] = Field(None, description="Unique identifier of the deleted transaction.")
+    message: Optional[str] = Field(None, description="Confirmation message indicating the transaction has been deleted.")
+
+
 class GetTransactionsRequest(BaseModel):
     page_number: Optional[int] = Field(None, ge=1, description="Page to return, default 1")
     page_size: Optional[int] = Field(None, ge=1, description="Number of items per page, default 10")
