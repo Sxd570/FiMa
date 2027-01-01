@@ -3,7 +3,8 @@ import requests
 from datetime import datetime
 
 USER_ID = "d532cae4-30d5-5aac-8b96-7e2c4c2e1219"
-BASE_URL = "http://localhost:8000/api/v1"
+BASE_URL = "http://localhost:8001/api/v1"
+HEADERS = {"X-User-ID": USER_ID}
 
 BUDGET_IDS: dict = {}
 
@@ -35,58 +36,64 @@ def resolve_budget_id(budget_name: str, month: str) -> str:
 
 
 TRANSACTIONS = [
-    # ── February 2026 – expenses ──
-    {"budget_key": ("Groceries",     "2026-02"), "transaction_type": "expense", "transaction_info": "Supermarket weekly run",           "transaction_amount": 87.50,   "transaction_date": "2026-02-03"},
-    {"budget_key": ("Groceries",     "2026-02"), "transaction_type": "expense", "transaction_info": "Farmers market vegetables",         "transaction_amount": 32.00,   "transaction_date": "2026-02-10"},
-    {"budget_key": ("Groceries",     "2026-02"), "transaction_type": "expense", "transaction_info": "Online grocery order",               "transaction_amount": 115.75,  "transaction_date": "2026-02-17"},
-    {"budget_key": ("Rent",          "2026-02"), "transaction_type": "expense", "transaction_info": "February rent payment",              "transaction_amount": 1200.00, "transaction_date": "2026-02-01"},
-    {"budget_key": ("Utilities",     "2026-02"), "transaction_type": "expense", "transaction_info": "Electricity bill",                   "transaction_amount": 65.00,   "transaction_date": "2026-02-05"},
-    {"budget_key": ("Utilities",     "2026-02"), "transaction_type": "expense", "transaction_info": "Internet bill",                      "transaction_amount": 45.00,   "transaction_date": "2026-02-05"},
-    {"budget_key": ("Transport",     "2026-02"), "transaction_type": "expense", "transaction_info": "Monthly metro pass",                 "transaction_amount": 75.00,   "transaction_date": "2026-02-01"},
-    {"budget_key": ("Transport",     "2026-02"), "transaction_type": "expense", "transaction_info": "Fuel refill",                         "transaction_amount": 55.20,   "transaction_date": "2026-02-12"},
-    {"budget_key": ("Entertainment", "2026-02"), "transaction_type": "expense", "transaction_info": "Cinema tickets",                     "transaction_amount": 28.00,   "transaction_date": "2026-02-08"},
-    {"budget_key": ("Entertainment", "2026-02"), "transaction_type": "expense", "transaction_info": "Video game purchase",                 "transaction_amount": 59.99,   "transaction_date": "2026-02-14"},
-    {"budget_key": ("Dining Out",    "2026-02"), "transaction_type": "expense", "transaction_info": "Valentine's dinner",                  "transaction_amount": 95.00,   "transaction_date": "2026-02-14"},
-    {"budget_key": ("Dining Out",    "2026-02"), "transaction_type": "expense", "transaction_info": "Lunch with colleagues",               "transaction_amount": 22.50,   "transaction_date": "2026-02-19"},
-    {"budget_key": ("Healthcare",    "2026-02"), "transaction_type": "expense", "transaction_info": "Pharmacy – cold medicine",            "transaction_amount": 18.75,   "transaction_date": "2026-02-07"},
-    {"budget_key": ("Subscriptions", "2026-02"), "transaction_type": "expense", "transaction_info": "Netflix subscription",                "transaction_amount": 15.99,   "transaction_date": "2026-02-02"},
-    {"budget_key": ("Subscriptions", "2026-02"), "transaction_type": "expense", "transaction_info": "Spotify Premium",                    "transaction_amount": 9.99,    "transaction_date": "2026-02-02"},
-    {"budget_key": ("Education",     "2026-02"), "transaction_type": "expense", "transaction_info": "Udemy course – Python advanced",     "transaction_amount": 19.99,   "transaction_date": "2026-02-11"},
-    {"budget_key": ("Clothing",      "2026-02"), "transaction_type": "expense", "transaction_info": "Winter jacket sale",                  "transaction_amount": 89.00,   "transaction_date": "2026-02-20"},
-    # ── February 2026 – income ──
-    {"budget_key": None,                         "transaction_type": "income",  "transaction_info": "Monthly salary",                     "transaction_amount": 3500.00, "transaction_date": "2026-02-01"},
-    {"budget_key": None,                         "transaction_type": "income",  "transaction_info": "Freelance project payment",           "transaction_amount": 450.00,  "transaction_date": "2026-02-18"},
-    # ── March 2026 – expenses ──
-    {"budget_key": ("Groceries",     "2026-03"), "transaction_type": "expense", "transaction_info": "Supermarket weekly run",           "transaction_amount": 92.00,   "transaction_date": "2026-03-03"},
-    {"budget_key": ("Groceries",     "2026-03"), "transaction_type": "expense", "transaction_info": "Organic store haul",                  "transaction_amount": 45.50,   "transaction_date": "2026-03-10"},
-    {"budget_key": ("Rent",          "2026-03"), "transaction_type": "expense", "transaction_info": "March rent payment",                 "transaction_amount": 1200.00, "transaction_date": "2026-03-01"},
-    {"budget_key": ("Utilities",     "2026-03"), "transaction_type": "expense", "transaction_info": "Electricity bill",                   "transaction_amount": 58.00,   "transaction_date": "2026-03-05"},
-    {"budget_key": ("Transport",     "2026-03"), "transaction_type": "expense", "transaction_info": "Fuel refill",                         "transaction_amount": 60.00,   "transaction_date": "2026-03-08"},
-    {"budget_key": ("Transport",     "2026-03"), "transaction_type": "expense", "transaction_info": "Taxi to airport",                    "transaction_amount": 35.00,   "transaction_date": "2026-03-22"},
-    {"budget_key": ("Entertainment", "2026-03"), "transaction_type": "expense", "transaction_info": "Concert tickets",                    "transaction_amount": 75.00,   "transaction_date": "2026-03-15"},
-    {"budget_key": ("Dining Out",    "2026-03"), "transaction_type": "expense", "transaction_info": "Birthday dinner",                    "transaction_amount": 130.00,  "transaction_date": "2026-03-20"},
-    {"budget_key": ("Dining Out",    "2026-03"), "transaction_type": "expense", "transaction_info": "Weekend brunch",                     "transaction_amount": 38.00,   "transaction_date": "2026-03-07"},
-    {"budget_key": ("Healthcare",    "2026-03"), "transaction_type": "expense", "transaction_info": "Annual checkup copay",               "transaction_amount": 30.00,   "transaction_date": "2026-03-12"},
-    {"budget_key": ("Subscriptions", "2026-03"), "transaction_type": "expense", "transaction_info": "Netflix subscription",                "transaction_amount": 15.99,   "transaction_date": "2026-03-02"},
-    {"budget_key": ("Personal Care", "2026-03"), "transaction_type": "expense", "transaction_info": "Haircut",                             "transaction_amount": 25.00,   "transaction_date": "2026-03-14"},
-    {"budget_key": ("Personal Care", "2026-03"), "transaction_type": "expense", "transaction_info": "Skincare products",                  "transaction_amount": 40.00,   "transaction_date": "2026-03-18"},
-    # ── March 2026 – income ──
-    {"budget_key": None,                         "transaction_type": "income",  "transaction_info": "Monthly salary",                     "transaction_amount": 3500.00, "transaction_date": "2026-03-01"},
-    {"budget_key": None,                         "transaction_type": "income",  "transaction_info": "Stock dividend payout",              "transaction_amount": 120.00,  "transaction_date": "2026-03-25"},
-    # ── April 2026 – expenses ──
-    {"budget_key": ("Groceries",     "2026-04"), "transaction_type": "expense", "transaction_info": "Supermarket weekly run",           "transaction_amount": 98.00,   "transaction_date": "2026-04-02"},
-    {"budget_key": ("Rent",          "2026-04"), "transaction_type": "expense", "transaction_info": "April rent payment",                 "transaction_amount": 1200.00, "transaction_date": "2026-04-01"},
-    {"budget_key": ("Utilities",     "2026-04"), "transaction_type": "expense", "transaction_info": "Electricity bill",                   "transaction_amount": 52.00,   "transaction_date": "2026-04-05"},
-    {"budget_key": ("Transport",     "2026-04"), "transaction_type": "expense", "transaction_info": "Monthly metro pass",                 "transaction_amount": 75.00,   "transaction_date": "2026-04-01"},
-    {"budget_key": ("Entertainment", "2026-04"), "transaction_type": "expense", "transaction_info": "Theme park visit",                   "transaction_amount": 110.00,  "transaction_date": "2026-04-12"},
-    {"budget_key": ("Dining Out",    "2026-04"), "transaction_type": "expense", "transaction_info": "Rooftop restaurant dinner",          "transaction_amount": 85.00,   "transaction_date": "2026-04-18"},
-    {"budget_key": ("Savings",       "2026-04"), "transaction_type": "expense", "transaction_info": "Transfer to savings account",       "transaction_amount": 400.00,  "transaction_date": "2026-04-01"},
-    {"budget_key": ("Gym & Fitness", "2026-04"), "transaction_type": "expense", "transaction_info": "Gym monthly membership",             "transaction_amount": 55.00,   "transaction_date": "2026-04-01"},
-    {"budget_key": ("Subscriptions", "2026-04"), "transaction_type": "expense", "transaction_info": "YouTube Premium",                   "transaction_amount": 13.99,   "transaction_date": "2026-04-02"},
-    {"budget_key": ("Miscellaneous", "2026-04"), "transaction_type": "expense", "transaction_info": "Stationery and office supplies",    "transaction_amount": 24.50,   "transaction_date": "2026-04-09"},
-    # ── April 2026 – income ──
-    {"budget_key": None,                         "transaction_type": "income",  "transaction_info": "Monthly salary",                     "transaction_amount": 3500.00, "transaction_date": "2026-04-01"},
-    {"budget_key": None,                         "transaction_type": "income",  "transaction_info": "Cashback reward payout",             "transaction_amount": 35.00,   "transaction_date": "2026-04-20"},
+    # ── October 2026 – expenses ──
+    {"budget_key": ("Groceries",     "2026-10"), "transaction_type": "expense", "transaction_info": "Supermarket weekly run",           "transaction_amount": 88,      "transaction_date": "2026-10-03"},
+    {"budget_key": ("Groceries",     "2026-10"), "transaction_type": "expense", "transaction_info": "Farmers market vegetables",         "transaction_amount": 32,      "transaction_date": "2026-10-10"},
+    {"budget_key": ("Groceries",     "2026-10"), "transaction_type": "expense", "transaction_info": "Online grocery order",               "transaction_amount": 116,     "transaction_date": "2026-10-17"},
+    {"budget_key": ("Rent",          "2026-10"), "transaction_type": "expense", "transaction_info": "October rent payment",              "transaction_amount": 1200,    "transaction_date": "2026-10-01"},
+    {"budget_key": ("Utilities",     "2026-10"), "transaction_type": "expense", "transaction_info": "Electricity bill",                   "transaction_amount": 65,      "transaction_date": "2026-10-05"},
+    {"budget_key": ("Utilities",     "2026-10"), "transaction_type": "expense", "transaction_info": "Internet bill",                      "transaction_amount": 45,      "transaction_date": "2026-10-05"},
+    {"budget_key": ("Transport",     "2026-10"), "transaction_type": "expense", "transaction_info": "Monthly metro pass",                 "transaction_amount": 75,      "transaction_date": "2026-10-01"},
+    {"budget_key": ("Transport",     "2026-10"), "transaction_type": "expense", "transaction_info": "Fuel refill",                         "transaction_amount": 55,      "transaction_date": "2026-10-12"},
+    {"budget_key": ("Entertainment", "2026-10"), "transaction_type": "expense", "transaction_info": "Cinema tickets",                     "transaction_amount": 28,      "transaction_date": "2026-10-08"},
+    {"budget_key": ("Entertainment", "2026-10"), "transaction_type": "expense", "transaction_info": "Video game purchase",                 "transaction_amount": 60,      "transaction_date": "2026-10-14"},
+    {"budget_key": ("Dining Out",    "2026-10"), "transaction_type": "expense", "transaction_info": "Anniversary dinner",                  "transaction_amount": 95,      "transaction_date": "2026-10-14"},
+    {"budget_key": ("Dining Out",    "2026-10"), "transaction_type": "expense", "transaction_info": "Lunch with colleagues",               "transaction_amount": 23,      "transaction_date": "2026-10-19"},
+    {"budget_key": ("Healthcare",    "2026-10"), "transaction_type": "expense", "transaction_info": "Pharmacy – cold medicine",            "transaction_amount": 19,      "transaction_date": "2026-10-07"},
+    {"budget_key": ("Subscriptions", "2026-10"), "transaction_type": "expense", "transaction_info": "Netflix subscription",                "transaction_amount": 16,      "transaction_date": "2026-10-02"},
+    {"budget_key": ("Subscriptions", "2026-10"), "transaction_type": "expense", "transaction_info": "Spotify Premium",                    "transaction_amount": 10,      "transaction_date": "2026-10-02"},
+    {"budget_key": ("Education",     "2026-10"), "transaction_type": "expense", "transaction_info": "Udemy course – Python advanced",     "transaction_amount": 20,      "transaction_date": "2026-10-11"},
+    {"budget_key": ("Clothing",      "2026-10"), "transaction_type": "expense", "transaction_info": "Winter jacket sale",                  "transaction_amount": 89,      "transaction_date": "2026-10-20"},
+    # ── October 2026 – income ──
+    {"budget_key": None,                         "transaction_type": "income",  "transaction_info": "Monthly salary",                     "transaction_amount": 3500,    "transaction_date": "2026-10-01"},
+    {"budget_key": None,                         "transaction_type": "income",  "transaction_info": "Freelance project payment",           "transaction_amount": 450,     "transaction_date": "2026-10-18"},
+    # ── November 2026 – expenses ──
+    {"budget_key": ("Groceries",     "2026-11"), "transaction_type": "expense", "transaction_info": "Supermarket weekly run",           "transaction_amount": 92,      "transaction_date": "2026-11-03"},
+    {"budget_key": ("Groceries",     "2026-11"), "transaction_type": "expense", "transaction_info": "Organic store haul",                  "transaction_amount": 46,      "transaction_date": "2026-11-10"},
+    {"budget_key": ("Rent",          "2026-11"), "transaction_type": "expense", "transaction_info": "November rent payment",                 "transaction_amount": 1200,    "transaction_date": "2026-11-01"},
+    {"budget_key": ("Utilities",     "2026-11"), "transaction_type": "expense", "transaction_info": "Electricity bill",                   "transaction_amount": 58,      "transaction_date": "2026-11-05"},
+    {"budget_key": ("Transport",     "2026-11"), "transaction_type": "expense", "transaction_info": "Fuel refill",                         "transaction_amount": 60,      "transaction_date": "2026-11-08"},
+    {"budget_key": ("Transport",     "2026-11"), "transaction_type": "expense", "transaction_info": "Taxi to airport",                    "transaction_amount": 35,      "transaction_date": "2026-11-22"},
+    {"budget_key": ("Entertainment", "2026-11"), "transaction_type": "expense", "transaction_info": "Concert tickets",                    "transaction_amount": 75,      "transaction_date": "2026-11-15"},
+    {"budget_key": ("Dining Out",    "2026-11"), "transaction_type": "expense", "transaction_info": "Birthday dinner",                    "transaction_amount": 130,     "transaction_date": "2026-11-20"},
+    {"budget_key": ("Dining Out",    "2026-11"), "transaction_type": "expense", "transaction_info": "Weekend brunch",                     "transaction_amount": 38,      "transaction_date": "2026-11-07"},
+    {"budget_key": ("Healthcare",    "2026-11"), "transaction_type": "expense", "transaction_info": "Annual checkup copay",               "transaction_amount": 30,      "transaction_date": "2026-11-12"},
+    {"budget_key": ("Subscriptions", "2026-11"), "transaction_type": "expense", "transaction_info": "Netflix subscription",                "transaction_amount": 16,      "transaction_date": "2026-11-02"},
+    {"budget_key": ("Personal Care", "2026-11"), "transaction_type": "expense", "transaction_info": "Haircut",                             "transaction_amount": 25,      "transaction_date": "2026-11-14"},
+    {"budget_key": ("Personal Care", "2026-11"), "transaction_type": "expense", "transaction_info": "Skincare products",                  "transaction_amount": 40,      "transaction_date": "2026-11-18"},
+    # ── November 2026 – income ──
+    {"budget_key": None,                         "transaction_type": "income",  "transaction_info": "Monthly salary",                     "transaction_amount": 3500,    "transaction_date": "2026-11-01"},
+    {"budget_key": None,                         "transaction_type": "income",  "transaction_info": "Stock dividend payout",              "transaction_amount": 120,     "transaction_date": "2026-11-25"},
+    # ── December 2026 – expenses ──
+    {"budget_key": ("Groceries",     "2026-12"), "transaction_type": "expense", "transaction_info": "Supermarket weekly run",           "transaction_amount": 98,      "transaction_date": "2026-12-02"},
+    {"budget_key": ("Rent",          "2026-12"), "transaction_type": "expense", "transaction_info": "December rent payment",                 "transaction_amount": 1200,    "transaction_date": "2026-12-01"},
+    {"budget_key": ("Utilities",     "2026-12"), "transaction_type": "expense", "transaction_info": "Electricity bill",                   "transaction_amount": 52,      "transaction_date": "2026-12-05"},
+    {"budget_key": ("Transport",     "2026-12"), "transaction_type": "expense", "transaction_info": "Monthly metro pass",                 "transaction_amount": 75,      "transaction_date": "2026-12-01"},
+    {"budget_key": ("Entertainment", "2026-12"), "transaction_type": "expense", "transaction_info": "Theme park visit",                   "transaction_amount": 110,     "transaction_date": "2026-12-12"},
+    {"budget_key": ("Dining Out",    "2026-12"), "transaction_type": "expense", "transaction_info": "Rooftop restaurant dinner",          "transaction_amount": 85,      "transaction_date": "2026-12-18"},
+    {"budget_key": ("Savings",       "2026-12"), "transaction_type": "expense", "transaction_info": "Transfer to savings account",       "transaction_amount": 400,     "transaction_date": "2026-12-01"},
+    {"budget_key": ("Gym & Fitness", "2026-12"), "transaction_type": "expense", "transaction_info": "Gym monthly membership",             "transaction_amount": 55,      "transaction_date": "2026-12-01"},
+    {"budget_key": ("Subscriptions", "2026-12"), "transaction_type": "expense", "transaction_info": "YouTube Premium",                   "transaction_amount": 14,      "transaction_date": "2026-12-02"},
+    {"budget_key": ("Miscellaneous", "2026-12"), "transaction_type": "expense", "transaction_info": "Stationery and office supplies",    "transaction_amount": 25,      "transaction_date": "2026-12-09"},
+    # ── December 2026 – income ──
+    {"budget_key": None,                         "transaction_type": "income",  "transaction_info": "Monthly salary",                     "transaction_amount": 3500,    "transaction_date": "2026-12-01"},
+    {"budget_key": None,                         "transaction_type": "income",  "transaction_info": "Cashback reward payout",             "transaction_amount": 35,      "transaction_date": "2026-12-20"},
+    # ── January 2027 – first of the month ──
+    {"budget_key": ("Rent",          "2027-01"), "transaction_type": "expense", "transaction_info": "January rent payment",                 "transaction_amount": 1200,    "transaction_date": "2027-01-01"},
+    {"budget_key": ("Transport",     "2027-01"), "transaction_type": "expense", "transaction_info": "Monthly metro pass",                 "transaction_amount": 75,      "transaction_date": "2027-01-01"},
+    {"budget_key": ("Savings",       "2027-01"), "transaction_type": "expense", "transaction_info": "Transfer to savings account",       "transaction_amount": 400,     "transaction_date": "2027-01-01"},
+    {"budget_key": ("Gym & Fitness", "2027-01"), "transaction_type": "expense", "transaction_info": "Gym monthly membership",             "transaction_amount": 55,      "transaction_date": "2027-01-01"},
+    {"budget_key": None,                         "transaction_type": "income",  "transaction_info": "Monthly salary",                     "transaction_amount": 3500,    "transaction_date": "2027-01-01"},
 ]
 
 
@@ -109,10 +116,10 @@ def seed_transactions():
             "transaction_amount": txn["transaction_amount"],
             "transaction_date": txn["transaction_date"],
         }
-        url = f"{BASE_URL}/transactions/{USER_ID}"
+        url = f"{BASE_URL}/transaction"
         label = f"{txn['transaction_info']} ({txn['transaction_date']})"
         try:
-            response = requests.post(url, json=payload, timeout=10)
+            response = requests.post(url, json=payload, headers=HEADERS, timeout=10)
             if response.status_code == 200:
                 print(f"  ✅  {label}  →  {response.json()}")
                 success += 1
