@@ -217,7 +217,8 @@ class GoalsUseCase:
                 
                 goal_start_date = goal.goal_start_date
 
-                if goal_target_date < goal_start_date:
+                # Goals created before start months were stored may not have one
+                if goal_start_date and goal_target_date < goal_start_date:
                     raise InvalidGoalDateException()
 
             db_request = EditGoalDetailDBRequest(
