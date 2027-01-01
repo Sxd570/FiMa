@@ -56,7 +56,6 @@ class GetDashboardSpendingDBRequest(BaseModel):
     user_id: str = Field(..., description="Unique identifier for the user")
     from_date: str = Field(..., description="First date to include (YYYY-MM-DD)")
     to_date: str = Field(..., description="Last date to include (YYYY-MM-DD)")
-    by_month: bool = Field(False, description="Group by month instead of by day")
 
 
 class SpendingDetail(BaseModel):

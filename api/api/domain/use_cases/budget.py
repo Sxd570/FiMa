@@ -5,7 +5,8 @@ from shared.Utility.generate_id import (
 from shared.Utility.period import (
     is_year,
     get_previous_period,
-    get_period_range
+    get_period_range,
+    get_month_from_date
 )
 from domain.database.budget import BudgetDatabase
 from domain.models.io_models.budget_io_models import (
@@ -30,6 +31,7 @@ from domain.models.io_models.budget_io_models import (
 )
 from domain.models.io_models.dashboard_io_models import (
     BudgetSpending,
+    SpendingDetail,
     GetDashboardSpendingPayload,
     GetDashboardSpendingDBRequest,
     GetDashboardSpendingResponse
@@ -251,6 +253,23 @@ class BudgetUseCase:
             logger.error(f"Error in create_budget use case: {e}")
             raise e
 
+    @staticmethod
+    def group_spending_by_month(daily_spending: list[SpendingDetail]) -> list[SpendingDetail]:
+        amount_by_month_and_budget = {}
+        for spending_detail in daily_spending:
+            month = get_month_from_date(spending_detail.date)
+            month_and_budget = (month, spending_detail.budget_name)
+            amount = amount_by_month_and_budget.get(month_and_budget, 0)
+            amount_by_month_and_budget[month_and_budget] = amount + spending_detail.amount
+
+        return [
+            SpendingDetail(
+                date=month,
+                budget_name=budget_name,
+                amount=amount
+            ) for (month, budget_name), amount in amount_by_month_and_budget.items()
+        ]
+
     def get_dashboard_spending(self, payload: GetDashboardSpendingPayload) -> GetDashboardSpendingResponse:
         log_context = {
             "layer": "use_case",
@@ -262,53 +281,57 @@ class BudgetUseCase:
         try:
             user_id = payload.user_id
             period = payload.period
-            
             previous_period = get_previous_period(period)
-            by_month = is_year(period)
 
             from_date, to_date = get_period_range(period)
             previous_from_date, previous_to_date = get_period_range(previous_period)
 
-            db_request = GetDashboardSpendingDBRequest(
+            current_db_request = GetDashboardSpendingDBRequest(
                 user_id=user_id,
                 from_date=from_date,
-                to_date=to_date,
-                by_month=by_month
+                to_date=to_date
             )
 
-            db_response = self.budget_database.get_dashboard_spending(
-                db_request=db_request
+            current_db_response = self.budget_database.get_dashboard_spending(
+                db_request=current_db_request
             )
 
             previous_db_request = GetDashboardSpendingDBRequest(
                 user_id=user_id,
                 from_date=previous_from_date,
-                to_date=previous_to_date,
-                by_month=by_month
+                to_date=previous_to_date
             )
 
             previous_db_response = self.budget_database.get_dashboard_spending(
                 db_request=previous_db_request
             )
 
-            budget_totals = {}
-            for spending in db_response.spending:
-                budget_name = spending.budget_name
-                budget_totals[budget_name] = budget_totals.get(budget_name, 0) + spending.amount
+            current_spending = current_db_response.spending
+            previous_spending = previous_db_response.spending
+
+            if is_year(period):
+                current_spending = self.group_spending_by_month(current_spending)
+                previous_spending = self.group_spending_by_month(previous_spending)
+
+            amount_by_budget = {}
+            for spending_detail in current_spending:
+                budget_name = spending_detail.budget_name
+                amount = amount_by_budget.get(budget_name, 0)
+                amount_by_budget[budget_name] = amount + spending_detail.amount
 
             budgets = [
                 BudgetSpending(
                     budget_name=budget_name,
                     amount=amount
-                ) for budget_name, amount in budget_totals.items()
+                ) for budget_name, amount in amount_by_budget.items()
             ]
             budgets.sort(key=lambda budget: budget.amount, reverse=True)
 
             response = GetDashboardSpendingResponse(
                 period=period,
                 previous_period=previous_period,
-                spending=db_response.spending,
-                previous_spending=previous_db_response.spending,
+                spending=current_spending,
+                previous_spending=previous_spending,
                 budgets=budgets
             )
 

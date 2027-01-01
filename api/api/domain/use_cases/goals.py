@@ -163,7 +163,6 @@ class GoalsUseCase:
             goal_start_date = datetime.now().strftime("%Y-%m")
             goal_target_date = payload.goal_target_date
 
-            # YYYY-MM strings sort in date order
             if goal_target_date and goal_target_date < goal_start_date:
                 raise InvalidGoalDateException()
 
@@ -222,7 +221,6 @@ class GoalsUseCase:
                 
                 goal_start_date = goal.goal_start_date
 
-                # Goals created before start months were stored may not have one
                 if goal_start_date and goal_target_date < goal_start_date:
                     raise InvalidGoalDateException()
 

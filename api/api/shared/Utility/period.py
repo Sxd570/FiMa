@@ -93,3 +93,17 @@ def get_period_progress(period: str, now: datetime) -> tuple[int, str]:
     if is_year(period):
         return now.month, f"{previous_period}-{now.strftime('%m-%d')}"
     return now.day, f"{previous_period}-{now.strftime('%d')}"
+
+
+def get_month_from_date(date: str) -> str:
+    """
+    Get the month of a date.
+
+    Args:
+        date (str): A date as 'YYYY-MM-DD'.
+
+    Returns:
+        str: The month as 'YYYY-MM'.
+    """
+    year, month, _ = date.split("-")
+    return f"{year}-{month}"

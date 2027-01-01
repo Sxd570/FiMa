@@ -286,7 +286,6 @@ class GoalsDatabase(GoalsInterface):
         try:
             with self.mysql_db.get_session() as self.db_session:
 
-                # Locking the user row stops two requests from creating the same goal at once
                 user = self.db_session.query(
                     User
                 ).filter(
@@ -302,7 +301,6 @@ class GoalsDatabase(GoalsInterface):
                     Goal.goal_id == db_request.goal_id
                 ).first()
 
-                # A renamed goal's ID no longer matches its name, so the name is checked too
                 name_filter_group = [
                     Goal.user_id == db_request.user_id,
                     Goal.goal_name == db_request.goal_name
@@ -373,7 +371,6 @@ class GoalsDatabase(GoalsInterface):
                     Goal.goal_id == self.goal_id
                 ]
 
-                # Same user lock as create_goal, so a rename cannot race with a new goal
                 self.db_session.query(
                     User
                 ).filter(
@@ -555,19 +552,21 @@ class GoalsDatabase(GoalsInterface):
                     Goal.is_goal_reached == False
                 ]
 
+                goal_progress = Goal.goal_current_amount / Goal.goal_target_amount
+
                 order_group = [
+                    goal_progress.desc(),
                     Goal.goal_name,
                     Goal.goal_id
                 ]
 
                 if db_request.sort == DashboardGoalSort.SOONEST.value:
-                    # Goals without a target month go last
                     order_group = [
                         Goal.goal_target_date.is_(None),
-                        Goal.goal_target_date
-                    ] + order_group
-                else:
-                    order_group.insert(0, (Goal.goal_current_amount / Goal.goal_target_amount).desc())
+                        Goal.goal_target_date,
+                        Goal.goal_name,
+                        Goal.goal_id
+                    ]
 
                 goals = self.db_session.query(
                     Goal

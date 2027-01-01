@@ -38,10 +38,8 @@ class TransactionDatabase(TransactionInterface):
         formatted_filters = []
         for key, value in filters.items():
             if key == "from_date":
-                # Filter for date >= from_date
                 formatted_filters.append(getattr(Transaction, "transaction_date") >= value)
             elif key == "to_date":
-                # Filter for date <= to_date
                 formatted_filters.append(getattr(Transaction, "transaction_date") <= value)
             elif isinstance(value, list):
                 formatted_filters.append(getattr(Transaction, key).in_(value))
@@ -155,7 +153,6 @@ class TransactionDatabase(TransactionInterface):
                 transaction_amount = db_request.transaction_amount
                 transaction_date = db_request.transaction_date
 
-                # A budget was already checked against the user; without one, check the user here
                 if not budget_id:
                     user = self.db_session.query(
                         User.user_id
@@ -220,7 +217,7 @@ class TransactionDatabase(TransactionInterface):
                     Transaction.transaction_type
                 ).all()
 
-                totals = {
+                amount_by_type = {
                     transaction_type: total_amount
                     for (
                         transaction_type,
@@ -229,8 +226,8 @@ class TransactionDatabase(TransactionInterface):
                 }
 
                 response = GetDashboardTotalsDBResponse(
-                    total_spent=totals.get(TransactionType.EXPENSE.value, 0),
-                    total_earned=totals.get(TransactionType.INCOME.value, 0)
+                    total_spent=amount_by_type.get(TransactionType.EXPENSE.value, 0),
+                    total_earned=amount_by_type.get(TransactionType.INCOME.value, 0)
                 )
 
                 logger.debug("Response", {**log_context, "response": response})
@@ -266,7 +263,11 @@ class TransactionDatabase(TransactionInterface):
                 ]
 
                 if db_request.sort == DashboardTransactionSort.HIGHEST.value:
-                    order_group.insert(0, Transaction.transaction_amount.desc())
+                    order_group = [
+                        Transaction.transaction_amount.desc(),
+                        Transaction.transaction_date.desc(),
+                        Transaction.transaction_id
+                    ]
 
                 results = self.db_session.query(
                     Transaction.transaction_id,

@@ -404,7 +404,6 @@ class BudgetDatabase(BudgetInterface):
                 budget_allocated_month = db_request.budget_allocated_month
                 budget_description = db_request.budget_description
 
-                # Locking the user row stops two requests from creating the same budget at once
                 user = self.db_session.query(
                     User
                 ).filter(
@@ -477,7 +476,6 @@ class BudgetDatabase(BudgetInterface):
                     Budget.user_id == user_id
                 ]
 
-                # The row stays locked until the commit, so parallel expenses queue up
                 budget_detail = self.db_session.query(
                     Budget
                 ).filter(
@@ -487,7 +485,6 @@ class BudgetDatabase(BudgetInterface):
                 if not budget_detail:
                     raise BudgetNotFoundException(detail="Budget not found.")
 
-                # Add the new amount to spent amount
                 budget_detail.budget_spent_amount += amount_to_add
 
                 budget_detail.refresh_limit_flags()
@@ -526,14 +523,8 @@ class BudgetDatabase(BudgetInterface):
                     Transaction.transaction_date <= db_request.to_date
                 ]
 
-                # The first 7 characters of a date are its month, the first 10 its day
-                spending_date = func.left(
-                    Transaction.transaction_date,
-                    7 if db_request.by_month else 10
-                ).label("spending_date")
-
                 results = self.db_session.query(
-                    spending_date,
+                    Transaction.transaction_date,
                     Budget.budget_name,
                     func.sum(Transaction.transaction_amount)
                 ).outerjoin(
@@ -545,23 +536,23 @@ class BudgetDatabase(BudgetInterface):
                 ).filter(
                     *filter_group
                 ).group_by(
-                    text("spending_date"),
+                    Transaction.transaction_date,
                     Budget.budget_name
                 ).order_by(
-                    text("spending_date"),
+                    Transaction.transaction_date,
                     Budget.budget_name
                 ).all()
 
                 response = GetDashboardSpendingDBResponse(
                     spending=[
                         SpendingDetail(
-                            date=date,
+                            date=transaction_date,
                             budget_name=budget_name,
-                            amount=amount
+                            amount=total_amount
                         ) for (
-                            date,
+                            transaction_date,
                             budget_name,
-                            amount
+                            total_amount
                         ) in results
                     ]
                 )

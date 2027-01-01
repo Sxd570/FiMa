@@ -145,7 +145,6 @@ class TransactionUseCase:
                 transaction_date=transaction_date
             )
 
-            # Checked first, so a budget that is not the user's stops the request before anything is saved
             if budget_id:
                 budget_db_request = GetBudgetDBRequest(
                     user_id=user_id,
@@ -156,7 +155,6 @@ class TransactionUseCase:
                     db_request=budget_db_request
                 )
 
-            # Only expenses count against the budget
             if transaction_type == TransactionType.EXPENSE.value:
                 budget_db_request = UpdateAmountInBudgetDBRequest(
                     user_id=user_id,
@@ -195,48 +193,54 @@ class TransactionUseCase:
 
             from_date, to_date = get_period_range(period)
             previous_from_date, previous_to_date = get_period_range(previous_period)
-            elapsed, comparable_to_date = get_period_progress(period, datetime.now())
+            days_or_months_passed, previous_to_date_so_far = get_period_progress(period, datetime.now())
 
-            totals_db_request = GetDashboardTotalsDBRequest(
+            current_totals_db_request = GetDashboardTotalsDBRequest(
                 user_id=user_id,
                 from_date=from_date,
                 to_date=to_date
             )
 
-            totals = self.transaction_database.get_dashboard_totals(
-                db_request=totals_db_request
+            current_totals = self.transaction_database.get_dashboard_totals(
+                db_request=current_totals_db_request
             )
 
-            comparable_totals_db_request = GetDashboardTotalsDBRequest(
+            previous_totals_so_far_db_request = GetDashboardTotalsDBRequest(
                 user_id=user_id,
                 from_date=previous_from_date,
-                to_date=comparable_to_date
+                to_date=previous_to_date_so_far
             )
 
-            comparable_totals = self.transaction_database.get_dashboard_totals(
-                db_request=comparable_totals_db_request
+            previous_totals_so_far = self.transaction_database.get_dashboard_totals(
+                db_request=previous_totals_so_far_db_request
             )
 
-            previous_totals_db_request = GetDashboardTotalsDBRequest(
+            previous_full_totals_db_request = GetDashboardTotalsDBRequest(
                 user_id=user_id,
                 from_date=previous_from_date,
                 to_date=previous_to_date
             )
 
-            previous_totals = self.transaction_database.get_dashboard_totals(
-                db_request=previous_totals_db_request
+            previous_full_totals = self.transaction_database.get_dashboard_totals(
+                db_request=previous_full_totals_db_request
             )
+
+            total_spent = current_totals.total_spent
+            total_earned = current_totals.total_earned
+            total_saved = total_earned - total_spent
+            average_spent = total_spent / days_or_months_passed if days_or_months_passed else 0
+            previous_average_spent = previous_full_totals.total_spent / get_period_length(previous_period)
 
             response = GetDashboardOverviewResponse(
                 period=period,
                 previous_period=previous_period,
-                total_spent=totals.total_spent,
-                total_earned=totals.total_earned,
-                total_saved=totals.total_earned - totals.total_spent,
-                average_spent=totals.total_spent / elapsed if elapsed else 0,
-                previous_total_spent=comparable_totals.total_spent,
-                previous_total_earned=comparable_totals.total_earned,
-                previous_average_spent=previous_totals.total_spent / get_period_length(previous_period)
+                total_spent=total_spent,
+                total_earned=total_earned,
+                total_saved=total_saved,
+                average_spent=average_spent,
+                previous_total_spent=previous_totals_so_far.total_spent,
+                previous_total_earned=previous_totals_so_far.total_earned,
+                previous_average_spent=previous_average_spent
             )
 
             logger.debug("Response", {**log_context, "response": response})
@@ -261,7 +265,6 @@ class TransactionUseCase:
                 "to_date": to_date
             }
 
-            # The highest transactions are the largest expenses, income is left out
             if payload.sort == DashboardTransactionSort.HIGHEST.value:
                 filters["transaction_type"] = TransactionType.EXPENSE.value
 

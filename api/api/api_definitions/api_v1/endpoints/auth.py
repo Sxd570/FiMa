@@ -105,7 +105,6 @@ async def forgot_password(request: ForgotPasswordRequest) -> ForgotPasswordRespo
     log_context = {
         "layer": "router",
         "function": "forgot_password",
-        # The new password is left out of the logs on purpose.
         "input": {"user_email": request.user_email},
     }
     logger.info("Input received", log_context)

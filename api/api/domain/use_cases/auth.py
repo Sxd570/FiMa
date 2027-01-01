@@ -37,7 +37,6 @@ class AuthUseCase:
             user_email = payload.user_email
             input_password = payload.password
 
-            # Prepare DB request without password (we only match on email/username)
             db_payload = LoginDBRequest(
                 user_email=user_email
             )
@@ -78,7 +77,6 @@ class AuthUseCase:
 
             user_id = generate_user_id(email=user_email)
 
-            # Encrypt the password before saving to DB
             encrypted_password = encrypt_password(password)
 
             db_payload = SignupDBRequest(
@@ -104,13 +102,11 @@ class AuthUseCase:
         log_context = {
             "layer": "use_case",
             "function": "forgot_password",
-            # The new password is left out of the logs on purpose.
             "input": {"user_email": payload.user_email},
         }
         logger.debug("Input received", log_context)
 
         try:
-            # Store only the hash, same as signup.
             encrypted_password = encrypt_password(payload.password)
 
             db_payload = ForgotPasswordDBRequest(

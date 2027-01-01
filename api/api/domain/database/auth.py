@@ -41,7 +41,6 @@ class AuthDatabase(AuthInterface):
 
             with self.mysql_db.get_session() as self.db_session:
 
-                # Check if user already exists
                 existing_user = self.db_session.query(
                     User
                 ).filter(

@@ -75,6 +75,6 @@ class BudgetInterface(ABC):
     @abstractmethod
     def get_dashboard_spending(self, db_request: GetDashboardSpendingDBRequest) -> GetDashboardSpendingDBResponse:
         """
-        Get the amount spent by a user between two dates, by day or month and by budget.
+        Get the amount spent by a user between two dates, by day and by budget.
         """
         pass
