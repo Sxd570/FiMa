@@ -120,10 +120,6 @@ def get_transactions(
 
 def create_transaction(
     user_id: UUID = Field(..., description="ID of the user."),
-    budget_id: UUID = Field(
-        ...,
-        description="ID of the budget to record the transaction under, as returned by get_budgets.",
-    ),
     transaction_type: TransactionType = Field(
         ...,
         description="'expense' or 'income'.",
@@ -136,27 +132,33 @@ def create_transaction(
     ),
     transaction_amount: float = Field(
         ...,
-        gt=1,
-        description="Transaction amount; must be greater than 1.",
+        ge=1,
+        description="Transaction amount, a whole number of 1 or more.",
     ),
     transaction_date: str = Field(
         ...,
         description="Date the transaction happened, 'YYYY-MM-DD'.",
     ),
+    budget_id: Optional[UUID] = Field(
+        None,
+        description="ID of the budget to record the transaction under, as returned by get_budgets. Required for an expense, optional for income.",
+    ),
 ) -> CreateTransactionResponse:
-    """Records an expense or income in a budget. An expense also adds to the budget's spent
-    total and updates its limit flags; income does not change the budget. The date is not
-    checked against the budget's month: an expense counts towards the budget whatever its
-    date. No payment is made. Each call creates a new entry. Fails if the budget does not
-    exist for this user.
+    """Records an expense in a budget, or income with or without a budget. An expense also
+    adds to the budget's spent total and updates its limit flags; income does not change
+    the budget. The date is not checked against the budget's month: an expense counts
+    towards the budget whatever its date. No payment is made. Each call creates a new
+    entry. Fails if an expense has no budget, or if the budget does not exist for this
+    user.
 
     Input:
         - user_id (str, UUID, required): ID of the user.
-        - budget_id (str, UUID, required): ID of the budget.
         - transaction_type (str, required): "expense" or "income".
         - transaction_info (str, required): Description, 1-255 characters.
-        - transaction_amount (float, required): Amount, greater than 1.
+        - transaction_amount (float, required): Amount, a whole number of 1 or more.
         - transaction_date (str, required): Date of the transaction, 'YYYY-MM-DD'.
+        - budget_id (str, UUID): ID of the budget. Required for an expense, optional for
+          income.
 
     Output:
         - transaction_id (str, UUID): ID of the new transaction.

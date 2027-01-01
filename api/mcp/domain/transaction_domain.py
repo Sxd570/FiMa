@@ -80,7 +80,7 @@ class TransactionDomain:
     def create_transaction(
         self,
         user_id: UUID,
-        budget_id: UUID,
+        budget_id: Optional[UUID],
         transaction_type: TransactionType,
         transaction_info: str,
         transaction_amount: float,
@@ -90,12 +90,13 @@ class TransactionDomain:
             endpoint = "/transaction"
 
             payload = {
-                TransactionConstants.KEY_BUDGET_ID.value: str(budget_id),
                 TransactionConstants.KEY_TRANSACTION_TYPE.value: transaction_type.value,
                 TransactionConstants.KEY_TRANSACTION_INFO.value: transaction_info,
                 TransactionConstants.KEY_TRANSACTION_AMOUNT.value: transaction_amount,
                 TransactionConstants.KEY_TRANSACTION_DATE.value: transaction_date,
             }
+            if budget_id is not None:
+                payload[TransactionConstants.KEY_BUDGET_ID.value] = str(budget_id)
 
             api_request = APIRequest(
                 http_method=APIConstants.KEY_POST_METHOD.value,
