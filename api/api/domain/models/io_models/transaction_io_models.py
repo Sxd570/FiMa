@@ -1,9 +1,9 @@
 from enum import Enum
 from uuid import UUID
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from typing import Optional, List, Union, Any
 from constants import LimitConstants, TransactionType
-from domain.models.io_models.field_types import NameText, DateText, WholeAmount
+from domain.models.io_models.field_types import NAME_PATTERN, DATE_PATTERN, check_calendar_date, reject_boolean
 
 class GetTransactionPayload(BaseModel):
     user_id: str
@@ -41,6 +41,9 @@ class GetTransactionResponse(BaseModel):
 
 
 class CreateTransactionRequest(BaseModel):
+    # Names are saved without the spaces around them, and cannot be only spaces
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     budget_id: Optional[UUID] = Field(
         None,
         description="ID of the budget this transaction belongs to; required for an expense",
@@ -51,23 +54,37 @@ class CreateTransactionRequest(BaseModel):
         description="Type of transaction: 'income' or 'expense'",
         examples=["expense"],
     )
-    transaction_info: NameText = Field(
+    transaction_info: str = Field(
         ...,
         description="Short note on what the transaction was for",
         examples=["Weekly vegetables"],
+        min_length=1,
+        max_length=LimitConstants.KEY_MAX_TEXT_LENGTH.value,
+        pattern=NAME_PATTERN,
     )
-    transaction_amount: WholeAmount = Field(
+    transaction_amount: int = Field(
         ...,
         description="Amount of the transaction, as a whole amount",
         examples=[450],
         gt=0,
         le=LimitConstants.KEY_MAX_AMOUNT.value,
     )
-    transaction_date: DateText = Field(
+    transaction_date: str = Field(
         ...,
         description="Date of the transaction, in YYYY-MM-DD format",
         examples=["2026-12-26"],
+        pattern=DATE_PATTERN,
     )
+
+    @field_validator("transaction_amount", mode="before")
+    @classmethod
+    def amount_is_not_boolean(cls, value):
+        return reject_boolean(value)
+
+    @field_validator("transaction_date")
+    @classmethod
+    def date_exists(cls, value):
+        return check_calendar_date(value)
 
     @model_validator(mode="after")
     def expense_needs_budget(self):

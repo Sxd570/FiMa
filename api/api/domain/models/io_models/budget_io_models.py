@@ -1,8 +1,8 @@
 from enum import Enum
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from typing import Optional, List
 from constants import LimitConstants
-from domain.models.io_models.field_types import NameText, DescriptionText, MonthText, WholeAmount
+from domain.models.io_models.field_types import NAME_PATTERN, MONTH_PATTERN, reject_boolean
 
 
 class GetBudgetOverviewPayload(BaseModel):
@@ -88,13 +88,18 @@ class GetBudgetOverviewDBRequest(BaseModel):
 
 
 class EditBudgetDetailRequest(BaseModel):
-    new_budget_limit: WholeAmount = Field(
+    new_budget_limit: int = Field(
         ...,
         description="New limit for the budget, as a whole amount",
         examples=[15000],
         ge=0,
         le=LimitConstants.KEY_MAX_AMOUNT.value,
     )
+
+    @field_validator("new_budget_limit", mode="before")
+    @classmethod
+    def amount_is_not_boolean(cls, value):
+        return reject_boolean(value)
 
 
 class EditBudgetDetailPayload(BaseModel):
@@ -120,28 +125,41 @@ class DeleteBudgetDetailDBRequest(BaseModel):
 
 
 class CreateBudgetRequest(BaseModel):
-    budget_month: MonthText = Field(
+    # Names are saved without the spaces around them, and cannot be only spaces
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    budget_month: str = Field(
         ...,
         description="Month the budget applies to, in YYYY-MM format",
         examples=["2026-12"],
+        pattern=MONTH_PATTERN,
     )
-    budget_limit: WholeAmount = Field(
+    budget_limit: int = Field(
         ...,
         description="Spending limit for that month, as a whole amount",
         examples=[10000],
         ge=0,
         le=LimitConstants.KEY_MAX_AMOUNT.value,
     )
-    budget_name: NameText = Field(
+    budget_name: str = Field(
         ...,
         description="Name of the budget category",
         examples=["Groceries"],
+        min_length=1,
+        max_length=LimitConstants.KEY_MAX_TEXT_LENGTH.value,
+        pattern=NAME_PATTERN,
     )
-    description: Optional[DescriptionText] = Field(
+    description: Optional[str] = Field(
         None,
         description="Optional note about the budget",
         examples=["Monthly food and household supplies"],
+        max_length=LimitConstants.KEY_MAX_TEXT_LENGTH.value,
     )
+
+    @field_validator("budget_limit", mode="before")
+    @classmethod
+    def amount_is_not_boolean(cls, value):
+        return reject_boolean(value)
 
 
 class CreateBudgetPayload(BaseModel):

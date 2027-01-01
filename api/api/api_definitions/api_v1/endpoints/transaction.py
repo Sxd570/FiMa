@@ -2,7 +2,7 @@ from uuid import UUID
 from fastapi import APIRouter, Body, Query, Depends, Path
 from api_definitions.dependencies import get_user_id
 from constants import LimitConstants, TransactionType
-from domain.models.io_models.field_types import DateText
+from domain.models.io_models.field_types import DATE_PATTERN
 from shared.logger import Logger
 from typing import Optional
 from domain.use_cases.transaction import TransactionUseCase
@@ -28,8 +28,8 @@ def get_transactions(
     user_id: str = Depends(get_user_id),
     page_number: Optional[int] = Query(1, ge=1, le=LimitConstants.KEY_MAX_PAGE_NUMBER.value, description="Page to return, default 1", examples=[1]),
     page_size: Optional[int] = Query(10, ge=1, le=LimitConstants.KEY_MAX_PAGE_SIZE.value, description="Number of items per page, default 10", examples=[10]),
-    from_date: Optional[DateText] = Query(None, description="Filter from date (YYYY-MM-DD)", examples=["2026-12-01"]),
-    to_date: Optional[DateText] = Query(None, description="Filter to date (YYYY-MM-DD)", examples=["2026-12-31"]),
+    from_date: Optional[str] = Query(None, pattern=DATE_PATTERN, description="Filter from date (YYYY-MM-DD)", examples=["2026-12-01"]),
+    to_date: Optional[str] = Query(None, pattern=DATE_PATTERN, description="Filter to date (YYYY-MM-DD)", examples=["2026-12-31"]),
     budget_id: Optional[UUID] = Query(None, description="Filter by budget ID", examples=["d2b2bb41-aa4f-5e9b-bd87-a4a4edf6b25d"]),
     transaction_type: Optional[TransactionType] = Query(None, description="Filter by type of transaction: 'income' or 'expense'", examples=["expense"])
 ) -> GetTransactionResponse:

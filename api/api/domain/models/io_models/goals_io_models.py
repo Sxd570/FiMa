@@ -1,8 +1,8 @@
 from enum import Enum
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from typing import Optional, List, Union, Any
 from constants import LimitConstants
-from domain.models.io_models.field_types import NameText, DescriptionText, WholeAmount, MonthText
+from domain.models.io_models.field_types import NAME_PATTERN, MONTH_PATTERN, reject_boolean
 
 class GoalDetail(BaseModel):
     goal_id: Optional[str] = Field(None, description="Unique identifier for the goal")
@@ -62,13 +62,18 @@ class AddAmountToGoalDetailPayload(BaseModel):
 
 
 class AddAmountToGoalDetailRequest(BaseModel):
-    amount_to_add: WholeAmount = Field(
+    amount_to_add: int = Field(
         ...,
         description="Whole amount to add to what is already saved",
         examples=[5000],
         ge=0,
         le=LimitConstants.KEY_MAX_AMOUNT.value,
     )
+
+    @field_validator("amount_to_add", mode="before")
+    @classmethod
+    def amount_is_not_boolean(cls, value):
+        return reject_boolean(value)
 
 
 class AddAmountToGoalDetailDBRequest(BaseModel):
@@ -92,28 +97,41 @@ class GetGoalDetailsPayload(BaseModel):
 
 
 class CreateGoalDetailRequest(BaseModel):
-    goal_name: NameText = Field(
+    # Names are saved without the spaces around them, and cannot be only spaces
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    goal_name: str = Field(
         ...,
         description="Name of the savings goal",
         examples=["New laptop"],
+        min_length=1,
+        max_length=LimitConstants.KEY_MAX_TEXT_LENGTH.value,
+        pattern=NAME_PATTERN,
     )
-    goal_description: Optional[DescriptionText] = Field(
+    goal_description: Optional[str] = Field(
         None,
         description="Optional note about the goal",
         examples=["Save for a work laptop"],
+        max_length=LimitConstants.KEY_MAX_TEXT_LENGTH.value,
     )
-    goal_target_amount: WholeAmount = Field(
+    goal_target_amount: int = Field(
         ...,
         description="Amount to be saved, as a whole amount",
         examples=[80000],
         gt=0,
         le=LimitConstants.KEY_MAX_AMOUNT.value,
     )
-    goal_target_date: Optional[MonthText] = Field(
+    goal_target_date: Optional[str] = Field(
         None,
         description="Optional month to reach the goal by, in YYYY-MM format",
         examples=["2027-06"],
+        pattern=MONTH_PATTERN,
     )
+
+    @field_validator("goal_target_amount", mode="before")
+    @classmethod
+    def amount_is_not_boolean(cls, value):
+        return reject_boolean(value)
 
 class CreateGoalDetailPayload(BaseModel):
     user_id: str = Field(..., description="Unique identifier for the user")
@@ -138,35 +156,48 @@ class UpdateGoalDetailPayload(BaseModel):
 
 
 class UpdateGoalDetailRequest(BaseModel):
-    goal_name: Optional[NameText] = Field(
+    # Names are saved without the spaces around them, and cannot be only spaces
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    goal_name: Optional[str] = Field(
         None,
         description="New name; leave out to keep the current one",
         examples=["Gaming laptop"],
+        min_length=1,
+        max_length=LimitConstants.KEY_MAX_TEXT_LENGTH.value,
+        pattern=NAME_PATTERN,
     )
-    goal_description: Optional[DescriptionText] = Field(
+    goal_description: Optional[str] = Field(
         None,
         description="New description; leave out to keep the current one",
         examples=["Save for a gaming laptop"],
+        max_length=LimitConstants.KEY_MAX_TEXT_LENGTH.value,
     )
-    goal_target_amount: Optional[WholeAmount] = Field(
+    goal_target_amount: Optional[int] = Field(
         None,
         description="New target amount; leave out to keep the current one",
         examples=[90000],
         gt=0,
         le=LimitConstants.KEY_MAX_AMOUNT.value,
     )
-    goal_current_amount: Optional[WholeAmount] = Field(
+    goal_current_amount: Optional[int] = Field(
         None,
         description="New saved amount; leave out to keep the current one",
         examples=[25000],
         ge=0,
         le=LimitConstants.KEY_MAX_AMOUNT.value,
     )
-    goal_target_date: Optional[MonthText] = Field(
+    goal_target_date: Optional[str] = Field(
         None,
         description="New month to reach the goal by, in YYYY-MM format; leave out to keep the current one",
         examples=["2027-12"],
+        pattern=MONTH_PATTERN,
     )
+
+    @field_validator("goal_target_amount", "goal_current_amount", mode="before")
+    @classmethod
+    def amount_is_not_boolean(cls, value):
+        return reject_boolean(value)
 
 
 class GoalsOverviewResponse(BaseModel):
