@@ -115,3 +115,101 @@ class CreateTransactionDBRequest(BaseModel):
 class CreateTransactionResponse(BaseModel):
     message: str = Field(..., description="Status of the creation operation")
     transaction_id: str = Field(..., description="Unique identifier of the created transaction")
+
+class UpdateTransactionRequest(BaseModel):
+    # Names are saved without the spaces around them, and cannot be only spaces
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    budget_id: Optional[UUID] = Field(
+        None,
+        description="New budget; leave out to keep the current one. An expense must have a budget",
+        examples=["d2b2bb41-aa4f-5e9b-bd87-a4a4edf6b25d"],
+    )
+    transaction_type: Optional[TransactionType] = Field(
+        None,
+        description="New type: 'income' or 'expense'; leave out to keep the current one",
+        examples=["expense"],
+    )
+    transaction_info: Optional[str] = Field(
+        None,
+        description="New note; leave out to keep the current one",
+        examples=["Weekly vegetables and fruit"],
+        min_length=1,
+        max_length=LimitConstants.KEY_MAX_TEXT_LENGTH.value,
+        pattern=NAME_PATTERN,
+    )
+    transaction_amount: Optional[int] = Field(
+        None,
+        description="New amount, as a whole amount; leave out to keep the current one",
+        examples=[500],
+        gt=0,
+        le=LimitConstants.KEY_MAX_AMOUNT.value,
+    )
+    transaction_date: Optional[str] = Field(
+        None,
+        description="New date, in YYYY-MM-DD format; leave out to keep the current one",
+        examples=["2026-12-27"],
+        pattern=DATE_PATTERN,
+    )
+
+    @field_validator("transaction_amount", mode="before")
+    @classmethod
+    def amount_is_not_boolean(cls, value):
+        return reject_boolean(value)
+
+    @field_validator("transaction_date")
+    @classmethod
+    def date_exists(cls, value):
+        return check_calendar_date(value) if value is not None else value
+
+
+class UpdateTransactionPayload(BaseModel):
+    user_id: str = Field(..., description="ID of the user who owns the transaction")
+    transaction_id: str = Field(..., description="ID of the transaction to update")
+    budget_id: Optional[str] = Field(None, description="New budget of the transaction")
+    transaction_type: Optional[str] = Field(None, description="New type of the transaction")
+    transaction_info: Optional[str] = Field(None, description="New information about the transaction")
+    transaction_amount: Optional[float] = Field(None, description="New amount of the transaction")
+    transaction_date: Optional[str] = Field(None, description="New date of the transaction")
+
+
+class DeleteTransactionPayload(BaseModel):
+    user_id: str = Field(..., description="ID of the user who owns the transaction")
+    transaction_id: str = Field(..., description="ID of the transaction to delete")
+
+
+class GetTransactionByIdDBRequest(BaseModel):
+    user_id: str = Field(..., description="ID of the user who owns the transaction")
+    transaction_id: str = Field(..., description="ID of the transaction")
+
+
+class BudgetAmountChange(BaseModel):
+    budget_id: str = Field(..., description="ID of the budget to change")
+    amount_to_add: float = Field(..., description="Amount to add to its spent total; negative to subtract")
+
+
+class UpdateTransactionDBRequest(BaseModel):
+    user_id: str = Field(..., description="ID of the user who owns the transaction")
+    current_transaction: TransactionDetail = Field(..., description="The transaction the budget changes were worked out from")
+    budget_id: Optional[str] = Field(None, description="New budget of the transaction")
+    transaction_type: Optional[str] = Field(None, description="New type of the transaction")
+    transaction_info: Optional[str] = Field(None, description="New information about the transaction")
+    transaction_amount: Optional[float] = Field(None, description="New amount of the transaction")
+    transaction_date: Optional[str] = Field(None, description="New date of the transaction")
+    budget_changes: List[BudgetAmountChange] = Field([], description="Changes to the spent totals of budgets")
+
+
+class DeleteTransactionDBRequest(BaseModel):
+    user_id: str = Field(..., description="ID of the user who owns the transaction")
+    current_transaction: TransactionDetail = Field(..., description="The transaction the budget changes were worked out from")
+    budget_changes: List[BudgetAmountChange] = Field([], description="Changes to the spent totals of budgets")
+
+
+class UpdateTransactionResponse(BaseModel):
+    message: str = Field(..., description="Status of the update operation")
+    transaction_id: str = Field(..., description="Unique identifier of the updated transaction")
+
+
+class DeleteTransactionResponse(BaseModel):
+    message: str = Field(..., description="Status of the delete operation")
+    transaction_id: str = Field(..., description="Unique identifier of the deleted transaction")

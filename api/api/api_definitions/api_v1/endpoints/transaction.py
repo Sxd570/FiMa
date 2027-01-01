@@ -11,9 +11,14 @@ from domain.models.io_models.transaction_io_models import (
     CreateTransactionRequest,
     CreateTransactionPayload,
     GetTransactionResponse,
-    CreateTransactionResponse
+    CreateTransactionResponse,
+    UpdateTransactionRequest,
+    UpdateTransactionPayload,
+    UpdateTransactionResponse,
+    DeleteTransactionPayload,
+    DeleteTransactionResponse
 )
-from domain.exceptions import TransactionNotFoundException, OperationNotImplementedException
+from domain.exceptions import TransactionNotFoundException
 
 router = APIRouter()
 logger = Logger(__name__)
@@ -115,30 +120,56 @@ def create_transaction(
 
 @router.put(
     "/transaction/{transaction_id}",
-    description="Update a transaction (not implemented yet)."
+    response_model=UpdateTransactionResponse,
+    description="Update a transaction. Its budget's spent amount is updated with it."
 )
 def update_transaction(
     user_id: str = Depends(get_user_id),
-    transaction_id: UUID = Path(..., description="ID of the transaction", examples=["3f8e2b10-6c4d-5a7e-8b91-0d2c4e6f8a13"])
-):
+    transaction_id: UUID = Path(..., description="ID of the transaction", examples=["3f8e2b10-6c4d-5a7e-8b91-0d2c4e6f8a13"]),
+    request: UpdateTransactionRequest = Body(...)
+) -> UpdateTransactionResponse:
     log_context = {
         "layer": "router",
         "function": "update_transaction",
-        "input": {"user_id": user_id, "transaction_id": transaction_id},
+        "input": {"user_id": user_id, "transaction_id": transaction_id, "request": request},
     }
     logger.info("Input received", log_context)
 
-    raise OperationNotImplementedException(detail="Updating a transaction is not implemented yet.")
+    try:
+        payload = UpdateTransactionPayload(
+            user_id=user_id,
+            transaction_id=str(transaction_id),
+            budget_id=str(request.budget_id) if request.budget_id else None,
+            transaction_type=request.transaction_type.value if request.transaction_type else None,
+            transaction_info=request.transaction_info,
+            transaction_amount=request.transaction_amount,
+            transaction_date=request.transaction_date
+        )
+
+        transaction = TransactionUseCase()
+
+        response = transaction.update_transaction(
+            payload=payload
+        )
+
+        logger.debug("Response", {**log_context, "response": response})
+        return response
+    except TransactionNotFoundException as e:
+        raise e
+    except Exception as e:
+        logger.error(f"Error in update_transaction: {e}")
+        raise e
 
 
 @router.delete(
     "/transaction/{transaction_id}",
-    description="Delete a transaction (not implemented yet)."
+    response_model=DeleteTransactionResponse,
+    description="Delete a transaction. An expense is taken off its budget's spent amount."
 )
 def delete_transaction(
     user_id: str = Depends(get_user_id),
     transaction_id: UUID = Path(..., description="ID of the transaction", examples=["3f8e2b10-6c4d-5a7e-8b91-0d2c4e6f8a13"])
-):
+) -> DeleteTransactionResponse:
     log_context = {
         "layer": "router",
         "function": "delete_transaction",
@@ -146,4 +177,22 @@ def delete_transaction(
     }
     logger.info("Input received", log_context)
 
-    raise OperationNotImplementedException(detail="Deleting a transaction is not implemented yet.")
+    try:
+        payload = DeleteTransactionPayload(
+            user_id=user_id,
+            transaction_id=str(transaction_id)
+        )
+
+        transaction = TransactionUseCase()
+
+        response = transaction.delete_transaction(
+            payload=payload
+        )
+
+        logger.debug("Response", {**log_context, "response": response})
+        return response
+    except TransactionNotFoundException as e:
+        raise e
+    except Exception as e:
+        logger.error(f"Error in delete_transaction: {e}")
+        raise e

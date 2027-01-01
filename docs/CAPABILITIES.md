@@ -13,7 +13,7 @@ Based on reading the backend code (main API, AI agent, MCP server) on 2026-12-28
 - Add an expense or income.
 - List them, newest first, in pages.
 - Filter by date range, budget and type (income or expense). Filters can be combined.
-- **No edit and no delete.** Both answer "not implemented".
+- Edit and delete. Both update the budget's spent amount in the same save.
 - No text search, sorting by amount, fetching one transaction by ID, or totals.
 
 ### Budgets
@@ -93,7 +93,7 @@ Based on reading the backend code (main API, AI agent, MCP server) on 2026-12-28
 - Goal money is separate from transactions and budgets. No money moves.
 
 ### Edit and delete
-- **Transaction edit or delete:** not possible, so a wrong entry stays and stays counted.
+- **Transaction edit or delete:** in the API only; there are no MCP tools for it yet.
 - **Budget limit edit:** flags are recalculated, spent is unchanged.
 - **Budget delete:** only when no transaction uses it, including income.
 - **Goal delete:** removes the goal and its saved amount for good.
@@ -192,7 +192,7 @@ Based on reading the backend code (main API, AI agent, MCP server) on 2026-12-28
 - Transactions on the same date have no fixed order, so paging may repeat or skip rows.
 
 ### Partly built
-- Transaction edit and delete: placeholders only.
+- Transaction edit and delete: in the API, but not in the MCP tools or the app.
 - Chat history: can be listed and read, but **nothing ever saves it**.
 - Two extra AI tools (code runner, screen generator) exist but are not connected.
 

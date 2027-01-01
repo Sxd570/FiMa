@@ -11,7 +11,13 @@ from domain.models.io_models.transaction_io_models import (
     GetTransactionDBRequest,
     GetTransactionDBResponse,
     CreateTransactionDBRequest,
-    CreateTransactionResponse
+    CreateTransactionResponse,
+    GetTransactionByIdDBRequest,
+    BudgetAmountChange,
+    UpdateTransactionDBRequest,
+    UpdateTransactionResponse,
+    DeleteTransactionDBRequest,
+    DeleteTransactionResponse
 )
 from domain.models.io_models.dashboard_io_models import (
     DashboardTransactionSort,
@@ -20,7 +26,12 @@ from domain.models.io_models.dashboard_io_models import (
     GetDashboardTransactionsDBRequest,
     GetDashboardTransactionsDBResponse
 )
-from domain.exceptions import TransactionNotFoundException, UserNotFoundException
+from domain.exceptions import (
+    TransactionNotFoundException,
+    TransactionChangedException,
+    BudgetNotFoundException,
+    UserNotFoundException
+)
 
 logger = Logger(__name__)
 
@@ -318,4 +329,185 @@ class TransactionDatabase(TransactionInterface):
                 return response
         except Exception as e:
             logger.error(f"Error in get_dashboard_transactions: {e}")
+            raise e
+
+    def get_transaction_by_id(self, db_request: GetTransactionByIdDBRequest) -> TransactionDetail:
+        log_context = {
+            "layer": "database",
+            "function": "get_transaction_by_id",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
+        try:
+            with self.mysql_db.get_session() as self.db_session:
+
+                self.user_id = db_request.user_id
+
+                filter_group = [
+                    Transaction.user_id == self.user_id,
+                    Transaction.transaction_id == db_request.transaction_id
+                ]
+
+                transaction = self.db_session.query(
+                    Transaction
+                ).filter(
+                    *filter_group
+                ).first()
+
+                if not transaction:
+                    raise TransactionNotFoundException(detail="Transaction not found.")
+
+                response = TransactionDetail(
+                    transaction_id=transaction.transaction_id,
+                    budget_id=transaction.budget_id,
+                    transaction_type=transaction.transaction_type,
+                    transaction_info=transaction.transaction_info,
+                    transaction_amount=transaction.transaction_amount,
+                    transaction_date=transaction.transaction_date
+                )
+
+                logger.debug("Response", {**log_context, "response": response})
+                return response
+        except TransactionNotFoundException as e:
+            raise e
+        except Exception as e:
+            logger.error(f"Error in get_transaction_by_id: {e}")
+            raise e
+
+    def get_locked_transaction(self, user_id: str, current_transaction: TransactionDetail) -> Transaction:
+        filter_group = [
+            Transaction.user_id == user_id,
+            Transaction.transaction_id == current_transaction.transaction_id
+        ]
+
+        transaction = self.db_session.query(
+            Transaction
+        ).filter(
+            *filter_group
+        ).with_for_update().first()
+
+        if not transaction:
+            raise TransactionNotFoundException(detail="Transaction not found.")
+
+        is_unchanged = (
+            transaction.budget_id == current_transaction.budget_id
+            and transaction.transaction_type == current_transaction.transaction_type
+            and transaction.transaction_amount == current_transaction.transaction_amount
+        )
+
+        if not is_unchanged:
+            raise TransactionChangedException()
+
+        return transaction
+
+    def apply_budget_changes(self, user_id: str, budget_changes: list[BudgetAmountChange]) -> None:
+        for budget_change in sorted(budget_changes, key=lambda change: change.budget_id):
+            filter_group = [
+                Budget.user_id == user_id,
+                Budget.budget_id == budget_change.budget_id
+            ]
+
+            budget = self.db_session.query(
+                Budget
+            ).filter(
+                *filter_group
+            ).with_for_update().first()
+
+            if not budget:
+                raise BudgetNotFoundException(detail="Budget not found.")
+
+            budget.budget_spent_amount += budget_change.amount_to_add
+            budget.refresh_limit_flags()
+
+    def update_transaction(self, db_request: UpdateTransactionDBRequest) -> UpdateTransactionResponse:
+        log_context = {
+            "layer": "database",
+            "function": "update_transaction",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
+        try:
+            with self.mysql_db.get_session() as self.db_session:
+
+                self.user_id = db_request.user_id
+
+                transaction = self.get_locked_transaction(
+                    user_id=self.user_id,
+                    current_transaction=db_request.current_transaction
+                )
+
+                self.apply_budget_changes(
+                    user_id=self.user_id,
+                    budget_changes=db_request.budget_changes
+                )
+
+                if db_request.budget_id is not None:
+                    transaction.budget_id = db_request.budget_id
+
+                if db_request.transaction_type is not None:
+                    transaction.transaction_type = db_request.transaction_type
+
+                if db_request.transaction_info is not None:
+                    transaction.transaction_info = db_request.transaction_info
+
+                if db_request.transaction_amount is not None:
+                    transaction.transaction_amount = db_request.transaction_amount
+
+                if db_request.transaction_date is not None:
+                    transaction.transaction_date = db_request.transaction_date
+
+                self.db_session.commit()
+
+                response = UpdateTransactionResponse(
+                    message="Transaction updated successfully",
+                    transaction_id=db_request.current_transaction.transaction_id
+                )
+
+                logger.debug("Response", {**log_context, "response": response})
+                return response
+        except (TransactionNotFoundException, TransactionChangedException, BudgetNotFoundException) as e:
+            raise e
+        except Exception as e:
+            logger.error(f"Error in update_transaction: {e}")
+            raise e
+
+    def delete_transaction(self, db_request: DeleteTransactionDBRequest) -> DeleteTransactionResponse:
+        log_context = {
+            "layer": "database",
+            "function": "delete_transaction",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
+        try:
+            with self.mysql_db.get_session() as self.db_session:
+
+                self.user_id = db_request.user_id
+
+                transaction = self.get_locked_transaction(
+                    user_id=self.user_id,
+                    current_transaction=db_request.current_transaction
+                )
+
+                self.apply_budget_changes(
+                    user_id=self.user_id,
+                    budget_changes=db_request.budget_changes
+                )
+
+                self.db_session.delete(transaction)
+                self.db_session.commit()
+
+                response = DeleteTransactionResponse(
+                    message="Transaction deleted successfully",
+                    transaction_id=db_request.current_transaction.transaction_id
+                )
+
+                logger.debug("Response", {**log_context, "response": response})
+                return response
+        except (TransactionNotFoundException, TransactionChangedException, BudgetNotFoundException) as e:
+            raise e
+        except Exception as e:
+            logger.error(f"Error in delete_transaction: {e}")
             raise e

@@ -22,6 +22,20 @@ class TransactionNotFoundException(HTTPException):
             detail=detail
         )
 
+class TransactionChangedException(HTTPException):
+    def __init__(self, detail: str = "The transaction was changed by another request. Please try again."):
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=detail
+        )
+
+class BudgetRequiredException(HTTPException):
+    def __init__(self, detail: str = "A budget is required for an expense."):
+        super().__init__(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=detail
+        )
+
 class UserNotFoundException(HTTPException):
     def __init__(self, detail: str = "User not found."):
         super().__init__(
@@ -75,12 +89,5 @@ class AmountLimitExceededException(HTTPException):
     def __init__(self, detail: str = "Total would exceed the largest supported amount."):
         super().__init__(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=detail
-        )
-
-class OperationNotImplementedException(HTTPException):
-    def __init__(self, detail: str = "Operation not implemented."):
-        super().__init__(
-            status_code=status.HTTP_501_NOT_IMPLEMENTED,
             detail=detail
         )

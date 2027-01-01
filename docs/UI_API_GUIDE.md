@@ -32,7 +32,6 @@ This guide describes what data each domain returns, what it means, and which ope
 | 409 | Already exists (email, budget, goal name), or the budget has transactions |
 | 422 | A field is missing or invalid |
 | 500 | Server error; the body carries no detail (look up the `X-Correlation-ID` in the logs) |
-| 501 | Operation not implemented |
 
 ---
 
@@ -94,8 +93,8 @@ An **income or expense** entry. Logging an expense automatically increases the l
 |---|---|---|---|
 | List transactions | `GET /transaction` | optional `page_number`, `page_size`, `from_date`, `to_date`, `budget_id`, `transaction_type` (`expense` or `income`) | Supported |
 | Create transaction | `POST /transaction` | `transaction_type` (`expense` or `income`), `transaction_info`, `transaction_amount`, `transaction_date`, `budget_id` | Supported |
-| Edit transaction | `PUT /transaction/{transaction_id}` | n/a | **Not implemented** (returns 501) |
-| Delete transaction | `DELETE /transaction/{transaction_id}` | n/a | **Not implemented** (returns 501) |
+| Edit transaction | `PUT /transaction/{transaction_id}` | n/a | Supported; only the fields sent are changed |
+| Delete transaction | `DELETE /transaction/{transaction_id}` | n/a | Supported |
 
 **List item returns:** `transaction_id`, `budget_id`, `budget_name` (category), `transaction_type`, `transaction_info` (description), `transaction_amount`, `transaction_date`. The list is newest first and includes `has_more`.
 
@@ -150,5 +149,5 @@ Things to know:
 ## Known issues to design around
 
 - No real authentication yet. Don't design for token expiry or "session expired" flows.
-- A budget with transactions cannot be deleted, and transactions cannot be deleted yet.
-- Transaction edit and delete don't work yet.
+- A budget with transactions cannot be deleted until they are deleted or moved to another budget.
+- Editing or deleting a transaction can answer 409 when another request changed it at the same moment; trying again works.

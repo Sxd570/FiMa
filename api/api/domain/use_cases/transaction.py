@@ -21,7 +21,15 @@ from domain.models.io_models.transaction_io_models import (
     TransactionDetail,
     CreateTransactionPayload,
     CreateTransactionDBRequest,
-    CreateTransactionResponse
+    CreateTransactionResponse,
+    GetTransactionByIdDBRequest,
+    BudgetAmountChange,
+    UpdateTransactionPayload,
+    UpdateTransactionDBRequest,
+    UpdateTransactionResponse,
+    DeleteTransactionPayload,
+    DeleteTransactionDBRequest,
+    DeleteTransactionResponse
 )
 from domain.models.io_models.dashboard_io_models import (
     DashboardTransactionSort,
@@ -34,7 +42,9 @@ from domain.models.io_models.dashboard_io_models import (
 )
 from domain.exceptions import (
     TransactionNotFoundException,
+    TransactionChangedException,
     BudgetNotFoundException,
+    BudgetRequiredException,
     UserNotFoundException
 )
 
@@ -176,6 +186,139 @@ class TransactionUseCase:
             raise e
         except Exception as e:
             logger.error(f"Error in create_transaction use case: {e}")
+            raise e
+
+    def update_transaction(self, payload: UpdateTransactionPayload) -> UpdateTransactionResponse:
+        log_context = {
+            "layer": "use_case",
+            "function": "update_transaction",
+            "input": {"payload": payload},
+        }
+        logger.debug("Input received", log_context)
+
+        try:
+            user_id = payload.user_id
+            transaction_id = payload.transaction_id
+
+            transaction_db_request = GetTransactionByIdDBRequest(
+                user_id=user_id,
+                transaction_id=transaction_id
+            )
+
+            current_transaction = self.transaction_database.get_transaction_by_id(
+                db_request=transaction_db_request
+            )
+
+            budget_id = payload.budget_id or current_transaction.budget_id
+            transaction_type = payload.transaction_type or current_transaction.transaction_type
+            transaction_amount = payload.transaction_amount or current_transaction.transaction_amount
+
+            if transaction_type == TransactionType.EXPENSE.value and not budget_id:
+                raise BudgetRequiredException()
+
+            if payload.budget_id:
+                budget_db_request = GetBudgetDBRequest(
+                    user_id=user_id,
+                    budget_id=payload.budget_id
+                )
+
+                self.budget_database.get_budget_by_id(
+                    db_request=budget_db_request
+                )
+
+            budget_changes = []
+
+            if current_transaction.transaction_type == TransactionType.EXPENSE.value and current_transaction.budget_id:
+                budget_changes.append(
+                    BudgetAmountChange(
+                        budget_id=current_transaction.budget_id,
+                        amount_to_add=-current_transaction.transaction_amount
+                    )
+                )
+
+            if transaction_type == TransactionType.EXPENSE.value:
+                budget_changes.append(
+                    BudgetAmountChange(
+                        budget_id=budget_id,
+                        amount_to_add=transaction_amount
+                    )
+                )
+
+            db_request = UpdateTransactionDBRequest(
+                user_id=user_id,
+                current_transaction=current_transaction,
+                budget_id=payload.budget_id,
+                transaction_type=payload.transaction_type,
+                transaction_info=payload.transaction_info,
+                transaction_amount=payload.transaction_amount,
+                transaction_date=payload.transaction_date,
+                budget_changes=budget_changes
+            )
+
+            response = self.transaction_database.update_transaction(
+                db_request=db_request
+            )
+
+            logger.debug("Response", {**log_context, "response": response})
+            return response
+        except (
+            TransactionNotFoundException,
+            TransactionChangedException,
+            BudgetNotFoundException,
+            BudgetRequiredException
+        ) as e:
+            raise e
+        except Exception as e:
+            logger.error(f"Error in update_transaction use case: {e}")
+            raise e
+
+    def delete_transaction(self, payload: DeleteTransactionPayload) -> DeleteTransactionResponse:
+        log_context = {
+            "layer": "use_case",
+            "function": "delete_transaction",
+            "input": {"payload": payload},
+        }
+        logger.debug("Input received", log_context)
+
+        try:
+            user_id = payload.user_id
+            transaction_id = payload.transaction_id
+
+            transaction_db_request = GetTransactionByIdDBRequest(
+                user_id=user_id,
+                transaction_id=transaction_id
+            )
+
+            current_transaction = self.transaction_database.get_transaction_by_id(
+                db_request=transaction_db_request
+            )
+
+            budget_changes = []
+
+            if current_transaction.transaction_type == TransactionType.EXPENSE.value and current_transaction.budget_id:
+                budget_changes.append(
+                    BudgetAmountChange(
+                        budget_id=current_transaction.budget_id,
+                        amount_to_add=-current_transaction.transaction_amount
+                    )
+                )
+
+            db_request = DeleteTransactionDBRequest(
+                user_id=user_id,
+                current_transaction=current_transaction,
+                budget_changes=budget_changes
+            )
+
+            response = self.transaction_database.delete_transaction(
+                db_request=db_request
+            )
+
+            logger.debug("Response", {**log_context, "response": response})
+            return response
+        except (TransactionNotFoundException, TransactionChangedException, BudgetNotFoundException) as e:
+            raise e
+        except Exception as e:
+            logger.error(f"Error in delete_transaction use case: {e}")
             raise e
 
     def get_dashboard_overview(self, payload: GetDashboardOverviewPayload) -> GetDashboardOverviewResponse:
