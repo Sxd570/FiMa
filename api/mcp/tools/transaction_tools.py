@@ -4,6 +4,7 @@ from pydantic import Field
 from typing import Optional
 from uuid import UUID
 
+from constants import DATE_PATTERN
 from domain.transaction_domain import TransactionDomain
 from models.transaction_models import (
     TransactionType,
@@ -32,10 +33,12 @@ def get_transactions(
     ),
     from_date: Optional[str] = Field(
         None,
+        pattern=DATE_PATTERN,
         description="Earliest transaction date to include, 'YYYY-MM-DD' (inclusive). Omit for no lower bound.",
     ),
     to_date: Optional[str] = Field(
         None,
+        pattern=DATE_PATTERN,
         description="Latest transaction date to include, 'YYYY-MM-DD' (inclusive). Omit for no upper bound.",
     ),
     budget_id: Optional[UUID] = Field(
@@ -130,13 +133,14 @@ def create_transaction(
         max_length=255,
         description="Short description of the transaction, 1-255 characters, e.g. 'Weekly groceries'.",
     ),
-    transaction_amount: float = Field(
+    transaction_amount: int = Field(
         ...,
         ge=1,
         description="Transaction amount, a whole number of 1 or more.",
     ),
     transaction_date: str = Field(
         ...,
+        pattern=DATE_PATTERN,
         description="Date the transaction happened, 'YYYY-MM-DD'.",
     ),
     budget_id: Optional[UUID] = Field(
@@ -155,7 +159,7 @@ def create_transaction(
         - user_id (str, UUID, required): ID of the user.
         - transaction_type (str, required): "expense" or "income".
         - transaction_info (str, required): Description, 1-255 characters.
-        - transaction_amount (float, required): Amount, a whole number of 1 or more.
+        - transaction_amount (int, required): Amount, a whole number of 1 or more.
         - transaction_date (str, required): Date of the transaction, 'YYYY-MM-DD'.
         - budget_id (str, UUID): ID of the budget. Required for an expense, optional for
           income.

@@ -1,8 +1,10 @@
 from fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 from pydantic import Field
+from typing import Optional
 from uuid import UUID
 
+from constants import MONTH_PATTERN
 from domain.budget_domain import BudgetDomain
 from models.budget_models import (
     GetBudgetOverviewResponse,
@@ -22,7 +24,9 @@ _budget_domain = BudgetDomain()
 def get_budget_overview(
     user_id: UUID = Field(..., description="ID of the user."),
     budget_month: str = Field(
-        ..., description="Month to summarize, in 'YYYY-MM' format (e.g. '2026-05')."
+        ...,
+        pattern=MONTH_PATTERN,
+        description="Month to summarize, in 'YYYY-MM' format (e.g. '2026-05').",
     ),
 ) -> GetBudgetOverviewResponse:
     """Summary of all of a user's budgets for one month. Read-only.
@@ -40,7 +44,7 @@ def get_budget_overview(
         - budget_remaining_amount (float or null): Total limit minus total spent. Null
           when the month has no budgets.
         - budget_percentage_spent (float or null): Percentage of the total limit spent.
-          Null when the month has no budgets.
+          Null when the month has no budgets or the total limit is 0.
         - budget_date (str): The month, in 'YYYY-MM' format.
 
     Example:
@@ -74,7 +78,9 @@ def get_budget_overview(
 def get_budgets(
     user_id: UUID = Field(..., description="ID of the user."),
     budget_month: str = Field(
-        ..., description="Month to list budgets for, in 'YYYY-MM' format."
+        ...,
+        pattern=MONTH_PATTERN,
+        description="Month to list budgets for, in 'YYYY-MM' format.",
     ),
     page_number: int = Field(
         1,
@@ -193,10 +199,10 @@ def edit_budget_limit(
     budget_id: UUID = Field(
         ..., description="ID of the budget to change, as returned by get_budgets."
     ),
-    new_budget_limit: float = Field(
+    new_budget_limit: int = Field(
         ...,
-        gt=1,
-        description="New spending limit; must be greater than 1.",
+        ge=0,
+        description="New spending limit, a whole number of 0 or more.",
     ),
 ) -> EditBudgetLimitResponse:
     """Changes the spending limit of a budget and recalculates its near-limit and over-limit
@@ -206,7 +212,7 @@ def edit_budget_limit(
     Input:
         - user_id (str, UUID, required): ID of the user.
         - budget_id (str, UUID, required): ID of the budget.
-        - new_budget_limit (float, required): New limit, greater than 1.
+        - new_budget_limit (int, required): New limit, a whole number of 0 or more.
 
     Output:
         - message (str): Confirmation that the limit was updated.
@@ -275,16 +281,27 @@ def delete_budget(
 
 def create_budget(
     user_id: UUID = Field(..., description="ID of the user."),
-    budget_limit: float = Field(
+    budget_limit: int = Field(
         ...,
-        gt=1,
-        description="Spending limit for the month; must be greater than 1.",
+        ge=0,
+        description="Spending limit for the month, a whole number of 0 or more.",
     ),
-    budget_name: str = Field(..., description="Name of the budget, 1-255 characters, e.g. 'Groceries'."),
+    budget_name: str = Field(
+        ...,
+        min_length=1,
+        max_length=255,
+        description="Name of the budget, 1-255 characters, e.g. 'Groceries'.",
+    ),
     budget_month: str = Field(
-        ..., description="Month the budget applies to, in 'YYYY-MM' format."
+        ...,
+        pattern=MONTH_PATTERN,
+        description="Month the budget applies to, in 'YYYY-MM' format.",
     ),
-    description: str = Field(..., description="What the budget covers, up to 255 characters."),
+    description: Optional[str] = Field(
+        None,
+        max_length=255,
+        description="What the budget covers, up to 255 characters.",
+    ),
 ) -> CreateBudgetResponse:
     """Creates a monthly budget with nothing spent. A user can have only one budget with a
     given name per month, ignoring case and surrounding spaces; creating a duplicate
@@ -292,12 +309,12 @@ def create_budget(
 
     Input:
         - user_id (str, UUID, required): ID of the user.
-        - budget_limit (float, required): Spending limit, greater than 1.
+        - budget_limit (int, required): Spending limit, a whole number of 0 or more.
         - budget_name (str, required): Name of the budget, 1-255 characters. Surrounding
           spaces are removed.
         - budget_month (str, required): Month of the budget, in 'YYYY-MM' format.
-        - description (str, required): What the budget covers, up to 255 characters; may
-          be empty. It is not returned by any tool.
+        - description (str, optional): What the budget covers, up to 255 characters. It is
+          not returned by any tool.
 
     Output:
         - message (str): Confirmation that the budget was created.

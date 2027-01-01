@@ -120,8 +120,8 @@ class GoalDomain:
         self,
         user_id: UUID,
         goal_name: str,
-        goal_description: str,
-        goal_target_amount: float,
+        goal_description: Optional[str],
+        goal_target_amount: int,
         goal_target_date: Optional[str] = None,
     ) -> CreateGoalResponse:
         try:
@@ -129,9 +129,10 @@ class GoalDomain:
 
             payload = {
                 GoalConstants.KEY_GOAL_NAME.value: goal_name,
-                GoalConstants.KEY_GOAL_DESCRIPTION.value: goal_description,
                 GoalConstants.KEY_GOAL_TARGET_AMOUNT.value: goal_target_amount,
             }
+            if goal_description is not None:
+                payload[GoalConstants.KEY_GOAL_DESCRIPTION.value] = goal_description
             if goal_target_date is not None:
                 payload[GoalConstants.KEY_GOAL_TARGET_DATE.value] = goal_target_date
 
@@ -181,8 +182,8 @@ class GoalDomain:
         goal_id: UUID,
         goal_name: Optional[str],
         goal_description: Optional[str],
-        goal_target_amount: Optional[float],
-        goal_current_amount: Optional[float],
+        goal_target_amount: Optional[int],
+        goal_current_amount: Optional[int],
         goal_target_date: Optional[str] = None,
     ) -> EditGoalResponse:
         try:
@@ -220,7 +221,7 @@ class GoalDomain:
         self,
         user_id: UUID,
         goal_id: UUID,
-        amount_to_add: float,
+        amount_to_add: int,
     ) -> AddAmountToGoalResponse:
         try:
             endpoint = f"/goal/{goal_id}"

@@ -169,17 +169,14 @@ Based on reading the backend code (main API, AI agent, MCP server) on 2026-12-28
 | `edit_budget_limit` | Change a limit |
 | `delete_budget` | Delete an unused budget |
 | `create_goal` | New savings goal |
-| `edit_goal` | Change name, description, target or saved amount |
+| `edit_goal` | Change name, description, target amount, target month or saved amount |
 | `add_amount_to_goal` | Add a contribution |
 | `delete_goal` | Delete a goal |
 | `create_transaction` | Record an expense under a budget, or income with or without one |
 
 ### Where MCP differs from the API
-- Budget and goal amounts of 1 are rejected (must be greater than 1). Nothing can be set to 0.
-- `create_budget` and `create_goal` require a description.
-- Goal names are limited to 100 characters (API: 255).
 - List tools return at most 100 per page (API: 1000).
-- Fractions are accepted by the tool, then rejected by the API.
+- The dashboard endpoints have no tools.
 
 ## 6. Limits and known bugs
 

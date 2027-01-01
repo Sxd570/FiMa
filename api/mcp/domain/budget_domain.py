@@ -1,3 +1,4 @@
+from typing import Optional
 from uuid import UUID
 
 from constants import APIConstants, BudgetConstants
@@ -135,7 +136,7 @@ class BudgetDomain:
         self,
         user_id: UUID,
         budget_id: UUID,
-        new_budget_limit: float,
+        new_budget_limit: int,
     ) -> EditBudgetLimitResponse:
         try:
             endpoint = f"/budget/{budget_id}"
@@ -186,10 +187,10 @@ class BudgetDomain:
     def create_budget(
         self,
         user_id: UUID,
-        budget_limit: float,
+        budget_limit: int,
         budget_name: str,
         budget_month: str,
-        description: str,
+        description: Optional[str],
     ) -> CreateBudgetResponse:
         try:
             endpoint = "/budget"
@@ -198,8 +199,9 @@ class BudgetDomain:
                 BudgetConstants.KEY_BUDGET_LIMIT.value: budget_limit,
                 BudgetConstants.KEY_BUDGET_NAME.value: budget_name,
                 BudgetConstants.KEY_BUDGET_MONTH.value: budget_month,
-                BudgetConstants.KEY_DESCRIPTION.value: description,
             }
+            if description is not None:
+                payload[BudgetConstants.KEY_DESCRIPTION.value] = description
 
             api_request = APIRequest(
                 http_method=APIConstants.KEY_POST_METHOD.value,

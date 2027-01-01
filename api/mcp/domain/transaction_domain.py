@@ -83,7 +83,7 @@ class TransactionDomain:
         budget_id: Optional[UUID],
         transaction_type: TransactionType,
         transaction_info: str,
-        transaction_amount: float,
+        transaction_amount: int,
         transaction_date: str,
     ) -> CreateTransactionResponse:
         try:

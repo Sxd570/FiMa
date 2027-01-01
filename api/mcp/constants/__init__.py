@@ -1,5 +1,8 @@
 from enum import Enum
 
+MONTH_PATTERN = r"^[0-9]{4}-(0[1-9]|1[0-2])$"
+DATE_PATTERN = r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+
 
 class TransactionConstants(Enum):
     KEY_BUDGET_ID = "budget_id"

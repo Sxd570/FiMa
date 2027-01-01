@@ -4,6 +4,7 @@ from pydantic import Field
 from typing import Optional
 from uuid import UUID
 
+from constants import MONTH_PATTERN
 from domain.goal_domain import GoalDomain
 from models.goal_models import (
     GetGoalsOverviewResponse,
@@ -18,7 +19,6 @@ from utils.logger import Logger
 
 
 logger = Logger(__name__)
-MONTH_PATTERN = r"^[0-9]{4}-(0[1-9]|1[0-2])$"
 _goal_domain = GoalDomain()
 
 
@@ -129,7 +129,7 @@ def get_goal_by_id(
     Output:
         - goal_id (str, UUID): ID of the goal.
         - goal_name (str): Name of the goal.
-        - goal_description (str): What the goal is for.
+        - goal_description (str or null): What the goal is for; null if not set.
         - goal_target_amount (float): Amount to be saved.
         - goal_current_amount (float): Amount saved so far.
         - goal_remaining_amount (float): Target minus saved; negative when above the
@@ -175,19 +175,18 @@ def create_goal(
     goal_name: str = Field(
         ...,
         min_length=1,
-        max_length=100,
-        description="Name of the goal, 1-100 characters, e.g. 'Emergency Fund'.",
-    ),
-    goal_description: str = Field(
-        ...,
-        min_length=1,
         max_length=255,
-        description="What the goal is for, 1-255 characters.",
+        description="Name of the goal, 1-255 characters, e.g. 'Emergency Fund'.",
     ),
-    goal_target_amount: float = Field(
+    goal_target_amount: int = Field(
         ...,
-        gt=1,
-        description="Amount to save; must be greater than 1.",
+        ge=1,
+        description="Amount to save, a whole number of 1 or more.",
+    ),
+    goal_description: Optional[str] = Field(
+        None,
+        max_length=255,
+        description="What the goal is for, up to 255 characters.",
     ),
     goal_target_date: Optional[str] = Field(
         None,
@@ -201,9 +200,9 @@ def create_goal(
 
     Input:
         - user_id (str, UUID, required): ID of the user.
-        - goal_name (str, required): Name of the goal, 1-100 characters.
-        - goal_description (str, required): What the goal is for, 1-255 characters.
-        - goal_target_amount (float, required): Amount to save, greater than 1.
+        - goal_name (str, required): Name of the goal, 1-255 characters.
+        - goal_target_amount (int, required): Amount to save, a whole number of 1 or more.
+        - goal_description (str, optional): What the goal is for, up to 255 characters.
         - goal_target_date (str, optional): Month to reach the goal by, YYYY-MM, not
           before the current month.
 
@@ -283,26 +282,25 @@ def edit_goal(
     goal_name: Optional[str] = Field(
         None,
         min_length=1,
-        max_length=100,
-        description="New name, 1-100 characters. Omit to keep the current name.",
+        max_length=255,
+        description="New name, 1-255 characters. Omit to keep the current name.",
     ),
     goal_description: Optional[str] = Field(
         None,
-        min_length=1,
         max_length=255,
-        description="New description, 1-255 characters. Omit to keep the current one.",
+        description="New description, up to 255 characters; empty text clears it. Omit to keep the current one.",
     ),
-    goal_target_amount: Optional[float] = Field(
+    goal_target_amount: Optional[int] = Field(
         None,
-        gt=1,
-        description="New target amount; must be greater than 1. Omit to keep the current target.",
+        ge=1,
+        description="New target amount, a whole number of 1 or more. Omit to keep the current target.",
     ),
-    goal_current_amount: Optional[float] = Field(
+    goal_current_amount: Optional[int] = Field(
         None,
-        gt=1,
+        ge=0,
         description=(
-            "New total saved amount; replaces the existing value and must be "
-            "greater than 1. Omit to keep the current amount."
+            "New total saved amount, a whole number of 0 or more; replaces the "
+            "existing value. Omit to keep the current amount."
         ),
     ),
     goal_target_date: Optional[str] = Field(
@@ -320,12 +318,14 @@ def edit_goal(
     Input:
         - user_id (str, UUID, required): ID of the user.
         - goal_id (str, UUID, required): ID of the goal.
-        - goal_name (str, optional): New name, 1-100 characters. Omit to keep the
+        - goal_name (str, optional): New name, 1-255 characters. Omit to keep the
           current one.
-        - goal_description (str, optional): New description, 1-255 characters. Omit to
-          keep the current one.
-        - goal_target_amount (float, optional): New target, greater than 1. Omit to keep the current one.
-        - goal_current_amount (float, optional): New saved total, greater than 1. Replaces the current amount; omit to keep it.
+        - goal_description (str, optional): New description, up to 255 characters; empty
+          text clears it. Omit to keep the current one.
+        - goal_target_amount (int, optional): New target, a whole number of 1 or more. Omit
+          to keep the current one.
+        - goal_current_amount (int, optional): New saved total, a whole number of 0 or more.
+          Replaces the current amount; omit to keep it.
         - goal_target_date (str, optional): New target month, YYYY-MM, not before the
           start month. Omit to keep the current one.
 
@@ -365,10 +365,10 @@ def add_amount_to_goal(
     goal_id: UUID = Field(
         ..., description="ID of the goal, as returned by get_goals."
     ),
-    amount_to_add: float = Field(
+    amount_to_add: int = Field(
         ...,
-        gt=1,
-        description="Amount to add to the saved total; must be greater than 1.",
+        ge=0,
+        description="Amount to add to the saved total, a whole number of 0 or more.",
     ),
 ) -> AddAmountToGoalResponse:
     """Adds a contribution to the saved total of a savings goal; the total may go above the
@@ -379,7 +379,7 @@ def add_amount_to_goal(
     Input:
         - user_id (str, UUID, required): ID of the user.
         - goal_id (str, UUID, required): ID of the goal.
-        - amount_to_add (float, required): Amount to add, greater than 1.
+        - amount_to_add (int, required): Amount to add, a whole number of 0 or more.
 
     Output:
         - status (str): "success" when the amount was added.
