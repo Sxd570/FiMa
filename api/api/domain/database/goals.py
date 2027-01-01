@@ -257,7 +257,9 @@ class GoalsDatabase(GoalsInterface):
                     goal_description=goal.goal_description,
                     goal_target_amount=goal.goal_target_amount,
                     goal_current_amount=goal.goal_current_amount,
-                    is_goal_reached=goal.is_goal_reached
+                    is_goal_reached=goal.is_goal_reached,
+                    goal_start_date=goal.goal_start_date,
+                    goal_target_date=goal.goal_target_date
                 )
 
                 logger.debug("Response", {**log_context, "response": response})
@@ -323,7 +325,9 @@ class GoalsDatabase(GoalsInterface):
                     goal_description=db_request.goal_description,
                     goal_target_amount=db_request.goal_target_amount,
                     goal_current_amount=db_request.goal_current_amount,
-                    is_goal_reached=False
+                    is_goal_reached=False,
+                    goal_start_date=db_request.goal_start_date,
+                    goal_target_date=db_request.goal_target_date
                 )
 
                 self.db_session.add(new_goal)
@@ -409,6 +413,9 @@ class GoalsDatabase(GoalsInterface):
 
                 if self.goal_current_amount is not None:
                     existing_goal.goal_current_amount = self.goal_current_amount
+
+                if db_request.goal_target_date is not None:
+                    existing_goal.goal_target_date = db_request.goal_target_date
 
                 if existing_goal.goal_current_amount >= existing_goal.goal_target_amount:
                     existing_goal.is_goal_reached = True

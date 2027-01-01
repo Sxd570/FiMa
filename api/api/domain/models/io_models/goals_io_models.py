@@ -2,7 +2,7 @@ from enum import Enum
 from pydantic import BaseModel, Field
 from typing import Optional, List, Union, Any
 from constants import LimitConstants
-from domain.models.io_models.field_types import NameText, DescriptionText, WholeAmount
+from domain.models.io_models.field_types import NameText, DescriptionText, WholeAmount, MonthText
 
 class GoalDetail(BaseModel):
     goal_id: Optional[str] = Field(None, description="Unique identifier for the goal")
@@ -13,6 +13,8 @@ class GoalDetail(BaseModel):
     goal_remaining_amount: Optional[float] = Field(None, description="Remaining amount to reach the goal")
     goal_percentage: Optional[float] = Field(None, description="Percentage of the goal achieved")
     is_goal_reached: Optional[bool] = Field(None, description="Indicates if the goal has been reached")
+    goal_start_date: Optional[str] = Field(None, description="Month the goal was started, in YYYY-MM format")
+    goal_target_date: Optional[str] = Field(None, description="Month to reach the goal by, in YYYY-MM format")
 
 class AddGoalDetailDBRequest(BaseModel):
     user_id: str = Field(..., description="Unique identifier for the user")
@@ -21,6 +23,8 @@ class AddGoalDetailDBRequest(BaseModel):
     goal_description: Optional[str] = Field(None, description="Description of the goal")
     goal_target_amount: float = Field(..., description="Target amount for the goal")
     goal_current_amount: float = Field(..., description="Current amount towards the goal", ge=0.0)
+    goal_start_date: str = Field(..., description="Month the goal was started, in YYYY-MM format")
+    goal_target_date: Optional[str] = Field(None, description="Month to reach the goal by, in YYYY-MM format")
 
 
 class EditGoalDetailDBRequest(BaseModel):
@@ -30,6 +34,7 @@ class EditGoalDetailDBRequest(BaseModel):
     goal_description: Optional[str] = Field(None, description="Description of the goal")
     goal_target_amount: Optional[float] = Field(None, description="Target amount for the goal")
     goal_current_amount: Optional[float] = Field(None, description="Current amount towards the goal", ge=0.0)
+    goal_target_date: Optional[str] = Field(None, description="Month to reach the goal by, in YYYY-MM format")
 
 
 class DeleteGoalDetailPayload(BaseModel):
@@ -104,12 +109,18 @@ class CreateGoalDetailRequest(BaseModel):
         gt=0,
         le=LimitConstants.KEY_MAX_AMOUNT.value,
     )
+    goal_target_date: Optional[MonthText] = Field(
+        None,
+        description="Optional month to reach the goal by, in YYYY-MM format",
+        examples=["2027-06"],
+    )
 
 class CreateGoalDetailPayload(BaseModel):
     user_id: str = Field(..., description="Unique identifier for the user")
     goal_name: str = Field(..., description="Name of the goal")
     goal_description: Optional[str] = Field(None, description="Description of the goal")
     goal_target_amount: float = Field(..., description="Target amount for the goal")
+    goal_target_date: Optional[str] = Field(None, description="Month to reach the goal by, in YYYY-MM format")
 
 
 class UpdateGoalDetailPayload(BaseModel):
@@ -123,6 +134,7 @@ class UpdateGoalDetailPayload(BaseModel):
     goal_current_amount: Optional[float] = Field(
         None, description="Current amount towards the goal", ge=0.0
     )
+    goal_target_date: Optional[str] = Field(None, description="Month to reach the goal by, in YYYY-MM format")
 
 
 class UpdateGoalDetailRequest(BaseModel):
@@ -149,6 +161,11 @@ class UpdateGoalDetailRequest(BaseModel):
         examples=[25000],
         ge=0,
         le=LimitConstants.KEY_MAX_AMOUNT.value,
+    )
+    goal_target_date: Optional[MonthText] = Field(
+        None,
+        description="New month to reach the goal by, in YYYY-MM format; leave out to keep the current one",
+        examples=["2027-12"],
     )
 
 

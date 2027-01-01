@@ -1,3 +1,4 @@
+from datetime import datetime
 from shared.logger import Logger
 from shared.Utility.generate_id import generate_goal_id
 from domain.database.goals import GoalsDatabase
@@ -30,7 +31,7 @@ from domain.models.io_models.goals_io_models import (
     DeleteGoalResponse,
     AddAmountToGoalResponse
 )
-from domain.exceptions import GoalNotFoundException
+from domain.exceptions import GoalNotFoundException, InvalidGoalDateException
 
 logger = Logger(__name__)
 
@@ -154,6 +155,12 @@ class GoalsUseCase:
             goal_description = payload.goal_description
             goal_target_amount = payload.goal_target_amount
             goal_current_amount = 0
+            goal_start_date = datetime.now().strftime("%Y-%m")
+            goal_target_date = payload.goal_target_date
+
+            # YYYY-MM strings sort in date order
+            if goal_target_date and goal_target_date < goal_start_date:
+                raise InvalidGoalDateException()
 
             goal_id = generate_goal_id(
                 goal_name=goal_name,
@@ -167,6 +174,8 @@ class GoalsUseCase:
                 goal_description=goal_description,
                 goal_target_amount=float(goal_target_amount),
                 goal_current_amount=float(goal_current_amount),
+                goal_start_date=goal_start_date,
+                goal_target_date=goal_target_date,
             )
 
             status = self.goal_database.create_goal(
@@ -194,6 +203,22 @@ class GoalsUseCase:
             goal_description = getattr(payload, 'goal_description', None)
             goal_target_amount = getattr(payload, 'goal_target_amount', None)
             goal_current_amount = getattr(payload, 'goal_current_amount', None)
+            goal_target_date = getattr(payload, 'goal_target_date', None)
+
+            get_goal_id_db_request = GetGoalDBRequest(
+                user_id=user_id, 
+                goal_id=goal_id
+            )
+
+            if goal_target_date:
+                goal = self.goal_database.get_goal_by_id(
+                    db_request=get_goal_id_db_request
+                )
+                
+                goal_start_date = goal.goal_start_date
+
+                if goal_target_date < goal_start_date:
+                    raise InvalidGoalDateException()
 
             db_request = EditGoalDetailDBRequest(
                 user_id=user_id,
@@ -202,6 +227,7 @@ class GoalsUseCase:
                 goal_description=goal_description,
                 goal_target_amount=float(goal_target_amount) if goal_target_amount is not None else None,
                 goal_current_amount=float(goal_current_amount) if goal_current_amount is not None else None,
+                goal_target_date=goal_target_date,
             )
 
             status = self.goal_database.edit_goal(db_request=db_request)

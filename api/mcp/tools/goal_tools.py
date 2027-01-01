@@ -18,6 +18,7 @@ from utils.logger import Logger
 
 
 logger = Logger(__name__)
+MONTH_PATTERN = r"^[0-9]{4}-(0[1-9]|1[0-2])$"
 _goal_domain = GoalDomain()
 
 
@@ -135,6 +136,8 @@ def get_goal_by_id(
           target.
         - goal_percentage (float): Percentage of the target saved.
         - is_goal_reached (bool): True when the goal is reached.
+        - goal_start_date (str): Month the goal was started, YYYY-MM; null if not recorded.
+        - goal_target_date (str): Month to reach the goal by, YYYY-MM; null if not set.
 
     Example:
         Input:
@@ -151,7 +154,9 @@ def get_goal_by_id(
                 "goal_current_amount": 1500.0,
                 "goal_remaining_amount": 4500.0,
                 "goal_percentage": 25.0,
-                "is_goal_reached": false
+                "is_goal_reached": false,
+                "goal_start_date": "2027-01",
+                "goal_target_date": "2027-12"
             }
     """
     try:
@@ -184,8 +189,13 @@ def create_goal(
         gt=1,
         description="Amount to save; must be greater than 1.",
     ),
+    goal_target_date: Optional[str] = Field(
+        None,
+        pattern=MONTH_PATTERN,
+        description="Month to reach the goal by, YYYY-MM, not before the current month.",
+    ),
 ) -> CreateGoalResponse:
-    """Creates a savings goal with nothing saved. Goal names are unique per user, ignoring
+    """Creates a savings goal with nothing saved, started in the current month. Goal names are unique per user, ignoring
     case and spaces. The name a goal was created with stays taken after it is renamed,
     until the goal is deleted.
 
@@ -194,6 +204,8 @@ def create_goal(
         - goal_name (str, required): Name of the goal, 1-100 characters.
         - goal_description (str, required): What the goal is for, 1-255 characters.
         - goal_target_amount (float, required): Amount to save, greater than 1.
+        - goal_target_date (str, optional): Month to reach the goal by, YYYY-MM, not
+          before the current month.
 
     Output:
         - status (str): "success", or "Goal already exists" when nothing was created.
@@ -204,7 +216,8 @@ def create_goal(
                 "user_id": "4f1c2a8e-1234-4abc-9def-0123456789ab",
                 "goal_name": "Vacation",
                 "goal_description": "Trip to Japan",
-                "goal_target_amount": 4000
+                "goal_target_amount": 4000,
+                "goal_target_date": "2027-06"
             }
         Output:
             {
@@ -217,6 +230,7 @@ def create_goal(
             goal_name=goal_name,
             goal_description=goal_description,
             goal_target_amount=goal_target_amount,
+            goal_target_date=goal_target_date,
         )
         return response
     except Exception as e:
@@ -291,11 +305,17 @@ def edit_goal(
             "greater than 1. Omit to keep the current amount."
         ),
     ),
+    goal_target_date: Optional[str] = Field(
+        None,
+        pattern=MONTH_PATTERN,
+        description="New target month, YYYY-MM, not before the start month. Omit to keep the current one.",
+    ),
 ) -> EditGoalResponse:
-    """Changes the name, description, target or saved amount of a savings goal. Only the
-    fields provided are changed, and whether the goal is reached is recalculated. Fails
-    if the goal does not exist for this user, or if another goal already has the new
-    name, ignoring case.
+    """Changes the name, description, target amount, target month or saved amount of a
+    savings goal. The start month cannot be changed. Only the fields provided are
+    changed, and whether the goal is reached is recalculated. Fails if the goal does not
+    exist for this user, if another goal already has the new name, ignoring case, or if
+    the target month is before the start month.
 
     Input:
         - user_id (str, UUID, required): ID of the user.
@@ -306,6 +326,8 @@ def edit_goal(
           keep the current one.
         - goal_target_amount (float, optional): New target, greater than 1. Omit to keep the current one.
         - goal_current_amount (float, optional): New saved total, greater than 1. Replaces the current amount; omit to keep it.
+        - goal_target_date (str, optional): New target month, YYYY-MM, not before the
+          start month. Omit to keep the current one.
 
     Output:
         - status (str): "success" when the goal was changed.
@@ -330,6 +352,7 @@ def edit_goal(
             goal_description=goal_description,
             goal_target_amount=goal_target_amount,
             goal_current_amount=goal_current_amount,
+            goal_target_date=goal_target_date,
         )
         return response
     except Exception as e:

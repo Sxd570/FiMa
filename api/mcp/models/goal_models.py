@@ -19,6 +19,8 @@ class GoalDetail(BaseModel):
     goal_remaining_amount: Optional[float] = Field(None, description="Amount remaining to reach the target goal.")
     goal_percentage: Optional[float] = Field(None, description="Percentage of the goal achieved.")
     is_goal_reached: Optional[bool] = Field(None, description="Indicates if the goal has been reached or completed.")
+    goal_start_date: Optional[str] = Field(None, description="Month the goal was started, in YYYY-MM format.")
+    goal_target_date: Optional[str] = Field(None, description="Month to reach the goal by, in YYYY-MM format.")
 
 
 class GoalSummary(BaseModel):

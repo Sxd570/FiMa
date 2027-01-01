@@ -64,6 +64,13 @@ class GoalAlreadyExistsException(HTTPException):
             detail=detail
         )
 
+class InvalidGoalDateException(HTTPException):
+    def __init__(self, detail: str = "Target month cannot be before the start month."):
+        super().__init__(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=detail
+        )
+
 class AmountLimitExceededException(HTTPException):
     def __init__(self, detail: str = "Total would exceed the largest supported amount."):
         super().__init__(

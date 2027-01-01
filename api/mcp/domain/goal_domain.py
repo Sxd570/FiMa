@@ -109,6 +109,8 @@ class GoalDomain:
                 goal_remaining_amount=response_data.get(GoalConstants.KEY_GOAL_REMAINING_AMOUNT.value),
                 goal_percentage=response_data.get(GoalConstants.KEY_GOAL_PERCENTAGE.value),
                 is_goal_reached=response_data.get(GoalConstants.KEY_IS_GOAL_REACHED.value),
+                goal_start_date=response_data.get(GoalConstants.KEY_GOAL_START_DATE.value),
+                goal_target_date=response_data.get(GoalConstants.KEY_GOAL_TARGET_DATE.value),
             )
         except Exception as e:
             logger.error(f"Error in GoalDomain.get_goal_by_id: {str(e)}")
@@ -120,6 +122,7 @@ class GoalDomain:
         goal_name: str,
         goal_description: str,
         goal_target_amount: float,
+        goal_target_date: Optional[str] = None,
     ) -> CreateGoalResponse:
         try:
             endpoint = "/goal"
@@ -129,6 +132,8 @@ class GoalDomain:
                 GoalConstants.KEY_GOAL_DESCRIPTION.value: goal_description,
                 GoalConstants.KEY_GOAL_TARGET_AMOUNT.value: goal_target_amount,
             }
+            if goal_target_date is not None:
+                payload[GoalConstants.KEY_GOAL_TARGET_DATE.value] = goal_target_date
 
             api_request = APIRequest(
                 http_method=APIConstants.KEY_POST_METHOD.value,
@@ -178,6 +183,7 @@ class GoalDomain:
         goal_description: Optional[str],
         goal_target_amount: Optional[float],
         goal_current_amount: Optional[float],
+        goal_target_date: Optional[str] = None,
     ) -> EditGoalResponse:
         try:
             endpoint = f"/goal/{goal_id}"
@@ -192,6 +198,8 @@ class GoalDomain:
                 payload[GoalConstants.KEY_GOAL_TARGET_AMOUNT.value] = goal_target_amount
             if goal_current_amount is not None:
                 payload[GoalConstants.KEY_GOAL_CURRENT_AMOUNT.value] = goal_current_amount
+            if goal_target_date is not None:
+                payload[GoalConstants.KEY_GOAL_TARGET_DATE.value] = goal_target_date
 
             api_request = APIRequest(
                 http_method=APIConstants.KEY_PUT_METHOD.value,

@@ -64,6 +64,8 @@ class GoalConstants(Enum):
     KEY_GOAL_DESCRIPTION = "goal_description"
     KEY_GOAL_TARGET_AMOUNT = "goal_target_amount"
     KEY_GOAL_CURRENT_AMOUNT = "goal_current_amount"
+    KEY_GOAL_START_DATE = "goal_start_date"
+    KEY_GOAL_TARGET_DATE = "goal_target_date"
     KEY_GOAL_COMPLETED = "is_goal_completed"
     KEY_PAGE_NUMBER = "page_number"
     KEY_PAGE_SIZE = "page_size"

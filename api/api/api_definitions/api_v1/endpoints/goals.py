@@ -112,7 +112,8 @@ async def create_goal(
             user_id=user_id,
             goal_name=request.goal_name,
             goal_description=request.goal_description,
-            goal_target_amount=request.goal_target_amount
+            goal_target_amount=request.goal_target_amount,
+            goal_target_date=request.goal_target_date
         )
 
         goals = GoalsUseCase()
@@ -189,7 +190,8 @@ async def edit_goal(
             goal_name=request.goal_name,
             goal_description=request.goal_description,
             goal_target_amount=request.goal_target_amount,
-            goal_current_amount=request.goal_current_amount
+            goal_current_amount=request.goal_current_amount,
+            goal_target_date=request.goal_target_date
         )
 
         goals = GoalsUseCase()
