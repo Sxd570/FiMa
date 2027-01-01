@@ -29,62 +29,37 @@ export function getPeriod(month, byYear) {
   };
 }
 
-const sum = (transactions) => transactions.reduce((total, t) => total + t.transaction_amount, 0);
-const ofType = (transactions, type) => transactions.filter((t) => t.transaction_type === type);
+/** An expense can have no budget. */
+export const budgetLabel = (name) => name ?? "No budget";
 
-/** The budgets spent on, as [{ name, amount }] with the largest first. */
-export function spentByBudget(transactions) {
-  const totals = new Map();
-  for (const t of ofType(transactions, "expense")) {
-    totals.set(t.budget_name, (totals.get(t.budget_name) ?? 0) + t.transaction_amount);
-  }
-  return [...totals].map(([name, amount]) => ({ name, amount })).sort((a, b) => b.amount - a.amount);
-}
-
-/** Splits a period into its days, or a year into its months: [{ transactions, spent }]. */
-function split(transactions, { to }, byYear) {
+/** Groups spending into the days of a period, or the months of a year: [{ spent, budgets: [{ name, amount }] }]. */
+function split(spending, { to }, byYear) {
   const count = byYear ? 12 : Number(to.slice(8));
-  const slots = Array.from({ length: count }, () => []);
-  for (const t of transactions) {
-    slots[Number(byYear ? t.transaction_date.slice(5, 7) : t.transaction_date.slice(8)) - 1].push(t);
+  const slots = Array.from({ length: count }, () => ({ spent: 0, budgets: [] }));
+  for (const { date, budget_name, amount } of spending) {
+    const slot = slots[Number(date.slice(byYear ? 5 : 8)) - 1];
+    slot.spent += amount;
+    slot.budgets.push({ name: budgetLabel(budget_name), amount });
   }
-  return slots.map((list) => ({ transactions: list, spent: sum(ofType(list, "expense")) }));
+  for (const slot of slots) slot.budgets.sort((a, b) => b.amount - a.amount);
+  return slots;
 }
 
-/**
- * Everything the dashboard shows about a period. `elapsed` is how many of its days
- * (or months) have begun. While a period is still going, its totals are compared
- * with the same part of the one before.
- */
-export function buildReport({ transactions, previousTransactions, period, today }) {
-  const { byYear, range, previousRange } = period;
-  const slots = split(transactions, range, byYear);
-  const previousSlots = split(previousTransactions, previousRange, byYear);
-
+/** `elapsed` is how many days of the period (or months of the year) have begun. */
+export function getProgress({ byYear, range }, today) {
   const started = range.from <= today;
-  const ongoing = started && today < range.to;
+  const ongoing = started && today <= range.to;
+  const length = byYear ? 12 : Number(range.to.slice(8));
   let elapsed = 0;
-  if (started) elapsed = ongoing ? Number(byYear ? today.slice(5, 7) : today.slice(8)) : slots.length;
+  if (started) elapsed = ongoing ? Number(byYear ? today.slice(5, 7) : today.slice(8)) : length;
+  return { ongoing, elapsed };
+}
 
-  // "27" for a month or "11-27" for a year, which sort in date order.
-  const position = (date) => date.slice(byYear ? 5 : 8);
-  const comparable = ongoing
-    ? previousTransactions.filter((t) => position(t.transaction_date) <= position(today))
-    : previousTransactions;
-
-  const totals = (list) => ({ spent: sum(ofType(list, "expense")), earned: sum(ofType(list, "income")) });
-
+/** What the spending chart draws, from the response of GET /dashboard/spending. */
+export function buildChart({ spending, previous_spending }, period) {
   return {
-    slots,
-    previousSlots,
-    elapsed,
-    ongoing,
-    totals: totals(transactions),
-    comparable: totals(comparable),
-    average: elapsed ? totals(transactions).spent / elapsed : 0,
-    previousAverage: totals(previousTransactions).spent / previousSlots.length,
-    recent: transactions,
-    highest: ofType(transactions, "expense").sort((a, b) => b.transaction_amount - a.transaction_amount),
+    slots: split(spending, period.range, period.byYear),
+    previousSlots: split(previous_spending, period.previousRange, period.byYear),
   };
 }
 

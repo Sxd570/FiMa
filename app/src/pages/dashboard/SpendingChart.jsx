@@ -1,11 +1,14 @@
 import { useState } from "react";
 import Icon from "../../components/Icon";
+import LoadError from "../../components/LoadError";
 import Select from "../../components/Select";
+import useLoad from "../../hooks/useLoad";
 import TransactionLine from "./TransactionLine";
 import ui from "../../components/ui.module.css";
 import styles from "./Dashboard.module.css";
 import { compactMoney, formatMoney, monthLabel, monthName, weekdayName } from "../../utils/format";
-import { spentByBudget } from "./report";
+import { getTransactions } from "../../services/transaction";
+import { budgetLabel } from "./report";
 
 const CHARTS = [
   { value: "overview", label: "Overview" },
@@ -51,14 +54,34 @@ function Lines({ report, percent, count }) {
   );
 }
 
+const loadDay = (date, signal) => getTransactions({ from_date: date, to_date: date, page_size: 1000 }, { signal });
+
+function DayTransactions({ date, colorOf }) {
+  const { data, error, reload } = useLoad(loadDay, date, "Couldn’t load transactions. Please try again.");
+  if (error) return <LoadError message={error} onRetry={reload} />;
+  if (!data) return <p className={styles.hint}>Loading transactions…</p>;
+
+  return (
+    <ul className={styles.detailsList}>
+      {data.transactions.map((t) => (
+        <TransactionLine
+          key={t.transaction_id}
+          transaction={t}
+          color={colorOf(budgetLabel(t.budget_name))}
+          hideDate
+        />
+      ))}
+    </ul>
+  );
+}
+
 /** Where the money went on the chosen day, or in the chosen month. */
 function Details({ index, period, report, colorOf, onClose }) {
-  const { transactions, spent } = report.slots[index];
+  const { budgets, spent } = report.slots[index];
   const before = report.previousSlots[index];
   const names = slotNames(index, period);
-  const title = period.byYear
-    ? names.now
-    : `${weekdayName(`${period.key}-${String(index + 1).padStart(2, "0")}`)} ${names.now}`;
+  const date = `${period.key}-${String(index + 1).padStart(2, "0")}`;
+  const title = period.byYear ? names.now : `${weekdayName(date)} ${names.now}`;
   const unfinished = period.byYear && report.ongoing && index === report.elapsed - 1;
 
   return (
@@ -79,21 +102,21 @@ function Details({ index, period, report, colorOf, onClose }) {
           <Icon name="close" size={16} />
         </button>
       </div>
-      <ul className={styles.detailsList}>
-        {period.byYear
-          ? spentByBudget(transactions).map(({ name, amount }) => (
-              <TransactionLine
-                key={name}
-                color={colorOf(name)}
-                name={name}
-                note={`${Math.round((amount / spent) * 100)}% of the month`}
-                amount={formatMoney(amount)}
-              />
-            ))
-          : transactions.map((t) => (
-              <TransactionLine key={t.transaction_id} transaction={t} color={colorOf(t.budget_name)} hideDate />
-            ))}
-      </ul>
+      {period.byYear ? (
+        <ul className={styles.detailsList}>
+          {budgets.map(({ name, amount }) => (
+            <TransactionLine
+              key={name}
+              color={colorOf(name)}
+              name={name}
+              note={`${Math.round((amount / spent) * 100)}% of the month`}
+              amount={formatMoney(amount)}
+            />
+          ))}
+        </ul>
+      ) : (
+        <DayTransactions date={date} colorOf={colorOf} />
+      )}
     </div>
   );
 }
@@ -101,8 +124,9 @@ function Details({ index, period, report, colorOf, onClose }) {
 /**
  * Spending per day of a month, or per month of a year. Overview compares it with the
  * period before; Breakdown splits it by budget. Clicking a day or month shows its details.
+ * `legend` is [{ name, color }].
  */
-export default function SpendingChart({ period, report, budgets, colorOf }) {
+export default function SpendingChart({ period, report, budgets, legend, colorOf }) {
   const [chart, setChart] = useState("overview");
   const [picked, setPicked] = useState(null);
   const { slots, previousSlots, elapsed } = report;
@@ -136,9 +160,9 @@ export default function SpendingChart({ period, report, budgets, colorOf }) {
             <span className={styles.legendPrevious}>{period.previousName}</span>
           </>
         ) : (
-          budgets.map((name) => (
+          legend.map(({ name, color }) => (
             <span key={name}>
-              <i className={styles.dot} style={{ background: colorOf(name) }} />
+              <i className={styles.dot} style={{ background: color }} />
               {name}
             </span>
           ))
@@ -165,7 +189,7 @@ export default function SpendingChart({ period, report, budgets, colorOf }) {
               >
                 {!overview && slots[i].spent > 0 && (
                   <span className={styles.stack} style={{ height: `${percent(slots[i].spent)}%` }}>
-                    {spentByBudget(slots[i].transactions)
+                    {[...slots[i].budgets]
                       // The same order in every column, with the first budget at the bottom.
                       .sort((a, b) => budgets.indexOf(b.name) - budgets.indexOf(a.name))
                       .map(({ name, amount }) => (

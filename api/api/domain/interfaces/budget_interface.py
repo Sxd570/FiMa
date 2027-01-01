@@ -10,6 +10,10 @@ from domain.models.io_models.budget_io_models import (
     GetBudgetDBRequest,
     BudgetDetail
 )
+from domain.models.io_models.dashboard_io_models import (
+    GetDashboardSpendingDBRequest,
+    GetDashboardSpendingDBResponse
+)
 
 class BudgetInterface(ABC):
     @abstractmethod
@@ -66,4 +70,11 @@ class BudgetInterface(ABC):
         """
         Delete a specific budget for a user.
         """
-        pass
+        pass
+
+    @abstractmethod
+    def get_dashboard_spending(self, db_request: GetDashboardSpendingDBRequest) -> GetDashboardSpendingDBResponse:
+        """
+        Get the amount spent by a user between two dates, by day or month and by budget.
+        """
+        pass

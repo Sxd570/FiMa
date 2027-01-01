@@ -2,6 +2,11 @@ from shared.logger import Logger
 from shared.Utility.generate_id import (
     generate_budget_id
 )
+from shared.Utility.period import (
+    is_year,
+    get_previous_period,
+    get_period_range
+)
 from domain.database.budget import BudgetDatabase
 from domain.models.io_models.budget_io_models import (
     GetBudgetOverviewPayload,
@@ -22,6 +27,12 @@ from domain.models.io_models.budget_io_models import (
     EditBudgetResponse,
     DeleteBudgetResponse,
     CreateBudgetResponse
+)
+from domain.models.io_models.dashboard_io_models import (
+    BudgetSpending,
+    GetDashboardSpendingPayload,
+    GetDashboardSpendingDBRequest,
+    GetDashboardSpendingResponse
 )
 from domain.exceptions import BudgetNotFoundException
 
@@ -238,4 +249,71 @@ class BudgetUseCase:
             return created_budget_status
         except Exception as e:
             logger.error(f"Error in create_budget use case: {e}")
+            raise e
+
+    def get_dashboard_spending(self, payload: GetDashboardSpendingPayload) -> GetDashboardSpendingResponse:
+        log_context = {
+            "layer": "use_case",
+            "function": "get_dashboard_spending",
+            "input": {"payload": payload},
+        }
+        logger.debug("Input received", log_context)
+
+        try:
+            user_id = payload.user_id
+            period = payload.period
+            
+            previous_period = get_previous_period(period)
+            by_month = is_year(period)
+
+            from_date, to_date = get_period_range(period)
+            previous_from_date, previous_to_date = get_period_range(previous_period)
+
+            db_request = GetDashboardSpendingDBRequest(
+                user_id=user_id,
+                from_date=from_date,
+                to_date=to_date,
+                by_month=by_month
+            )
+
+            db_response = self.budget_database.get_dashboard_spending(
+                db_request=db_request
+            )
+
+            previous_db_request = GetDashboardSpendingDBRequest(
+                user_id=user_id,
+                from_date=previous_from_date,
+                to_date=previous_to_date,
+                by_month=by_month
+            )
+
+            previous_db_response = self.budget_database.get_dashboard_spending(
+                db_request=previous_db_request
+            )
+
+            budget_totals = {}
+            for spending in db_response.spending:
+                budget_name = spending.budget_name
+                budget_totals[budget_name] = budget_totals.get(budget_name, 0) + spending.amount
+
+            budgets = [
+                BudgetSpending(
+                    budget_name=budget_name,
+                    amount=amount
+                ) for budget_name, amount in budget_totals.items()
+            ]
+            budgets.sort(key=lambda budget: budget.amount, reverse=True)
+
+            response = GetDashboardSpendingResponse(
+                period=period,
+                previous_period=previous_period,
+                spending=db_response.spending,
+                previous_spending=previous_db_response.spending,
+                budgets=budgets
+            )
+
+            logger.debug("Response", {**log_context, "response": response})
+            return response
+        except Exception as e:
+            logger.error(f"Error in get_dashboard_spending use case: {e}")
             raise e

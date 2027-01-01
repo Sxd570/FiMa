@@ -1,11 +1,12 @@
 import styles from "./Dashboard.module.css";
 import { formatMoney, shortDate } from "../../utils/format";
+import { budgetLabel } from "./report";
 
 /** List row with a colour dot. Pass a `transaction`, or the texts to show. */
 export default function TransactionLine({ transaction, hideDate = false, color, name, note, amount }) {
   const income = transaction?.transaction_type === "income";
   if (transaction) {
-    const source = income ? "Income" : transaction.budget_name;
+    const source = income ? "Income" : budgetLabel(transaction.budget_name);
     name = transaction.transaction_info;
     note = hideDate ? source : `${source} · ${shortDate(transaction.transaction_date)}`;
     amount = `${income ? "+" : ""}${formatMoney(transaction.transaction_amount)}`;

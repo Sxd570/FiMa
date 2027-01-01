@@ -10,6 +10,10 @@ from domain.models.io_models.goals_io_models import (
     GetGoalDBRequest,
     GoalDetail
 )
+from domain.models.io_models.dashboard_io_models import (
+    GetDashboardGoalsDBRequest,
+    GetDashboardGoalsDBResponse
+)
 
 class GoalsInterface(ABC):
     @abstractmethod
@@ -80,4 +84,11 @@ class GoalsInterface(ABC):
         """
         Add an amount to a specific goal for a user.
         """
-        pass
+        pass
+
+    @abstractmethod
+    def get_dashboard_goals(self, db_request: GetDashboardGoalsDBRequest) -> GetDashboardGoalsDBResponse:
+        """
+        Get a user's unfinished goals, closest to done or due soonest first.
+        """
+        pass

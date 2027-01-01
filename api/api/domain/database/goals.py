@@ -20,6 +20,11 @@ from domain.models.io_models.goals_io_models import (
     DeleteGoalResponse,
     AddAmountToGoalResponse
 )
+from domain.models.io_models.dashboard_io_models import (
+    DashboardGoalSort,
+    GetDashboardGoalsDBRequest,
+    GetDashboardGoalsDBResponse
+)
 from domain.exceptions import (
     GoalNotFoundException,
     GoalAlreadyExistsException,
@@ -530,4 +535,67 @@ class GoalsDatabase(GoalsInterface):
             raise e
         except Exception as e:
             logger.error(f"Error in add_amount_to_goal: {e}")
+            raise e
+
+    def get_dashboard_goals(self, db_request: GetDashboardGoalsDBRequest) -> GetDashboardGoalsDBResponse:
+        log_context = {
+            "layer": "database",
+            "function": "get_dashboard_goals",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
+        try:
+            with self.mysql_db.get_session() as self.db_session:
+
+                self.user_id = db_request.user_id
+
+                filter_group = [
+                    Goal.user_id == self.user_id,
+                    Goal.is_goal_reached == False
+                ]
+
+                order_group = [
+                    Goal.goal_name,
+                    Goal.goal_id
+                ]
+
+                if db_request.sort == DashboardGoalSort.SOONEST.value:
+                    # Goals without a target month go last
+                    order_group = [
+                        Goal.goal_target_date.is_(None),
+                        Goal.goal_target_date
+                    ] + order_group
+                else:
+                    order_group.insert(0, (Goal.goal_current_amount / Goal.goal_target_amount).desc())
+
+                goals = self.db_session.query(
+                    Goal
+                ).filter(
+                    *filter_group
+                ).order_by(
+                    *order_group
+                ).limit(
+                    db_request.limit
+                ).all()
+
+                response = GetDashboardGoalsDBResponse(
+                    goals=[
+                        GoalDetail(
+                            goal_id=goal.goal_id,
+                            goal_name=goal.goal_name,
+                            goal_description=goal.goal_description,
+                            goal_target_amount=goal.goal_target_amount,
+                            goal_current_amount=goal.goal_current_amount,
+                            is_goal_reached=goal.is_goal_reached,
+                            goal_start_date=goal.goal_start_date,
+                            goal_target_date=goal.goal_target_date
+                        ) for goal in goals
+                    ]
+                )
+
+                logger.debug("Response", {**log_context, "response": response})
+                return response
+        except Exception as e:
+            logger.error(f"Error in get_dashboard_goals: {e}")
             raise e

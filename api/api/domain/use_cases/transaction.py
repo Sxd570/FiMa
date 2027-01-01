@@ -1,6 +1,13 @@
+from datetime import datetime
 from shared.logger import Logger
 from constants import TransactionType
 from shared.Utility.generate_id import generate_transaction_id
+from shared.Utility.period import (
+    get_previous_period,
+    get_period_range,
+    get_period_length,
+    get_period_progress
+)
 from domain.database.transaction import TransactionDatabase
 from domain.database.budget import BudgetDatabase
 from domain.models.io_models.budget_io_models import (
@@ -15,6 +22,15 @@ from domain.models.io_models.transaction_io_models import (
     CreateTransactionPayload,
     CreateTransactionDBRequest,
     CreateTransactionResponse
+)
+from domain.models.io_models.dashboard_io_models import (
+    DashboardTransactionSort,
+    GetDashboardOverviewPayload,
+    GetDashboardOverviewResponse,
+    GetDashboardTotalsDBRequest,
+    GetDashboardTransactionsPayload,
+    GetDashboardTransactionsDBRequest,
+    GetDashboardTransactionsResponse
 )
 from domain.exceptions import (
     TransactionNotFoundException,
@@ -162,4 +178,110 @@ class TransactionUseCase:
             raise e
         except Exception as e:
             logger.error(f"Error in create_transaction use case: {e}")
+            raise e
+
+    def get_dashboard_overview(self, payload: GetDashboardOverviewPayload) -> GetDashboardOverviewResponse:
+        log_context = {
+            "layer": "use_case",
+            "function": "get_dashboard_overview",
+            "input": {"payload": payload},
+        }
+        logger.debug("Input received", log_context)
+
+        try:
+            user_id = payload.user_id
+            period = payload.period
+            previous_period = get_previous_period(period)
+
+            from_date, to_date = get_period_range(period)
+            previous_from_date, previous_to_date = get_period_range(previous_period)
+            elapsed, comparable_to_date = get_period_progress(period, datetime.now())
+
+            totals_db_request = GetDashboardTotalsDBRequest(
+                user_id=user_id,
+                from_date=from_date,
+                to_date=to_date
+            )
+
+            totals = self.transaction_database.get_dashboard_totals(
+                db_request=totals_db_request
+            )
+
+            comparable_totals_db_request = GetDashboardTotalsDBRequest(
+                user_id=user_id,
+                from_date=previous_from_date,
+                to_date=comparable_to_date
+            )
+
+            comparable_totals = self.transaction_database.get_dashboard_totals(
+                db_request=comparable_totals_db_request
+            )
+
+            previous_totals_db_request = GetDashboardTotalsDBRequest(
+                user_id=user_id,
+                from_date=previous_from_date,
+                to_date=previous_to_date
+            )
+
+            previous_totals = self.transaction_database.get_dashboard_totals(
+                db_request=previous_totals_db_request
+            )
+
+            response = GetDashboardOverviewResponse(
+                period=period,
+                previous_period=previous_period,
+                total_spent=totals.total_spent,
+                total_earned=totals.total_earned,
+                total_saved=totals.total_earned - totals.total_spent,
+                average_spent=totals.total_spent / elapsed if elapsed else 0,
+                previous_total_spent=comparable_totals.total_spent,
+                previous_total_earned=comparable_totals.total_earned,
+                previous_average_spent=previous_totals.total_spent / get_period_length(previous_period)
+            )
+
+            logger.debug("Response", {**log_context, "response": response})
+            return response
+        except Exception as e:
+            logger.error(f"Error in get_dashboard_overview use case: {e}")
+            raise e
+
+    def get_dashboard_transactions(self, payload: GetDashboardTransactionsPayload) -> GetDashboardTransactionsResponse:
+        log_context = {
+            "layer": "use_case",
+            "function": "get_dashboard_transactions",
+            "input": {"payload": payload},
+        }
+        logger.debug("Input received", log_context)
+
+        try:
+            from_date, to_date = get_period_range(payload.period)
+
+            filters = {
+                "from_date": from_date,
+                "to_date": to_date
+            }
+
+            # The highest transactions are the largest expenses, income is left out
+            if payload.sort == DashboardTransactionSort.HIGHEST.value:
+                filters["transaction_type"] = TransactionType.EXPENSE.value
+
+            db_request = GetDashboardTransactionsDBRequest(
+                user_id=payload.user_id,
+                filters=filters,
+                sort=payload.sort,
+                limit=payload.limit
+            )
+
+            db_response = self.transaction_database.get_dashboard_transactions(
+                db_request=db_request
+            )
+
+            response = GetDashboardTransactionsResponse(
+                transactions=db_response.transactions
+            )
+
+            logger.debug("Response", {**log_context, "response": response})
+            return response
+        except Exception as e:
+            logger.error(f"Error in get_dashboard_transactions use case: {e}")
             raise e

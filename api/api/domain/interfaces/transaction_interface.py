@@ -1,5 +1,12 @@
 from abc import ABC, abstractmethod
 
+from domain.models.io_models.dashboard_io_models import (
+    GetDashboardTotalsDBRequest,
+    GetDashboardTotalsDBResponse,
+    GetDashboardTransactionsDBRequest,
+    GetDashboardTransactionsDBResponse
+)
+
 
 class TransactionInterface(ABC):
     @abstractmethod
@@ -19,5 +26,19 @@ class TransactionInterface(ABC):
         
         :param db_request: An instance of CreateTransactionDBRequest containing transaction details.
         :return: The created transaction details.
+        """
+        pass
+
+    @abstractmethod
+    def get_dashboard_totals(self, db_request: GetDashboardTotalsDBRequest) -> GetDashboardTotalsDBResponse:
+        """
+        Get the total spent and earned by a user between two dates.
+        """
+        pass
+
+    @abstractmethod
+    def get_dashboard_transactions(self, db_request: GetDashboardTransactionsDBRequest) -> GetDashboardTransactionsDBResponse:
+        """
+        Get a user's most recent or highest transactions.
         """
         pass

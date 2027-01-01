@@ -1,5 +1,6 @@
 from shared.logger import Logger
-from sqlalchemy import and_
+from sqlalchemy import and_, func
+from constants import TransactionType
 from domain.interfaces.transaction_interface import TransactionInterface
 from domain.models.tables.transaction import Transaction
 from domain.models.tables.budget import Budget
@@ -11,6 +12,13 @@ from domain.models.io_models.transaction_io_models import (
     GetTransactionDBResponse,
     CreateTransactionDBRequest,
     CreateTransactionResponse
+)
+from domain.models.io_models.dashboard_io_models import (
+    DashboardTransactionSort,
+    GetDashboardTotalsDBRequest,
+    GetDashboardTotalsDBResponse,
+    GetDashboardTransactionsDBRequest,
+    GetDashboardTransactionsDBResponse
 )
 from domain.exceptions import TransactionNotFoundException, UserNotFoundException
 
@@ -182,4 +190,131 @@ class TransactionDatabase(TransactionInterface):
             raise e
         except Exception as e:
             logger.error(f"Error creating transaction: {e}")
+            raise e
+
+    def get_dashboard_totals(self, db_request: GetDashboardTotalsDBRequest) -> GetDashboardTotalsDBResponse:
+        log_context = {
+            "layer": "database",
+            "function": "get_dashboard_totals",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
+        try:
+            with self.mysql_db.get_session() as self.db_session:
+
+                self.user_id = db_request.user_id
+
+                filter_group = [
+                    Transaction.user_id == self.user_id,
+                    Transaction.transaction_date >= db_request.from_date,
+                    Transaction.transaction_date <= db_request.to_date
+                ]
+
+                results = self.db_session.query(
+                    Transaction.transaction_type,
+                    func.sum(Transaction.transaction_amount)
+                ).filter(
+                    *filter_group
+                ).group_by(
+                    Transaction.transaction_type
+                ).all()
+
+                totals = {
+                    transaction_type: total_amount
+                    for (
+                        transaction_type,
+                        total_amount
+                    ) in results
+                }
+
+                response = GetDashboardTotalsDBResponse(
+                    total_spent=totals.get(TransactionType.EXPENSE.value, 0),
+                    total_earned=totals.get(TransactionType.INCOME.value, 0)
+                )
+
+                logger.debug("Response", {**log_context, "response": response})
+                return response
+        except Exception as e:
+            logger.error(f"Error in get_dashboard_totals: {e}")
+            raise e
+
+    def get_dashboard_transactions(self, db_request: GetDashboardTransactionsDBRequest) -> GetDashboardTransactionsDBResponse:
+        log_context = {
+            "layer": "database",
+            "function": "get_dashboard_transactions",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
+        try:
+            with self.mysql_db.get_session() as self.db_session:
+
+                self.user_id = db_request.user_id
+
+                filter_group = [
+                    Transaction.user_id == self.user_id,
+                ]
+
+                if db_request.filters:
+                    filters = self.format_filters(db_request.filters)
+                    filter_group.extend(filters)
+
+                order_group = [
+                    Transaction.transaction_date.desc(),
+                    Transaction.transaction_id
+                ]
+
+                if db_request.sort == DashboardTransactionSort.HIGHEST.value:
+                    order_group.insert(0, Transaction.transaction_amount.desc())
+
+                results = self.db_session.query(
+                    Transaction.transaction_id,
+                    Transaction.transaction_type,
+                    Transaction.transaction_info,
+                    Transaction.transaction_amount,
+                    Transaction.transaction_date,
+                    Transaction.budget_id,
+                    Budget.budget_name
+                ).outerjoin(
+                    Budget,
+                    and_(
+                        Transaction.budget_id == Budget.budget_id,
+                        Transaction.user_id == Budget.user_id
+                    )
+                ).filter(
+                    *filter_group
+                ).order_by(
+                    *order_group
+                ).limit(
+                    db_request.limit
+                ).all()
+
+                response = GetDashboardTransactionsDBResponse(
+                    transactions=[
+                        TransactionDetail(
+                            transaction_id=transaction_id,
+                            budget_id=budget_id,
+                            budget_name=budget_name,
+                            transaction_type=transaction_type,
+                            transaction_info=transaction_info,
+                            transaction_amount=transaction_amount,
+                            transaction_date=transaction_date
+                        )
+                        for (
+                            transaction_id,
+                            transaction_type,
+                            transaction_info,
+                            transaction_amount,
+                            transaction_date,
+                            budget_id,
+                            budget_name
+                        ) in results
+                    ]
+                )
+
+                logger.debug("Response", {**log_context, "response": response})
+                return response
+        except Exception as e:
+            logger.error(f"Error in get_dashboard_transactions: {e}")
             raise e

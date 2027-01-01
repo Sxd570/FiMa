@@ -31,6 +31,11 @@ from domain.models.io_models.goals_io_models import (
     DeleteGoalResponse,
     AddAmountToGoalResponse
 )
+from domain.models.io_models.dashboard_io_models import (
+    GetDashboardGoalsPayload,
+    GetDashboardGoalsDBRequest,
+    GetDashboardGoalsResponse
+)
 from domain.exceptions import GoalNotFoundException, InvalidGoalDateException
 
 logger = Logger(__name__)
@@ -288,4 +293,39 @@ class GoalsUseCase:
             return status
         except Exception as e:
             logger.error(f"Error in add_amount_to_goal use case: {e}")
+            raise e
+
+    def get_dashboard_goals(self, payload: GetDashboardGoalsPayload) -> GetDashboardGoalsResponse:
+        log_context = {
+            "layer": "use_case",
+            "function": "get_dashboard_goals",
+            "input": {"payload": payload},
+        }
+        logger.debug("Input received", log_context)
+
+        try:
+            db_request = GetDashboardGoalsDBRequest(
+                user_id=payload.user_id,
+                sort=payload.sort,
+                limit=payload.limit
+            )
+
+            db_response = self.goal_database.get_dashboard_goals(
+                db_request=db_request
+            )
+
+            for goal in db_response.goals:
+                target = goal.goal_target_amount
+                current = goal.goal_current_amount
+                goal.goal_remaining_amount = target - current
+                goal.goal_percentage = current / target * 100 if target > 0 else 0
+
+            response = GetDashboardGoalsResponse(
+                goals=db_response.goals
+            )
+
+            logger.debug("Response", {**log_context, "response": response})
+            return response
+        except Exception as e:
+            logger.error(f"Error in get_dashboard_goals use case: {e}")
             raise e

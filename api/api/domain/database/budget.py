@@ -16,6 +16,12 @@ from domain.models.io_models.budget_io_models import (
     DeleteBudgetResponse,
     CreateBudgetResponse
 )
+from domain.models.io_models.dashboard_io_models import (
+    SpendingDetail,
+    GetDashboardSpendingDBRequest,
+    GetDashboardSpendingDBResponse
+)
+from constants import TransactionType
 from domain.models.tables.budget import Budget
 from domain.models.tables.transaction import Transaction
 from domain.models.tables.user import User
@@ -498,4 +504,70 @@ class BudgetDatabase(BudgetInterface):
             raise e
         except Exception as e:
             logger.error(f"Error in update amount in budget function: {e}")
+            raise e
+
+    def get_dashboard_spending(self, db_request: GetDashboardSpendingDBRequest) -> GetDashboardSpendingDBResponse:
+        log_context = {
+            "layer": "database",
+            "function": "get_dashboard_spending",
+            "input": {"db_request": db_request},
+        }
+        logger.debug("Input received", log_context)
+
+        try:
+            with self.mysql_db.get_session() as self.db_session:
+
+                self.user_id = db_request.user_id
+
+                filter_group = [
+                    Transaction.user_id == self.user_id,
+                    Transaction.transaction_type == TransactionType.EXPENSE.value,
+                    Transaction.transaction_date >= db_request.from_date,
+                    Transaction.transaction_date <= db_request.to_date
+                ]
+
+                # The first 7 characters of a date are its month, the first 10 its day
+                spending_date = func.left(
+                    Transaction.transaction_date,
+                    7 if db_request.by_month else 10
+                ).label("spending_date")
+
+                results = self.db_session.query(
+                    spending_date,
+                    Budget.budget_name,
+                    func.sum(Transaction.transaction_amount)
+                ).outerjoin(
+                    Budget,
+                    and_(
+                        Transaction.budget_id == Budget.budget_id,
+                        Transaction.user_id == Budget.user_id
+                    )
+                ).filter(
+                    *filter_group
+                ).group_by(
+                    text("spending_date"),
+                    Budget.budget_name
+                ).order_by(
+                    text("spending_date"),
+                    Budget.budget_name
+                ).all()
+
+                response = GetDashboardSpendingDBResponse(
+                    spending=[
+                        SpendingDetail(
+                            date=date,
+                            budget_name=budget_name,
+                            amount=amount
+                        ) for (
+                            date,
+                            budget_name,
+                            amount
+                        ) in results
+                    ]
+                )
+
+                logger.debug("Response", {**log_context, "response": response})
+                return response
+        except Exception as e:
+            logger.error(f"Error in get_dashboard_spending: {e}")
             raise e
