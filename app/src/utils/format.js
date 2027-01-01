@@ -58,3 +58,28 @@ export function shortDate(iso) {
 export function fullDate(iso) {
   return `${shortDate(iso)} ${String(iso).slice(0, 4)}`;
 }
+
+/** Months from one date or month to another, below 0 if it is earlier. */
+export function monthsBetween(from, to) {
+  const a = parseMonth(from);
+  const b = parseMonth(to);
+  return (b.y - a.y) * 12 + b.m - a.m;
+}
+
+/** "Nov 2026" */
+export function shortMonth(ym) {
+  const { y, m } = parseMonth(ym);
+  return `${MONTHS_SHORT[m - 1]} ${y}`;
+}
+
+/** "Friday" */
+export function weekdayName(iso) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleString("en-US", { weekday: "long" });
+}
+
+/** "₹950", "₹24.1k", "₹1.5L" or "₹2Cr", for where there is little room. */
+export function compactMoney(value) {
+  const [size, unit] = [[1e7, "Cr"], [1e5, "L"], [1e3, "k"]].find(([n]) => value >= n) ?? [1, ""];
+  return `₹${Number((value / size).toFixed(size === 1 ? 0 : 1))}${unit}`;
+}

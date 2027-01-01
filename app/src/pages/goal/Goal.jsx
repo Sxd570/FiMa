@@ -9,6 +9,7 @@ import Notice from "../../components/Notice";
 import PageHeader from "../../components/PageHeader";
 import ProgressBar from "../../components/ProgressBar";
 import Segmented from "../../components/Segmented";
+import Select from "../../components/Select";
 import useLoad from "../../hooks/useLoad";
 import useSubmit from "../../hooks/useSubmit";
 import { DeleteGoal, EditGoal, NewGoal } from "./GoalDialogs";
@@ -16,12 +17,14 @@ import ui from "../../components/ui.module.css";
 import styles from "./Goal.module.css";
 import { getDetails } from "../../services/details";
 import { addMoneyToGoal, getGoal, getGoals, getGoalsOverview } from "../../services/goal";
-import { formatMoney, percentOf } from "../../utils/format";
-import { goalPercent } from "../../utils/goal";
+import { formatMoney, percentOf, shortMonth } from "../../utils/format";
+import { GOAL_SORTS, goalPercent, isOverdue, monthsLeft, savePerMonth } from "../../utils/goal";
 import { AMOUNT_INPUT } from "../../utils/limits";
 
 const RING_RADIUS = 32;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+
+const SORT_OPTIONS = Object.entries(GOAL_SORTS).map(([value, { label }]) => ({ value, label }));
 
 const EMPTY = {
   pending: { title: "Nothing pending", text: "Every goal has reached its target." },
@@ -62,7 +65,18 @@ function Summary({ overview }) {
   );
 }
 
-function Ring({ percent }) {
+/** "May 2027 · save ₹27,500 a month" */
+function dueText(goal) {
+  if (!goal.goal_target_date) return "No target month";
+  const month = shortMonth(goal.goal_target_date);
+  const months = monthsLeft(goal);
+  if (goal.is_goal_reached) return `Target was ${month}`;
+  if (months < 0) return `Was due ${month} · ${-months} ${months === -1 ? "month" : "months"} ago`;
+  if (months === 0) return "Due this month";
+  return `${month} · save ${savePerMonth(goal.goal_remaining_amount, months)} a month`;
+}
+
+function Ring({ percent, overdue }) {
   return (
     <div className={styles.ring}>
       <svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true">
@@ -72,7 +86,7 @@ function Ring({ percent }) {
             cx="38"
             cy="38"
             r={RING_RADIUS}
-            className={styles.ringFill}
+            className={overdue ? `${styles.ringFill} ${styles.ringOverdue}` : styles.ringFill}
             strokeDasharray={`${(RING_LENGTH * Math.min(percent, 100)) / 100} ${RING_LENGTH}`}
             transform="rotate(-90 38 38)"
           />
@@ -110,13 +124,16 @@ function AddMoney({ goal, onClose, onSaved }) {
 }
 
 function GoalCard({ goal, adding, onAdd, onCloseAdd, onAdded, onEdit, onDelete }) {
+  const overdue = isOverdue(goal);
+
   return (
     <article className={`${ui.card} ${styles.goal}`}>
       <div className={styles.goalTop}>
-        <Ring percent={goalPercent(goal)} />
+        <Ring percent={goalPercent(goal)} overdue={overdue} />
         <div className={styles.goalText}>
           <div className={styles.goalName}>
             <h3>{goal.goal_name}</h3>
+            {overdue && <Chip tone="warn">Overdue</Chip>}
             {goal.is_goal_reached && (
               <Chip tone="ok">
                 <Icon name="check" size={12} strokeWidth={3} />
@@ -145,6 +162,10 @@ function GoalCard({ goal, adding, onAdd, onCloseAdd, onAdded, onEdit, onDelete }
           {goal.is_goal_reached ? "Done" : `${formatMoney(goal.goal_remaining_amount)} to go`}
         </span>
       </div>
+      <div className={styles.due}>
+        <Icon name="calendar" size={16} />
+        <span className={overdue ? styles.overdue : undefined}>{dueText(goal)}</span>
+      </div>
       {adding && <AddMoney goal={goal} onClose={onCloseAdd} onSaved={onAdded} />}
       {!adding && !goal.is_goal_reached && (
         <div className={styles.addRow}>
@@ -160,6 +181,7 @@ function GoalCard({ goal, adding, onAdd, onCloseAdd, onAdded, onEdit, onDelete }
 
 export default function Goal() {
   const [tab, setTab] = useState("pending");
+  const [sort, setSort] = useState("closest");
   const [addingTo, setAddingTo] = useState(null);
   // { type: "new" | "edit" | "delete", goal }
   const [dialog, setDialog] = useState(null);
@@ -167,7 +189,7 @@ export default function Goal() {
   const { data, error, reload } = useLoad(loadGoals, "goals", "Couldn’t load goals. Please try again.");
   const goals = data?.goals ?? [];
   const lists = {
-    pending: goals.filter((g) => !g.is_goal_reached),
+    pending: goals.filter((g) => !g.is_goal_reached).sort(GOAL_SORTS[sort].compare()),
     done: goals.filter((g) => g.is_goal_reached),
   };
   const visible = lists[tab];
@@ -211,21 +233,24 @@ export default function Goal() {
         <>
           <Summary overview={data.overview} />
 
-          <Segmented
-            role="tablist"
-            label="Goal status"
-            options={[tabOption("pending", "Pending"), tabOption("done", "Done")]}
-            value={tab}
-            onChange={handleTab}
-            onPage
-            className={styles.tabs}
-          />
+          <div className={styles.listHeader}>
+            <Segmented
+              role="tablist"
+              label="Goal status"
+              options={[tabOption("pending", "Pending"), tabOption("done", "Done")]}
+              value={tab}
+              onChange={handleTab}
+              onPage
+              className={styles.tabs}
+            />
+            {tab === "pending" && <Select label="Sort by" options={SORT_OPTIONS} value={sort} onChange={setSort} />}
+          </div>
 
           {visible.length === 0 && (
             <Notice title={EMPTY[tab].title}>{EMPTY[tab].text}</Notice>
           )}
 
-          <section key={tab} aria-label="Goals" className={`${styles.grid} ${ui.scrollArea}`}>
+          <section key={`${tab} ${sort}`} aria-label="Goals" className={`${styles.grid} ${ui.scrollArea}`}>
             {visible.map((goal) => (
               <GoalCard
                 key={goal.goal_id}

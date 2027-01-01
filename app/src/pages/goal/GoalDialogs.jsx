@@ -1,19 +1,23 @@
+import { useState } from "react";
 import ConfirmDelete from "../../components/ConfirmDelete";
 import Field from "../../components/Field";
 import FormModal from "../../components/FormModal";
 import useSubmit from "../../hooks/useSubmit";
+import TargetMonth from "./TargetMonth";
 import ui from "../../components/ui.module.css";
 import { createGoal, deleteGoal, editGoal } from "../../services/goal";
 import { formatMoney } from "../../utils/format";
 import { AMOUNT_INPUT, NAME_INPUT, TEXT_INPUT } from "../../utils/limits";
 
 export function NewGoal({ onClose, onSaved }) {
+  const [target, setTarget] = useState("");
   const { busy, error, submit } = useSubmit(
     (values) =>
       createGoal({
         goal_name: values.name.trim(),
         goal_description: values.description.trim() || null,
         goal_target_amount: Number(values.target),
+        goal_target_date: values.targetMonth || null,
       }),
     onSaved,
     "Couldn’t create the goal. Please try again."
@@ -36,13 +40,25 @@ export function NewGoal({ onClose, onSaved }) {
         {...TEXT_INPUT}
         placeholder="What you’re saving for"
       />
-      <Field label="Target amount (₹)" name="target" {...AMOUNT_INPUT} placeholder="0" />
+      <Field
+        label="Target amount (₹)"
+        name="target"
+        {...AMOUNT_INPUT}
+        placeholder="0"
+        value={target}
+        onChange={(e) => setTarget(e.target.value)}
+      />
+      <TargetMonth target={target} />
       <p className={ui.hint}>Each goal needs its own name.</p>
     </FormModal>
   );
 }
 
 export function EditGoal({ goal, onClose, onSaved }) {
+  const [target, setTarget] = useState(goal.goal_target_amount);
+  const [saved, setSaved] = useState(goal.goal_current_amount);
+  const targetMonth = goal.goal_target_date ?? "";
+
   const { busy, error, submit } = useSubmit(
     (values) =>
       editGoal(goal.goal_id, {
@@ -51,6 +67,8 @@ export function EditGoal({ goal, onClose, onSaved }) {
         goal_description: values.description.trim(),
         goal_target_amount: Number(values.target),
         goal_current_amount: Number(values.saved),
+        // Left out when it is the same: the API keeps the current month.
+        goal_target_date: values.targetMonth === targetMonth ? undefined : values.targetMonth,
       }),
     onSaved,
     "Couldn’t save the goal. Please try again."
@@ -74,15 +92,23 @@ export function EditGoal({ goal, onClose, onSaved }) {
         defaultValue={goal.goal_description ?? ""}
       />
       <div className={ui.fieldRow}>
-        <Field label="Target amount (₹)" name="target" {...AMOUNT_INPUT} defaultValue={goal.goal_target_amount} />
+        <Field
+          label="Target amount (₹)"
+          name="target"
+          {...AMOUNT_INPUT}
+          value={target}
+          onChange={(e) => setTarget(e.target.value)}
+        />
         <Field
           label="Saved so far (₹)"
           name="saved"
           {...AMOUNT_INPUT}
           min={0}
-          defaultValue={goal.goal_current_amount}
+          value={saved}
+          onChange={(e) => setSaved(e.target.value)}
         />
       </div>
+      <TargetMonth initial={targetMonth} target={target} saved={saved} />
     </FormModal>
   );
 }

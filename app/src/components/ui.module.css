@@ -345,6 +345,25 @@
   font-size: 15px;
 }
 
+/* Compact select with its label beside it. */
+.select {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.select label {
+  flex: none;
+  font-size: 14px;
+  color: var(--text-3);
+}
+
+.select select {
+  width: auto;
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .input::placeholder {
   color: var(--muted);
 }

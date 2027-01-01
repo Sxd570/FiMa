@@ -59,8 +59,12 @@
 
 /* ---------- Tabs ---------- */
 
-.tabs {
-  align-self: flex-start;
+.listHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .tabs > button {
@@ -135,6 +139,10 @@
   stroke-linecap: round;
 }
 
+.ringOverdue {
+  stroke: var(--warn);
+}
+
 .goalText {
   flex: 1;
   display: flex;
@@ -180,6 +188,23 @@
   color: var(--text-3);
 }
 
+.due {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text-3);
+}
+
+.due svg {
+  color: var(--muted);
+}
+
+.overdue {
+  font-weight: 600;
+  color: var(--warn-text);
+}
+
 .addRow {
   display: flex;
   margin-top: auto;
@@ -212,4 +237,23 @@
 
 .addForm button {
   padding: 0 14px;
+}
+
+/* ---------- Target month, in the dialogs ---------- */
+
+.targetMonth {
+  display: flex;
+  gap: 12px;
+}
+
+.targetHint[data-tone="accent"] {
+  color: var(--accent-text);
+}
+
+.targetHint[data-tone="warn"] {
+  color: var(--warn-text);
+}
+
+.targetHint[data-tone="danger"] {
+  color: var(--danger-text);
 }

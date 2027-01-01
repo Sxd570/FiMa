@@ -1,263 +1,179 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import Chip from "../../components/Chip";
-import Icon from "../../components/Icon";
-import LoadError from "../../components/LoadError";
 import MonthPicker from "../../components/MonthPicker";
-import Notice from "../../components/Notice";
 import PageHeader from "../../components/PageHeader";
 import ProgressBar from "../../components/ProgressBar";
-import useLoad from "../../hooks/useLoad";
-import AddTransaction from "../transaction/AddTransaction";
+import Segmented from "../../components/Segmented";
+import Select from "../../components/Select";
+import SpendingChart from "./SpendingChart";
+import TransactionLine from "./TransactionLine";
 import ui from "../../components/ui.module.css";
 import styles from "./Dashboard.module.css";
-import { getBudgetOverview, getBudgets } from "../../services/budget";
-import { getDetails } from "../../services/details";
-import { getGoal, getGoals } from "../../services/goal";
-import { getTransactions } from "../../services/transaction";
-import { percentText } from "../../utils/budget";
-import { formatMoney, monthLabel, monthName, monthRange, shortDate, todayISO } from "../../utils/format";
-import { goalPercent } from "../../utils/goal";
+import { FAKE_TODAY, fakeGoals, getFakeTransactions } from "../../data/fakeDashboard";
+import { formatMoney, percentOf, shortMonth } from "../../utils/format";
+import { GOAL_SORTS, goalPercent, isOverdue } from "../../utils/goal";
+import { buildReport, changeText, getPeriod, spentByBudget } from "./report";
 
-const RECENT_COUNT = 5;
+const PERIODS = [
+  { value: "month", label: "Month" },
+  { value: "year", label: "Year" },
+];
+
+const TRANSACTION_LISTS = [
+  { value: "recent", label: "Recent" },
+  { value: "highest", label: "Highest" },
+];
+
+const GOAL_LISTS = ["closest", "soonest"].map((value) => ({ value, label: GOAL_SORTS[value].label }));
+
+const TRANSACTION_COUNT = 5;
 const GOAL_COUNT = 3;
 
-async function loadSummary(month, signal) {
-  const [overview, list] = await Promise.all([getBudgetOverview(month, { signal }), getBudgets(month, { signal })]);
-  return { overview, count: list.budgets.length };
+const BUDGET_COLORS = ["#14A397", "#3B82F6", "#F59E0B", "#8B5CF6", "#EC4899"];
+const OTHER_COLOR = "#94A3B8";
+
+function Headline({ label, value, children }) {
+  return (
+    <div className={`${ui.card} ${styles.stat}`}>
+      <span className={styles.statLabel}>{label}</span>
+      <span className={styles.statValue}>{value}</span>
+      {children}
+    </div>
+  );
 }
 
-async function loadRecent(month, signal) {
-  const { from, to } = monthRange(month);
-  const params = { page_number: 1, page_size: RECENT_COUNT, from_date: from, to_date: to };
-  return (await getTransactions(params, { signal })).transactions;
-}
-
-async function loadGoals(_key, signal) {
-  const list = await getGoals({ signal });
-  return getDetails(list.goals.map((g) => g.goal_id), getGoal, signal);
-}
-
-function Summary({ month, summary: { data, error, reload } }) {
-  if (error) return <LoadError message={error} onRetry={reload} />;
-  if (!data) return <Notice>Loading budgets…</Notice>;
-  if (data.count === 0) {
-    return (
-      <Notice title={`No budgets for ${monthLabel(month)}`}>
-        <Link to="/budgets" className={styles.link}>
-          Go to budgets →
-        </Link>
-      </Notice>
-    );
-  }
-
-  const { overview, count } = data;
-  const percent = overview.budget_percentage_spent;
-  const remaining = overview.budget_remaining_amount;
-  const over = overview.budget_over_limit_count;
-  const near = overview.budget_near_limit_count;
+function Headlines({ period, report }) {
+  const { totals, comparable, average, previousAverage, ongoing, elapsed } = report;
+  const versus = ongoing ? `${period.previousName} so far` : period.previousName;
+  const change = (kind) => (elapsed ? changeText(totals[kind], comparable[kind], versus) : "Nothing yet");
+  const spentText = change("spent");
+  const saved = totals.earned - totals.spent;
+  let savedText = `${percentOf(saved, totals.earned)}% of what you earned`;
+  if (saved < 0) savedText = "More spent than earned";
+  if (!elapsed) savedText = "Nothing yet";
 
   return (
-    <section aria-label="Budget summary" className={styles.stats}>
-      <div className={`${ui.card} ${styles.stat}`}>
-        <span className={styles.statLabel}>Budgeted</span>
-        <span className={styles.statValue}>{formatMoney(overview.budget_total_budget)}</span>
+    <section aria-label="Headline numbers" className={styles.stats}>
+      <Headline label="Spent" value={formatMoney(totals.spent)}>
+        {spentText.startsWith("↓") ? (
+          <Chip tone="ok">{spentText}</Chip>
+        ) : (
+          <span className={styles.statNote}>{spentText}</span>
+        )}
+      </Headline>
+      <Headline label="Earned" value={formatMoney(totals.earned)}>
+        <span className={styles.statNote}>{change("earned")}</span>
+      </Headline>
+      <Headline label="Saved" value={formatMoney(saved)}>
+        <span className={styles.statNote}>{savedText}</span>
+      </Headline>
+      <Headline label={period.byYear ? "Monthly average" : "Daily average"} value={formatMoney(average)}>
         <span className={styles.statNote}>
-          Across {count} {count === 1 ? "budget" : "budgets"}
+          {period.previousName}: {formatMoney(previousAverage)} a {period.byYear ? "month" : "day"}
         </span>
-      </div>
-      <div className={`${ui.card} ${styles.stat}`}>
-        <span className={styles.statLabel}>Spent</span>
-        <span className={styles.statValue}>{formatMoney(overview.budget_total_spent)}</span>
-        <div className={styles.statBar}>
-          <ProgressBar percent={percent ?? 100} tone={remaining < 0 ? "over" : "ok"} thin />
-          <span>{percentText(percent)}</span>
-        </div>
-      </div>
-      <div className={`${ui.card} ${styles.stat}`}>
-        <span className={styles.statLabel}>Remaining</span>
-        <span className={`${styles.statValue} ${remaining < 0 ? styles.negative : styles.positive}`}>
-          {formatMoney(remaining)}
-        </span>
-        <span className={styles.statNote}>
-          {remaining < 0 ? "Over budget" : "Left"} for {monthName(month)}
-        </span>
-      </div>
-      <div className={`${ui.card} ${styles.stat}`}>
-        <span className={styles.statLabel}>Needs attention</span>
-        <div className={styles.chips}>
-          {over > 0 && <Chip tone="over">{over} over limit</Chip>}
-          {near > 0 && <Chip tone="warn">{near} near limit</Chip>}
-          {!over && !near && <Chip tone="ok">All on track</Chip>}
-        </div>
-        <Link to="/budgets" className={styles.link}>
-          Review budgets →
-        </Link>
-      </div>
+      </Headline>
     </section>
   );
 }
 
-/** Card for a chart the API has no endpoint for yet. `children` is a small drawing of it. */
-function ComingSoon({ title, text, className, children }) {
+function Transactions({ period, report, colorOf }) {
+  const [list, setList] = useState("recent");
+  const shown = report[list].slice(0, TRANSACTION_COUNT);
+
   return (
-    <div className={`${ui.card} ${styles.panel} ${className}`}>
+    <section aria-label="Transactions" className={`${ui.card} ${styles.panel} ${styles.wide}`}>
       <div className={styles.panelHeader}>
-        <h2 className={ui.sectionTitle}>{title}</h2>
-        <Chip>Coming soon</Chip>
+        <h2 className={ui.sectionTitle}>Transactions</h2>
+        <Select label="Show" hideLabel options={TRANSACTION_LISTS} value={list} onChange={setList} />
       </div>
-      <div className={styles.comingSoon}>
-        <svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true">
-          {children}
-        </svg>
-        <p>{text}</p>
-      </div>
-    </div>
-  );
-}
-
-function SpendingTrend() {
-  return (
-    <ComingSoon
-      title="Spending trend"
-      text="Your spending and income by week, month and year will show here."
-      className={styles.wide}
-    >
-      <rect x="10" y="66" width="18" height="42" rx="3" className={styles.sketchLight} />
-      <rect x="37" y="40" width="18" height="68" rx="3" className={styles.sketchDark} />
-      <rect x="64" y="54" width="18" height="54" rx="3" className={styles.sketchLight} />
-      <rect x="91" y="16" width="18" height="92" rx="3" className={styles.sketchDark} />
-    </ComingSoon>
-  );
-}
-
-function CategoryBreakdown() {
-  return (
-    <ComingSoon
-      title="By category"
-      text="A breakdown of spending per budget will show here."
-      className={styles.narrow}
-    >
-      <circle cx="60" cy="60" r="44" className={styles.donutTrack} />
-      <circle cx="60" cy="60" r="44" className={styles.donutSlice} transform="rotate(-90 60 60)" />
-    </ComingSoon>
-  );
-}
-
-/** Card with a "View all" link, showing `children` once `load` has something in it. */
-function ListPanel({ title, to, className, load: { data, error, reload }, empty, children }) {
-  return (
-    <div className={`${ui.card} ${styles.panel} ${className}`}>
-      <div className={styles.panelHeader}>
-        <h2 className={ui.sectionTitle}>{title}</h2>
-        <Link to={to} className={styles.link}>
-          View all
-        </Link>
-      </div>
-      {error && <LoadError message={error} onRetry={reload} />}
-      {!error && !data && <p className={styles.message}>Loading…</p>}
-      {data && (empty ? <p className={styles.message}>{empty}</p> : children)}
-    </div>
-  );
-}
-
-function RecentTransactions({ month, recent }) {
-  return (
-    <ListPanel
-      title="Recent transactions"
-      to="/transactions"
-      className={styles.wide}
-      load={recent}
-      empty={recent.data?.length === 0 && `No transactions in ${monthLabel(month)}.`}
-    >
-      <ul className={styles.recent}>
-        {recent.data?.map((t) => {
-          const income = t.transaction_type === "income";
-          return (
-            <li key={t.transaction_id}>
-              <div>
-                <span className={styles.itemName}>{t.transaction_info}</span>
-                <span className={styles.itemNote}>
-                  {t.budget_name ?? "Income"} · {shortDate(t.transaction_date)}
-                </span>
-              </div>
-              <span className={income ? `${styles.amount} ${styles.positive}` : styles.amount}>
-                {income ? "+" : "−"}
-                {formatMoney(t.transaction_amount)}
-              </span>
-            </li>
-          );
-        })}
+      {shown.length === 0 && <p className={styles.hint}>No transactions in {period.label}.</p>}
+      <ul className={styles.list}>
+        {shown.map((t) => (
+          <TransactionLine key={t.transaction_id} transaction={t} color={colorOf(t.budget_name)} />
+        ))}
       </ul>
-    </ListPanel>
+      <Link to="/transactions" className={styles.link}>
+        View all transactions
+      </Link>
+    </section>
   );
 }
 
-function SavingsGoals() {
-  const goals = useLoad(loadGoals, "goals", "Couldn’t load goals. Please try again.");
-  const pending = goals.data?.filter((g) => !g.is_goal_reached).slice(0, GOAL_COUNT) ?? [];
-  const noneText = goals.data?.length === 0 ? "No goals yet." : "Every goal has reached its target.";
+function GoalsProgress() {
+  const [sort, setSort] = useState("closest");
+  const goals = fakeGoals
+    .filter((g) => !g.is_goal_reached)
+    .sort(GOAL_SORTS[sort].compare(FAKE_TODAY))
+    .slice(0, GOAL_COUNT);
 
   return (
-    <ListPanel
-      title="Savings goals"
-      to="/goals"
-      className={`${styles.narrow} ${styles.goals}`}
-      load={goals}
-      empty={pending.length === 0 && noneText}
-    >
-      {pending.map((g) => (
-        <div key={g.goal_id} className={styles.goal}>
-          <div className={styles.goalTop}>
-            <span className={styles.itemName}>{g.goal_name}</span>
-            <span className={styles.goalPercent}>{goalPercent(g)}%</span>
+    <section aria-label="Goals progress" className={`${ui.card} ${styles.panel} ${styles.narrow}`}>
+      <div className={styles.panelHeader}>
+        <h2 className={ui.sectionTitle}>Goals progress</h2>
+        <Select label="Show goals" hideLabel options={GOAL_LISTS} value={sort} onChange={setSort} />
+      </div>
+      {goals.map((g) => {
+        const overdue = isOverdue(g, FAKE_TODAY);
+        return (
+          <div key={g.goal_id} className={styles.goal}>
+            <div className={styles.goalTop}>
+              <span>{g.goal_name}</span>
+              <span>{goalPercent(g)}%</span>
+            </div>
+            <ProgressBar percent={g.goal_percentage} tone={overdue ? "warn" : "ok"} />
+            <div className={styles.goalBottom}>
+              <span>
+                {formatMoney(g.goal_current_amount)} of {formatMoney(g.goal_target_amount)}
+              </span>
+              <span className={overdue ? styles.overdue : undefined}>
+                {overdue ? "Overdue since" : "By"} {shortMonth(g.goal_target_date)}
+              </span>
+            </div>
           </div>
-          <ProgressBar percent={g.goal_percentage} />
-          <span className={styles.itemNote}>
-            {formatMoney(g.goal_current_amount)} of {formatMoney(g.goal_target_amount)}
-          </span>
-        </div>
-      ))}
-    </ListPanel>
+        );
+      })}
+      <Link to="/goals" className={styles.link}>
+        View all goals
+      </Link>
+    </section>
   );
 }
 
+/** Shows made-up data (src/data/fakeDashboard.js) until it is connected to the API. */
 export default function Dashboard() {
-  const [month, setMonth] = useState(() => todayISO().slice(0, 7));
-  const [adding, setAdding] = useState(false);
+  const [month, setMonth] = useState(FAKE_TODAY.slice(0, 7));
+  const [periodType, setPeriodType] = useState("month");
+  const byYear = periodType === "year";
 
-  const summary = useLoad(loadSummary, month, "Couldn’t load budgets. Please try again.");
-  const recent = useLoad(loadRecent, month, "Couldn’t load transactions. Please try again.");
+  const { period, report, budgets } = useMemo(() => {
+    const period = getPeriod(month, byYear);
+    const transactions = getFakeTransactions(period.range.from, period.range.to);
+    const previousTransactions = getFakeTransactions(period.previousRange.from, period.previousRange.to);
+    return {
+      period,
+      report: buildReport({ transactions, previousTransactions, period, today: FAKE_TODAY }),
+      // In a fixed order, so a budget keeps its colour in every period.
+      budgets: spentByBudget(getFakeTransactions("", FAKE_TODAY)).map((b) => b.name),
+    };
+  }, [month, byYear]);
 
-  const handleAdded = () => {
-    setAdding(false);
-    summary.reload();
-    recent.reload();
-  };
+  const colorOf = (name) => BUDGET_COLORS[budgets.indexOf(name)] ?? OTHER_COLOR;
 
   return (
     <>
-      <PageHeader title="Overview" subtitle={`Where your money went in ${monthLabel(month)}.`}>
-        <MonthPicker month={month} onChange={setMonth} />
-        <button type="button" className={`${ui.button} ${ui.buttonLarge}`} onClick={() => setAdding(true)}>
-          <Icon name="plus" strokeWidth={2.2} />
-          Add transaction
-        </button>
+      <PageHeader title="Dashboard">
+        <Segmented small onPage label="Period" options={PERIODS} value={periodType} onChange={setPeriodType} />
+        <MonthPicker month={month} onChange={setMonth} byYear={byYear} />
       </PageHeader>
 
-      <Summary month={month} summary={summary} />
+      <Headlines period={period} report={report} />
+      <SpendingChart key={period.key} period={period} report={report} budgets={budgets} colorOf={colorOf} />
 
-      <section className={styles.row}>
-        <SpendingTrend />
-        <CategoryBreakdown />
-      </section>
-
-      <section className={styles.row}>
-        <RecentTransactions month={month} recent={recent} />
-        <SavingsGoals />
-      </section>
-
-      {adding && <AddTransaction onClose={() => setAdding(false)} onAdded={handleAdded} />}
+      <div className={styles.row}>
+        <Transactions period={period} report={report} colorOf={colorOf} />
+        <GoalsProgress />
+      </div>
     </>
   );
 }
